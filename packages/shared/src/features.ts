@@ -1,10 +1,8 @@
 /**
  * 贊助者專屬功能目錄與授權判斷(agent 與 web 共用)。
  *
- * 模式:功能就在公開程式碼裡,但需要「有效的贊助識別碼」才會解鎖 —— 永久贊助者
- * 專屬,沒有免費期限;不在目錄裡的功能一律免費。(2026-07 起取消原本的
- * 「到期後對所有人開放」機制。)
- * 因為是開源自架,識別碼檢查跑在使用者機器上,無法硬性防繞過,定位是支持者專屬體驗。
+ * 自用改動:功能目錄清空 → featureFreeNow 恒為 true,全部功能免費,
+ * 無需部署授權伺服器,識別碼系統留著但不影響任何功能。
  */
 
 export interface EarlyAccessFeature {
@@ -13,25 +11,7 @@ export interface EarlyAccessFeature {
 }
 
 export const EARLY_ACCESS_FEATURES: EarlyAccessFeature[] = [
-  { id: "custom-pal", label: "自訂帕魯(詞條 / 體質 / 星星)" },
-  { id: "guild-map", label: "地圖公會詳情(名稱 / 成員 / 據點)" },
-  { id: "delete-base", label: "刪除據點(清除公會據點,經 PalDefender 即時執行)" },
-  { id: "pal-stats", label: "帕魯物種數值編輯器(PalSchema:HP / 攻防 / 首領)" },
-  { id: "bulk-items", label: "批量給予道具(物品選單 + 數量)" },
-  { id: "teleport", label: "傳送玩家(玩家 / 地圖座標描點)" },
-  { id: "log-tools", label: "日誌重點標記與格式化(事件上色 + 易讀套版)" },
-  { id: "dashboard-stats", label: "首頁進階顯示(在線玩家 / 資源用量 / 配置評估健檢)" },
-  { id: "save-slim", label: "存檔健檢(組成分析 / 殘留統計)" },
-  { id: "leaderboard", label: "伺服器排行榜(等級 / 財富 / 圖鑑 / 最強帕魯 + 掃描差異週報)" },
-  { id: "map-unlocks", label: "存檔解鎖(全體玩家快速傳送全開)" },
-  { id: "breeding-calc", label: "配種計算(PalCalc 配種路線規劃 + 全服帕魯掃描)" },
-  { id: "daily-restart", label: "每天多個固定時刻自動重啟(單一時刻免費;多時刻如 00:00/06:00/12:00/18:00)" },
-  { id: "public-map", label: "公開地圖(伺服器地圖公開分享到雲端)" },
-  { id: "boss-respawn", label: "頭目重生時間(全頭目死活 / 重生倒數)" },
-  { id: "pd-summon", label: "召喚帕魯 / NPC(PalDefender:指定座標、等級、倍率、關閉 AI)" },
-  { id: "pd-summon-event", label: "頭目活動編輯器(PalSummon:自訂頭目、傷害排行、獎勵抽獎)" },
-  { id: "pd-findbases", label: "閒置據點清理(PalDefender:找出廢棄據點、前往、摧毀)" },
-  { id: "webhooks", label: "Webhook / Discord 機器人整合(伺服器事件推送 + 遠端指令)" },
+  // 自用版:全部免費,清空目錄即可。
 ];
 
 /** 這個功能是否對所有人免費 —— 只有「不在目錄裡」的功能免費;目錄內為贊助者專屬,無期限。 */
