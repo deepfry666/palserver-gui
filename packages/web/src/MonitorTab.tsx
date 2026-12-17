@@ -95,6 +95,7 @@ import {
 import {
   displayName,
   findCharacter,
+  findItem,
   itemIconUrl,
   useGameData,
   type GameData,
@@ -821,22 +822,6 @@ const FACILITY_CATEGORY_LABEL: Record<MonitorFacilityCategory, string> = {
 const surfaceCard =
   "rounded-(--radius-cute) border border-line bg-card shadow-(--shadow-cute)";
 
-function buildItemLowerMap(gameData: GameData | null): Map<string, GameEntity> {
-  const m = new Map<string, GameEntity>();
-  if (!gameData) return m;
-  for (const it of gameData.items) m.set(it.id.toLowerCase(), it);
-  return m;
-}
-
-function findItem(
-  gameData: GameData | null,
-  lowerMap: Map<string, GameEntity>,
-  itemId: string,
-): GameEntity | undefined {
-  if (!gameData || !itemId) return undefined;
-  return gameData.itemById.get(itemId) ?? lowerMap.get(itemId.toLowerCase());
-}
-
 function fmtSeconds(sec: number | null): string {
   if (sec === null || !Number.isFinite(sec)) return "—";
   const s = Math.max(0, Math.floor(sec));
@@ -939,7 +924,6 @@ export function MonitorTab({
 }) {
   useI18n();
   const gameData = useGameData();
-  const itemLowerMap = useMemo(() => buildItemLowerMap(gameData), [gameData]);
 
   const [snapshot, setSnapshot] = useState<MonitorSnapshot | null>(() =>
     import.meta.env.DEV && devSnapshot ? devSnapshot : null,
@@ -1516,14 +1500,14 @@ export function MonitorTab({
     }
     for (const st of camp.production.craftingStations) {
       if (st.activeRecipeId) {
-        const ent = findItem(gameData, itemLowerMap, st.activeRecipeId);
+        const ent = findItem(gameData, st.activeRecipeId);
         const name = ent ? displayName(ent) : st.activeRecipeId;
         const pct = st.progressPct !== null ? ` ${Math.round(st.progressPct)}%` : "";
         map.set(st.facilityId, `${name}${pct}`);
       }
     }
     return map;
-  }, [camp, gameData, itemLowerMap]);
+  }, [camp, gameData]);
 
   // 12 工種覆蓋摘要（計算啟用人數、最高等級與具備總人數）
   const workforceCoverage = useMemo(() => {
@@ -1686,7 +1670,7 @@ export function MonitorTab({
     const q = warehouseSearch.trim().toLowerCase();
     const filtered = raw.filter((it) => {
       if (!q) return true;
-      const ent = findItem(gameData, itemLowerMap, it.itemId);
+      const ent = findItem(gameData, it.itemId);
       const localized = ent ? displayName(ent).toLowerCase() : "";
       return (
         it.itemId.toLowerCase().includes(q) ||
@@ -1700,11 +1684,11 @@ export function MonitorTab({
         const diff = b.chestCount - a.chestCount;
         return diff !== 0 ? diff : b.totalCount - a.totalCount;
       }
-      const na = findItem(gameData, itemLowerMap, a.itemId);
-      const nb = findItem(gameData, itemLowerMap, b.itemId);
+      const na = findItem(gameData, a.itemId);
+      const nb = findItem(gameData, b.itemId);
       return (na ? displayName(na) : a.itemId).localeCompare(nb ? displayName(nb) : b.itemId);
     });
-  }, [camp, warehouseScope, warehouseSearch, warehouseSort, gameData, itemLowerMap]);
+  }, [camp, warehouseScope, warehouseSearch, warehouseSort, gameData]);
 
   const visibleAlerts = useMemo(
     () => (camp?.alerts ?? []).filter((a) => a.code !== "bridge_inactive"),
@@ -1773,10 +1757,10 @@ export function MonitorTab({
     ? camp.production.gatheringSites.filter((s) => s.isFull9999).length
     : 0;
   const topFoodEnt = camp?.logistics.foodBreakdown[0]
-    ? findItem(gameData, itemLowerMap, camp.logistics.foodBreakdown[0].itemId)
+    ? findItem(gameData, camp.logistics.foodBreakdown[0].itemId)
     : undefined;
   const topMedEnt = camp?.logistics.medicineItems[0]
-    ? findItem(gameData, itemLowerMap, camp.logistics.medicineItems[0].itemId)
+    ? findItem(gameData, camp.logistics.medicineItems[0].itemId)
     : undefined;
 
   return (
@@ -2517,7 +2501,6 @@ export function MonitorTab({
                 workers={workers}
                 workerById={workerById}
                 gameData={gameData}
-                itemLowerMap={itemLowerMap}
                 highlightAnchor={highlightAnchor}
                 canWrite={canWrite}
                 actionBusy={actionBusy}
@@ -2532,7 +2515,6 @@ export function MonitorTab({
                   camp={camp}
                   workerById={workerById}
                   gameData={gameData}
-                  itemLowerMap={itemLowerMap}
                   highlightAnchor={highlightAnchor}
                   canWrite={canWrite}
                   onOpenRestock={setRestockTarget}
@@ -2592,7 +2574,7 @@ export function MonitorTab({
                     className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-pal px-3.5 text-xs font-semibold text-white transition hover:bg-pal-strong disabled:opacity-45"
                   >
                     <FiLayers className="size-3.5 shrink-0" />
-                    {t("從背包存庫 / Quick Stack")}
+                    {t("從背包存庫")}
                     {onlinePlayers.length > 0 && (
                       <span className="rounded-full bg-white/25 px-1.5 text-xs text-white tabular-nums">
                         {onlinePlayers.length}
@@ -2660,7 +2642,7 @@ export function MonitorTab({
               ) : (
                 <div className="grid auto-rows-fr grid-cols-[repeat(auto-fill,minmax(min(232px,100%),1fr))] gap-3">
                   {warehouseItems.map((it) => {
-                    const ent = findItem(gameData, itemLowerMap, it.itemId);
+                    const ent = findItem(gameData, it.itemId);
                     const label = ent ? displayName(ent) : it.itemId;
                     return (
                       <div
@@ -2715,7 +2697,6 @@ export function MonitorTab({
               scope={warehouseScope}
               onlinePlayers={onlinePlayers}
               gameData={gameData}
-              itemLowerMap={itemLowerMap}
               onClose={() => setTakeItem(null)}
               onSuccess={(msg) => {
                 flashNotice(msg);
@@ -2730,7 +2711,6 @@ export function MonitorTab({
               camp={camp}
               onlinePlayers={onlinePlayers}
               gameData={gameData}
-              itemLowerMap={itemLowerMap}
               onClose={() => setInventoryDrawerOpen(false)}
               onSuccess={(msg) => {
                 flashNotice(msg);
@@ -2745,7 +2725,6 @@ export function MonitorTab({
               camp={camp}
               target={restockTarget}
               gameData={gameData}
-              itemLowerMap={itemLowerMap}
               onClose={() => setRestockTarget(null)}
               onSuccess={(msg) => {
                 flashNotice(msg);
@@ -4488,7 +4467,6 @@ function ProductionFacilitiesPair({
   workers,
   workerById,
   gameData,
-  itemLowerMap,
   highlightAnchor,
   canWrite,
   actionBusy,
@@ -4500,7 +4478,6 @@ function ProductionFacilitiesPair({
   workers: MonitorWorkerPal[];
   workerById: Map<string, MonitorWorkerPal>;
   gameData: GameData | null;
-  itemLowerMap: Map<string, GameEntity>;
   highlightAnchor: string | null;
   canWrite: boolean;
   actionBusy: string | null;
@@ -4720,7 +4697,7 @@ function ProductionFacilitiesPair({
             {activeSites.map(({ site, assignedPals }) => {
               const facLabel = localizeFacilityName(site.mapObjectId);
               const firstOutEnt = site.items[0]
-                ? findItem(gameData, itemLowerMap, site.items[0].itemId)
+                ? findItem(gameData, site.items[0].itemId)
                 : undefined;
               return (
                 <div
@@ -4762,7 +4739,6 @@ function ProductionFacilitiesPair({
                       <ItemChipList
                         items={site.items}
                         gameData={gameData}
-                        itemLowerMap={itemLowerMap}
                         max={3}
                         compact
                       />
@@ -4931,7 +4907,7 @@ function ProductionFacilitiesPair({
               const facilityName = t(group.facilityKey);
               const sampleMapObjId = group.entries[0]!.station.mapObjectId;
               const recipeEnt = group.activeRecipeId
-                ? findItem(gameData, itemLowerMap, group.activeRecipeId)
+                ? findItem(gameData, group.activeRecipeId)
                 : undefined;
               const recipeLabel = group.activeRecipeId
                 ? recipeEnt
@@ -5010,7 +4986,6 @@ function ProductionFacilitiesPair({
                         <ItemChipList
                           items={group.totalOutputs}
                           gameData={gameData}
-                          itemLowerMap={itemLowerMap}
                           max={2}
                           compact
                         />
@@ -5076,7 +5051,6 @@ function ProductionFacilitiesPair({
                               <ItemChipList
                                 items={st.outputItems}
                                 gameData={gameData}
-                                itemLowerMap={itemLowerMap}
                                 max={2}
                                 compact
                               />
@@ -5148,7 +5122,6 @@ function CompactLogisticsAndFacilitiesCard({
   camp,
   workerById,
   gameData,
-  itemLowerMap,
   highlightAnchor,
   canWrite,
   onOpenRestock,
@@ -5156,7 +5129,6 @@ function CompactLogisticsAndFacilitiesCard({
   camp: MonitorBaseCamp;
   workerById: Map<string, MonitorWorkerPal>;
   gameData: GameData | null;
-  itemLowerMap: Map<string, GameEntity>;
   highlightAnchor: string | null;
   canWrite: boolean;
   onOpenRestock: (target: RestockTarget) => void;
@@ -5190,7 +5162,7 @@ function CompactLogisticsAndFacilitiesCard({
       : powerPct !== null && powerPct < 50
         ? { text: "text-sun-text", bar: "bg-sun" }
         : { text: "text-grass", bar: "bg-grass" };
-  const cakeEnt = findItem(gameData, itemLowerMap, "Cake");
+  const cakeEnt = findItem(gameData, "Cake");
 
   return (
     <section className={`${surfaceCard} overflow-hidden`}>
@@ -5268,7 +5240,6 @@ function CompactLogisticsAndFacilitiesCard({
               <ItemChipList
                 items={logistics.foodBreakdown}
                 gameData={gameData}
-                itemLowerMap={itemLowerMap}
                 max={6}
                 compact
               />
@@ -5327,7 +5298,6 @@ function CompactLogisticsAndFacilitiesCard({
               <ItemChipList
                 items={logistics.medicineItems}
                 gameData={gameData}
-                itemLowerMap={itemLowerMap}
                 max={6}
                 compact
               />
@@ -5551,7 +5521,7 @@ function CompactLogisticsAndFacilitiesCard({
         {/* 7. Incubators — Tight Single-Line Rows Matching Logistics Density */}
         {visibleIncubators.map((inc, idx) => {
           const eggEnt = inc.eggItemId
-            ? findItem(gameData, itemLowerMap, inc.eggItemId)
+            ? findItem(gameData, inc.eggItemId)
             : undefined;
           const eggLabel = inc.eggItemId
             ? eggEnt
@@ -6071,14 +6041,12 @@ function ItemThumb({
 function ItemChipList({
   items,
   gameData,
-  itemLowerMap,
   max = 8,
   highlightMax,
   compact = false,
 }: {
   items: MonitorItemStack[];
   gameData: GameData | null;
-  itemLowerMap: Map<string, GameEntity>;
   max?: number;
   highlightMax?: number;
   compact?: boolean;
@@ -6088,7 +6056,7 @@ function ItemChipList({
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {shown.map((st, idx) => {
-        const ent = findItem(gameData, itemLowerMap, st.itemId);
+        const ent = findItem(gameData, st.itemId);
         const label = ent ? displayName(ent) : st.itemId;
         const full = highlightMax !== undefined && st.count >= highlightMax;
         return (

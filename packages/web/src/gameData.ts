@@ -51,6 +51,8 @@ export interface GameData {
   research: GameEntity[];
   palById: Map<string, GameEntity>;
   itemById: Map<string, GameEntity>;
+  /** 道具寬鬆查找索引(正規化 id / 英文名 → entity),請用 findItem() 查。 */
+  itemByAlias: Map<string, GameEntity>;
   passiveById: Map<string, GameEntity>;
   skillById: Map<string, GameEntity>;
   /** palById 的小寫鍵版本 —— 存檔的 CharacterID 大小寫不一定與圖鑑一致
@@ -59,6 +61,35 @@ export interface GameData {
   humanByIdLower: Map<string, GameEntity>;
   /** 研究 id → entity(含小寫鍵,查找寬鬆) */
   researchById: Map<string, GameEntity>;
+}
+
+/** 正規化道具鍵:小寫、去掉非英數字元(Machine_Parts / machine parts → machineparts)。 */
+const itemKey = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+/** 存檔 static_id、PalDefender、REST 給的道具 id 不一定等於圖鑑 id
+ *  (實例:存檔/外掛回報 "Nail",圖鑑 id 卻是 "MachineParts",英文名才是 Nail)。
+ *  索引優先序:正規化 id > 正規化英文名(含去複數 s);同鍵先到先得,id 永遠勝過名稱。 */
+function buildItemAliases(items: GameEntity[]): Map<string, GameEntity> {
+  const m = new Map<string, GameEntity>();
+  for (const it of items) {
+    const k = itemKey(it.id);
+    if (k && !m.has(k)) m.set(k, it);
+  }
+  for (const it of items) {
+    if (!it.name || it.name === "-") continue;
+    const k = itemKey(it.name);
+    if (!k) continue;
+    if (!m.has(k)) m.set(k, it);
+    const singular = k.endsWith("s") ? k.slice(0, -1) : `${k}s`;
+    if (singular && !m.has(singular)) m.set(singular, it);
+  }
+  return m;
+}
+
+/** 依任意來源的道具 id 查圖鑑:精確 id → 正規化 id/英文名。所有道具顯示都應走這裡。 */
+export function findItem(d: GameData | null | undefined, id: string | null | undefined): GameEntity | undefined {
+  if (!d || !id) return undefined;
+  return d.itemById.get(id) ?? d.itemByAlias.get(itemKey(id));
 }
 
 export interface CharacterHit {
@@ -123,6 +154,7 @@ function build([pals, items, passives, activeSkills, humans, research, technolog
     research,
     palById: new Map(pals.map((p) => [p.id, p])),
     itemById: new Map(items.map((i) => [i.id, i])),
+    itemByAlias: buildItemAliases(items),
     passiveById: new Map(passives.map((p) => [p.id, p])),
     skillById: new Map(activeSkills.map((s) => [s.id, s])),
     palByIdLower: new Map(pals.map((p) => [p.id.toLowerCase(), p])),

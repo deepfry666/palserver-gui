@@ -11,7 +11,7 @@ import {
   type SavePlayerProfile,
 } from "@palserver/shared";
 import type { AgentClient } from "./api";
-import { useGameData, displayName, findCharacter, itemIconUrl, type GameData } from "./gameData";
+import { useGameData, displayName, findCharacter, findItem, itemIconUrl, type GameData } from "./gameData";
 import { maskSteamId } from "./SteamId";
 import { localizeBaseName, t, useI18n } from "./i18n";
 import { DetailsToggle, Overlay, card, btn, btnGhost, errorCls, fmtLastOnline, inputCls, useDetailsPref } from "./ui";
@@ -871,7 +871,7 @@ function ItemGrid({ rows, gameData }: { rows: { itemId: string; count: number }[
   return (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2">
       {rows.map(({ itemId, count }, i) => {
-        const entity = gameData?.itemById.get(itemId);
+        const entity = findItem(gameData, itemId);
         return (
           <div key={`${itemId}-${i}`} className="flex items-center gap-2 rounded-xl border border-line p-2">
             {entity?.icon ? (

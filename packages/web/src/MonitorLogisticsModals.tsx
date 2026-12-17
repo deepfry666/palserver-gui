@@ -25,7 +25,7 @@ import type {
   WorkSuitabilityType,
 } from "@palserver/shared";
 import type { AgentClient } from "./api";
-import { displayName, itemIconUrl, type GameData, type GameEntity } from "./gameData";
+import { displayName, findItem, itemIconUrl, type GameData, type GameEntity } from "./gameData";
 import { t } from "./i18n";
 import { EmptyState, Select, btn, btnGhost, errorCls, inputCls } from "./ui";
 
@@ -92,15 +92,6 @@ function ModalItemThumb({ ent, size = "size-8" }: { ent?: GameEntity; size?: str
   );
 }
 
-function findItemEntity(
-  gameData: GameData | null,
-  itemLowerMap: Map<string, GameEntity>,
-  itemId: string,
-): GameEntity | undefined {
-  if (!gameData) return undefined;
-  return gameData.itemById.get(itemId) ?? itemLowerMap.get(itemId.toLowerCase());
-}
-
 /* ── 1. Warehouse -> Online Player Popover/Modal ── */
 
 export function WarehouseTakeModal({
@@ -111,7 +102,6 @@ export function WarehouseTakeModal({
   scope,
   onlinePlayers,
   gameData,
-  itemLowerMap,
   onClose,
   onSuccess,
 }: {
@@ -122,7 +112,6 @@ export function WarehouseTakeModal({
   scope: "chests" | "guild";
   onlinePlayers: MonitorOnlinePlayer[];
   gameData: GameData | null;
-  itemLowerMap: Map<string, GameEntity>;
   onClose: () => void;
   onSuccess: (message: string) => void;
 }) {
@@ -137,7 +126,7 @@ export function WarehouseTakeModal({
     }
   }, [onlinePlayers, playerUId]);
 
-  const ent = findItemEntity(gameData, itemLowerMap, item.itemId);
+  const ent = findItem(gameData, item.itemId);
   const label = ent ? displayName(ent) : item.itemId;
   const quickAmounts = [
     { label: "1", value: 1 },
@@ -293,7 +282,6 @@ export function PlayerInventoryDrawer({
   camp,
   onlinePlayers,
   gameData,
-  itemLowerMap,
   onClose,
   onSuccess,
 }: {
@@ -302,7 +290,6 @@ export function PlayerInventoryDrawer({
   camp: MonitorBaseCamp;
   onlinePlayers: MonitorOnlinePlayer[];
   gameData: GameData | null;
-  itemLowerMap: Map<string, GameEntity>;
   onClose: () => void;
   onSuccess: (message: string) => void;
 }) {
@@ -385,7 +372,7 @@ export function PlayerInventoryDrawer({
         count,
       });
       const moved = Number((res.applied as { movedTotal?: number } | undefined)?.movedTotal ?? count);
-      const ent = findItemEntity(gameData, itemLowerMap, itemId);
+      const ent = findItem(gameData, itemId);
       const label = ent ? displayName(ent) : itemId;
       const msg = t("已將 {n} × {item} 存入「{camp}」倉庫", { n: moved, item: label, camp: camp.name });
       setNotice(msg);
@@ -504,7 +491,7 @@ export function PlayerInventoryDrawer({
               </div>
               <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                 {inventory.slots.map((slot) => {
-                  const ent = findItemEntity(gameData, itemLowerMap, slot.itemId);
+                  const ent = findItem(gameData, slot.itemId);
                   const label = ent ? displayName(ent) : slot.itemId;
                   const slotBusy = busyKey === `slot:${slot.slotIndex}`;
                   return (
@@ -566,7 +553,6 @@ export function RestockContainerModal({
   camp,
   target,
   gameData,
-  itemLowerMap,
   onClose,
   onSuccess,
 }: {
@@ -575,7 +561,6 @@ export function RestockContainerModal({
   camp: MonitorBaseCamp;
   target: RestockTarget;
   gameData: GameData | null;
-  itemLowerMap: Map<string, GameEntity>;
   onClose: () => void;
   onSuccess: (message: string) => void;
 }) {
@@ -592,10 +577,10 @@ export function RestockContainerModal({
     if (!q) return base;
     return base.filter((it) => {
       if (it.itemId.toLowerCase().includes(q)) return true;
-      const ent = findItemEntity(gameData, itemLowerMap, it.itemId);
+      const ent = findItem(gameData, it.itemId);
       return ent ? displayName(ent).toLowerCase().includes(q) : false;
     });
-  }, [camp.warehouse.items, target.targetType, showAll, search, gameData, itemLowerMap]);
+  }, [camp.warehouse.items, target.targetType, showAll, search, gameData]);
 
   const [selectedId, setSelectedId] = useState<string>(candidates[0]?.itemId ?? "");
   const selectedItem = candidates.find((c) => c.itemId === selectedId) ?? candidates[0] ?? null;
@@ -634,7 +619,7 @@ export function RestockContainerModal({
         count: safeCount,
       });
       const moved = Number((res.applied as { movedCount?: number } | undefined)?.movedCount ?? safeCount);
-      const ent = findItemEntity(gameData, itemLowerMap, selectedItem.itemId);
+      const ent = findItem(gameData, selectedItem.itemId);
       const label = ent ? displayName(ent) : selectedItem.itemId;
       onSuccess(t("已從倉庫補貨 {n} × {item} 至 {target}", { n: moved, item: label, target: target.title }));
       onClose();
@@ -699,7 +684,7 @@ export function RestockContainerModal({
             <div className="max-h-48 overflow-y-auto rounded-lg border border-line bg-card-soft/45 p-1.5">
               <div className="flex flex-col gap-1">
                 {candidates.slice(0, 40).map((it) => {
-                  const ent = findItemEntity(gameData, itemLowerMap, it.itemId);
+                  const ent = findItem(gameData, it.itemId);
                   const label = ent ? displayName(ent) : it.itemId;
                   const active = selectedItem?.itemId === it.itemId;
                   return (

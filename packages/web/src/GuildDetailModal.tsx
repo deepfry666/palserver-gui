@@ -3,7 +3,7 @@ import { FiAlertTriangle, FiHome, FiMapPin, FiPackage, FiRefreshCw, FiTrash2, Fi
 import { GiBookshelf } from "react-icons/gi";
 import { savToMap, type SaveGuild } from "@palserver/shared";
 import type { AgentClient } from "./api";
-import { useGameData, displayName, findCharacter, itemIconUrl, type GameData } from "./gameData";
+import { useGameData, displayName, findCharacter, findItem, itemIconUrl, type GameData } from "./gameData";
 import { localizeBaseName, t, useI18n } from "./i18n";
 import { DetailsToggle, Overlay, btn, btnDanger, btnGhost, card, errorCls, fmtLastOnline, inputCls, useDetailsPref } from "./ui";
 
@@ -525,7 +525,7 @@ export function GuildDetailModal({
             ) : (
               <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2">
                 {guild.storage.map(({ itemId, count }, i) => {
-                  const entity = gameData?.itemById.get(itemId);
+                  const entity = findItem(gameData, itemId);
                   return (
                     <div key={`${itemId}-${i}`} className="flex items-center gap-2 rounded-xl border border-line p-2">
                       {entity?.icon ? (
