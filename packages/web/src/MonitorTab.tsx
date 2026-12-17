@@ -3,6 +3,8 @@ import {
   FiActivity,
   FiAlertCircle,
   FiAlertTriangle,
+  FiArrowDown,
+  FiArrowUp,
   FiBatteryCharging,
   FiBox,
   FiCheck,
@@ -12,10 +14,12 @@ import {
   FiCompass,
   FiDownload,
   FiDroplet,
+  FiGrid,
   FiHeart,
   FiHome,
-  FiInfo,
   FiLayers,
+  FiLayout,
+  FiList,
   FiMapPin,
   FiMonitor,
   FiMoon,
@@ -31,6 +35,7 @@ import {
   FiTool,
   FiTrash2,
   FiUsers,
+  FiX,
   FiZap,
 } from "react-icons/fi";
 import {
@@ -56,6 +61,7 @@ import {
   GiWoodAxe,
 } from "react-icons/gi";
 import {
+  MONITOR_PASSIVE_EFFECTS,
   MONITOR_WORK_HARD_TYPES,
   MONITOR_WORK_SUITABILITIES,
   type MonitorAlert,
@@ -78,94 +84,147 @@ import {
   type GameData,
   type GameEntity,
 } from "./gameData";
-import { localizeBaseName, t, useI18n } from "./i18n";
-import { EmptyState, Select, btn, btnDanger, btnGhost, card, errorCls, inputCls } from "./ui";
+import { getLang, localizeBaseName, t, useI18n } from "./i18n";
+import { EmptyState, Select, btn, btnDanger, btnGhost, errorCls, inputCls } from "./ui";
 
 /* ── 12 項工作適性視覺與語意對照（對應 EPalWorkSuitability） ── */
 
 interface SuitabilityMeta {
   label: string;
   short: string;
+  enShort: string;
   icon: (cls?: string) => ReactNode;
+  iconCls: string;
   activeCls: string;
+  cellCls: string;
 }
 
 const SUITABILITY_META: Record<WorkSuitabilityType, SuitabilityMeta> = {
   EmitFlame: {
     label: "生火",
     short: "火",
+    enShort: "Knd",
     icon: (c = "size-3.5") => <GiCampfire className={c} />,
-    activeCls: "border-orange-500/45 bg-orange-500/15 text-orange-500",
+    iconCls: "text-orange-500",
+    activeCls: "border-orange-500/45 bg-orange-500/12 text-orange-500",
+    cellCls: "border-orange-500/50 bg-orange-500/15 text-orange-500",
   },
   Watering: {
     label: "澆水",
     short: "水",
+    enShort: "Wtr",
     icon: (c = "size-3.5") => <GiWaterDrop className={c} />,
-    activeCls: "border-sky-500/45 bg-sky-500/15 text-sky-500",
+    iconCls: "text-sky-500",
+    activeCls: "border-sky-500/45 bg-sky-500/12 text-sky-500",
+    cellCls: "border-sky-500/50 bg-sky-500/15 text-sky-500",
   },
   Seeding: {
     label: "播種",
     short: "種",
+    enShort: "Plt",
     icon: (c = "size-3.5") => <GiSprout className={c} />,
-    activeCls: "border-grass/50 bg-grass/15 text-grass",
+    iconCls: "text-grass",
+    activeCls: "border-grass/50 bg-grass/12 text-grass",
+    cellCls: "border-grass/55 bg-grass/15 text-grass",
   },
   GenerateElectricity: {
     label: "發電",
     short: "電",
+    enShort: "Elc",
     icon: (c = "size-3.5") => <GiElectric className={c} />,
-    activeCls: "border-sun/55 bg-sun/15 text-sun",
+    iconCls: "text-sun-text",
+    activeCls: "border-sun/55 bg-sun/15 text-sun-text",
+    cellCls: "border-sun/60 bg-sun/18 text-sun-text",
   },
   Handcraft: {
     label: "手工",
     short: "手",
+    enShort: "Hnd",
     icon: (c = "size-3.5") => <GiAnvil className={c} />,
-    activeCls: "border-pal/50 bg-pal/15 text-pal",
+    iconCls: "text-pal",
+    activeCls: "border-pal/50 bg-pal/12 text-pal",
+    cellCls: "border-pal/55 bg-pal/15 text-pal",
   },
   Collection: {
     label: "採集",
     short: "採",
+    enShort: "Gth",
     icon: (c = "size-3.5") => <GiWheat className={c} />,
-    activeCls: "border-lime-500/50 bg-lime-500/15 text-lime-500",
+    iconCls: "text-lime-600",
+    activeCls: "border-lime-600/45 bg-lime-500/14 text-lime-600",
+    cellCls: "border-lime-600/50 bg-lime-500/16 text-lime-600",
   },
   Deforest: {
     label: "伐木",
     short: "木",
+    enShort: "Lmb",
     icon: (c = "size-3.5") => <GiWoodAxe className={c} />,
-    activeCls: "border-emerald-500/50 bg-emerald-500/15 text-emerald-500",
+    iconCls: "text-emerald-600",
+    activeCls: "border-emerald-500/50 bg-emerald-500/12 text-emerald-600",
+    cellCls: "border-emerald-500/55 bg-emerald-500/15 text-emerald-600",
   },
   Mining: {
     label: "挖礦",
     short: "礦",
+    enShort: "Mne",
     icon: (c = "size-3.5") => <GiOre className={c} />,
-    activeCls: "border-ink-muted/40 bg-card-soft text-ink",
+    iconCls: "text-ink-muted",
+    activeCls: "border-ink-muted/45 bg-card-soft text-ink",
+    cellCls: "border-ink-muted/50 bg-card-soft text-ink",
   },
   ProductMedicine: {
     label: "製藥",
     short: "藥",
+    enShort: "Med",
     icon: (c = "size-3.5") => <GiMedicines className={c} />,
-    activeCls: "border-teal-500/50 bg-teal-500/15 text-teal-500",
+    iconCls: "text-teal-600",
+    activeCls: "border-teal-500/50 bg-teal-500/12 text-teal-600",
+    cellCls: "border-teal-500/55 bg-teal-500/15 text-teal-600",
   },
   Cool: {
     label: "冷卻",
     short: "冷",
+    enShort: "Clg",
     icon: (c = "size-3.5") => <GiSnowflake1 className={c} />,
-    activeCls: "border-cyan-500/50 bg-cyan-500/15 text-cyan-500",
+    iconCls: "text-cyan-600",
+    activeCls: "border-cyan-500/50 bg-cyan-500/12 text-cyan-600",
+    cellCls: "border-cyan-500/55 bg-cyan-500/15 text-cyan-600",
   },
   Transport: {
     label: "搬運",
     short: "搬",
+    enShort: "Trn",
     icon: (c = "size-3.5") => <GiCardboardBox className={c} />,
-    activeCls: "border-amber-500/50 bg-amber-500/15 text-amber-500",
+    iconCls: "text-sun-text",
+    activeCls: "border-sun/55 bg-sun/15 text-sun-text",
+    cellCls: "border-sun/60 bg-sun/18 text-sun-text",
   },
   MonsterFarm: {
     label: "牧場",
     short: "牧",
+    enShort: "Frm",
     icon: (c = "size-3.5") => <GiBarn className={c} />,
-    activeCls: "border-rose-500/45 bg-rose-500/15 text-rose-500",
+    iconCls: "text-rose-500",
+    activeCls: "border-rose-500/45 bg-rose-500/12 text-rose-500",
+    cellCls: "border-rose-500/50 bg-rose-500/15 text-rose-500",
   },
 };
 
-/* ── 即時動作膠囊樣式 ── */
+function suitPillLabel(type: WorkSuitabilityType): string {
+  const lang = getLang();
+  const meta = SUITABILITY_META[type];
+  if (lang === "en") return meta.enShort;
+  return t(meta.label);
+}
+
+function suitMatrixHeader(type: WorkSuitabilityType): string {
+  const lang = getLang();
+  const meta = SUITABILITY_META[type];
+  if (lang === "en") return meta.enShort;
+  return t(meta.short);
+}
+
+/* ── 即時動作膠囊樣式（含 hibernated 休眠/掛機語意） ── */
 
 interface ActionMeta {
   label: string;
@@ -177,125 +236,197 @@ interface ActionMeta {
 const ACTION_META: Record<MonitorPalActionCategory, ActionMeta> = {
   mining: {
     label: "挖礦",
-    icon: <GiOre className="size-3.5" />,
-    cls: "border-ink-muted/40 bg-card-soft text-ink",
+    icon: <GiOre className="size-3" />,
+    cls: "border-ink-muted/35 bg-card-soft text-ink",
     dotColor: "#94a3b8",
   },
   transporting: {
     label: "搬運",
-    icon: <GiCardboardBox className="size-3.5" />,
-    cls: "border-amber-500/45 bg-amber-500/15 text-amber-500",
+    icon: <GiCardboardBox className="size-3" />,
+    cls: "border-amber-500/40 bg-amber-500/12 text-amber-500",
     dotColor: "#f59e0b",
   },
   watering: {
     label: "澆水",
-    icon: <GiWaterDrop className="size-3.5" />,
-    cls: "border-sky-500/45 bg-sky-500/15 text-sky-500",
+    icon: <GiWaterDrop className="size-3" />,
+    cls: "border-sky-500/40 bg-sky-500/12 text-sky-500",
     dotColor: "#0ea5e9",
   },
   seeding: {
     label: "播種",
-    icon: <GiSprout className="size-3.5" />,
-    cls: "border-grass/45 bg-grass/15 text-grass",
+    icon: <GiSprout className="size-3" />,
+    cls: "border-grass/45 bg-grass/12 text-grass",
     dotColor: "#58ba64",
   },
   gathering: {
     label: "採集",
-    icon: <GiWheat className="size-3.5" />,
-    cls: "border-lime-500/45 bg-lime-500/15 text-lime-500",
+    icon: <GiWheat className="size-3" />,
+    cls: "border-lime-500/45 bg-lime-500/12 text-lime-500",
     dotColor: "#84cc16",
   },
   lumbering: {
     label: "伐木",
-    icon: <GiWoodAxe className="size-3.5" />,
-    cls: "border-emerald-500/45 bg-emerald-500/15 text-emerald-500",
+    icon: <GiWoodAxe className="size-3" />,
+    cls: "border-emerald-500/45 bg-emerald-500/12 text-emerald-500",
     dotColor: "#10b981",
   },
   kindling: {
     label: "生火",
-    icon: <GiCampfire className="size-3.5" />,
-    cls: "border-orange-500/45 bg-orange-500/15 text-orange-500",
+    icon: <GiCampfire className="size-3" />,
+    cls: "border-orange-500/45 bg-orange-500/12 text-orange-500",
     dotColor: "#f97316",
   },
   handcraft: {
     label: "手工",
-    icon: <GiAnvil className="size-3.5" />,
-    cls: "border-pal/45 bg-pal/15 text-pal",
+    icon: <GiAnvil className="size-3" />,
+    cls: "border-pal/45 bg-pal/12 text-pal",
     dotColor: "#3fa7e0",
   },
   cooling: {
     label: "冷卻",
-    icon: <GiSnowflake1 className="size-3.5" />,
-    cls: "border-cyan-500/45 bg-cyan-500/15 text-cyan-500",
+    icon: <GiSnowflake1 className="size-3" />,
+    cls: "border-cyan-500/45 bg-cyan-500/12 text-cyan-500",
     dotColor: "#06b6d4",
   },
   electricity: {
     label: "發電",
-    icon: <GiElectric className="size-3.5" />,
-    cls: "border-sun/50 bg-sun/15 text-sun",
+    icon: <GiElectric className="size-3" />,
+    cls: "border-sun/45 bg-sun/12 text-sun",
     dotColor: "#eab308",
   },
   medicine: {
     label: "製藥",
-    icon: <GiMedicines className="size-3.5" />,
-    cls: "border-teal-500/45 bg-teal-500/15 text-teal-500",
+    icon: <GiMedicines className="size-3" />,
+    cls: "border-teal-500/45 bg-teal-500/12 text-teal-500",
     dotColor: "#14b8a6",
   },
   farming: {
     label: "牧場",
-    icon: <GiBarn className="size-3.5" />,
-    cls: "border-rose-500/45 bg-rose-500/15 text-rose-500",
+    icon: <GiBarn className="size-3" />,
+    cls: "border-rose-500/45 bg-rose-500/12 text-rose-500",
     dotColor: "#f43f5e",
   },
   spa: {
     label: "泡溫泉",
-    icon: <GiHotSurface className="size-3.5" />,
-    cls: "border-cyan-500/45 bg-cyan-500/15 text-cyan-500",
+    icon: <GiHotSurface className="size-3" />,
+    cls: "border-cyan-500/45 bg-cyan-500/12 text-cyan-500",
     dotColor: "#22d3ee",
   },
   sleeping: {
     label: "睡覺",
-    icon: <FiMoon className="size-3.5" />,
-    cls: "border-indigo-400/45 bg-indigo-500/15 text-indigo-400",
+    icon: <FiMoon className="size-3" />,
+    cls: "border-indigo-400/45 bg-indigo-500/12 text-indigo-400",
     dotColor: "#818cf8",
   },
   eating: {
     label: "吃飯",
-    icon: <GiMeal className="size-3.5" />,
-    cls: "border-sun/45 bg-sun/15 text-sun",
+    icon: <GiMeal className="size-3" />,
+    cls: "border-sun/45 bg-sun/12 text-sun",
     dotColor: "#f2b64f",
   },
   resting: {
     label: "休息",
-    icon: <FiClock className="size-3.5" />,
+    icon: <FiClock className="size-3" />,
     cls: "border-pal/35 bg-pal/10 text-pal",
     dotColor: "#60a5fa",
   },
   moving: {
     label: "移動中",
-    icon: <FiCompass className="size-3.5" />,
+    icon: <FiCompass className="size-3" />,
     cls: "border-line bg-card-soft text-ink-muted",
     dotColor: "#94a3b8",
   },
   combat: {
     label: "戰鬥中",
-    icon: <GiCrossedSwords className="size-3.5" />,
-    cls: "border-berry/45 bg-berry/15 text-berry",
+    icon: <GiCrossedSwords className="size-3" />,
+    cls: "border-berry/45 bg-berry/12 text-berry",
     dotColor: "#ef6a6a",
+  },
+  hibernated: {
+    label: "掛機",
+    icon: <FiMoon className="size-3" />,
+    cls: "border-hibernated/35 bg-hibernated/10 text-hibernated",
+    dotColor: "#14b8a6",
   },
   idle: {
     label: "發呆",
-    icon: <FiPause className="size-3.5" />,
-    cls: "border-dashed border-sun/45 bg-sun/10 text-sun",
+    icon: <FiPause className="size-3" />,
+    cls: "border-dashed border-sun/60 bg-sun/15 text-sun-text",
     dotColor: "#f59e0b",
   },
   unknown: {
     label: "待機",
-    icon: <FiActivity className="size-3.5" />,
+    icon: <FiActivity className="size-3" />,
     cls: "border-line bg-card-soft text-ink-muted",
     dotColor: "#94a3b8",
   },
 };
+
+function resolveEffectiveAction(
+  pal: MonitorWorkerPal,
+  campHibernated: boolean,
+): { category: MonitorPalActionCategory; targetFacilityType: string | null } {
+  const rawCat = pal.action.category;
+  const isHib =
+    rawCat === "hibernated" ||
+    (campHibernated && (rawCat === "idle" || rawCat === "unknown"));
+  if (isHib) {
+    return {
+      category: "hibernated",
+      targetFacilityType:
+        pal.action.targetFacilityType ?? pal.fixedAssignment?.facilityMapObjectId ?? null,
+    };
+  }
+  return {
+    category: rawCat,
+    targetFacilityType: pal.action.targetFacilityType,
+  };
+}
+
+function formatActionLabel(
+  category: MonitorPalActionCategory,
+  targetFacilityType: string | null,
+): { primary: string; facility: string | null } {
+  if (category === "hibernated") {
+    if (targetFacilityType) {
+      return { primary: t("掛機"), facility: localizeFacilityName(targetFacilityType) };
+    }
+    return { primary: t("休眠待命"), facility: null };
+  }
+  const meta = ACTION_META[category] ?? ACTION_META.unknown;
+  return {
+    primary: t(meta.label),
+    facility: targetFacilityType ? localizeFacilityName(targetFacilityType) : null,
+  };
+}
+
+/* ── 詞條效果提示（直接引用 @palserver/shared 的 MONITOR_PASSIVE_EFFECTS） ── */
+
+function passiveTooltip(pid: string, entity?: GameEntity): string {
+  const name = entity ? displayName(entity) : pid;
+  const eff = MONITOR_PASSIVE_EFFECTS[pid];
+  if (eff) {
+    const lang = getLang();
+    const desc =
+      lang === "zh"
+        ? eff.zhTW
+        : lang === "zh-CN"
+          ? eff.zhCN
+          : lang === "ja"
+            ? eff.ja
+            : eff.en;
+    return `${name}：${desc}`;
+  }
+  if (entity?.name && entity.name !== name) return `${name} (${entity.name})`;
+  return name;
+}
+
+function passiveChipClass(rank: number): string {
+  if (rank < 0) return "border-berry/35 bg-berry/10 text-berry";
+  if (rank >= 5) return "border-violet-400/50 bg-violet-500/12 text-violet-500";
+  if (rank >= 3) return "border-sun/50 bg-sun/14 text-sun-text";
+  return "border-line bg-card-soft text-ink-muted";
+}
 
 /* ── 工作強度（普通 / 努力 / 超殘酷） ── */
 
@@ -306,17 +437,17 @@ const WORK_HARD_META: Record<
   Normal: {
     label: "普通",
     desc: "標準作業節奏，SAN 消耗平穩",
-    activeCls: "border-grass bg-grass text-white shadow-sm",
+    activeCls: "bg-grass text-white shadow-xs",
   },
   Hard: {
     label: "努力",
     desc: "提高作業速度，SAN 與飽食度消耗加快",
-    activeCls: "border-sun bg-sun text-white shadow-sm",
+    activeCls: "bg-sun text-white shadow-xs",
   },
   SuperHard: {
     label: "超殘酷",
     desc: "極限作業速度，極易生病與掉 SAN",
-    activeCls: "border-berry bg-berry text-white shadow-sm",
+    activeCls: "bg-berry text-white shadow-xs",
   },
 };
 
@@ -513,7 +644,10 @@ const FACILITY_CATEGORY_LABEL: Record<MonitorFacilityCategory, string> = {
   other: "設施",
 };
 
-/* ── 道具與研究查詢 helper（大小寫寬鬆） ── */
+/* ── 道具、時間與樣式 helper ── */
+
+const surfaceCard =
+  "rounded-(--radius-cute) border-2 border-line bg-card shadow-(--shadow-cute)";
 
 function buildItemLowerMap(gameData: GameData | null): Map<string, GameEntity> {
   const m = new Map<string, GameEntity>();
@@ -549,14 +683,65 @@ function fmtTimeShort(iso: string | null): string {
     : d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 }
 
+function normalizeSuitabilities(pal: MonitorWorkerPal) {
+  const byType = new Map(pal.suitabilities.map((s) => [s.type, s]));
+  return MONITOR_WORK_SUITABILITIES.map(
+    (type) => byType.get(type) ?? { type, level: 0, enabled: false },
+  );
+}
+
+function getStomachPct(pal: MonitorWorkerPal): number | null {
+  if (pal.stomachPct !== null) return Math.round(pal.stomachPct);
+  if (pal.stomach !== null && pal.maxStomach) {
+    return Math.round((pal.stomach / pal.maxStomach) * 100);
+  }
+  return null;
+}
+
+function vitalsTooltip(pal: MonitorWorkerPal): string {
+  const parts: string[] = [];
+  if (pal.san !== null) parts.push(`SAN ${Math.round(pal.san)} / ${pal.maxSan || 100}`);
+  const stPct = getStomachPct(pal);
+  if (pal.stomach !== null && pal.maxStomach !== null) {
+    parts.push(
+      `${t("飽食度")} ${Math.round(pal.stomach)} / ${Math.round(pal.maxStomach)}${stPct !== null ? ` (${stPct}%)` : ""}`,
+    );
+  } else if (stPct !== null) {
+    parts.push(`${t("飽食度")} ${stPct}%`);
+  }
+  if (pal.hp !== null && pal.maxHp !== null) {
+    parts.push(`HP ${Math.round(pal.hp).toLocaleString()} / ${Math.round(pal.maxHp).toLocaleString()}`);
+  } else if (pal.hp !== null) {
+    parts.push(`HP ${Math.round(pal.hp).toLocaleString()}`);
+  }
+  if (pal.craftSpeed != null) {
+    const soulNote =
+      pal.craftSpeedSoulRank && pal.craftSpeedSoulRank > 0
+        ? ` (${t("帕魯之魂")} +${pal.craftSpeedSoulRank * 3}%)`
+        : "";
+    parts.push(`${t("工速")} ${Math.round(pal.craftSpeed)}${soulNote}`);
+  }
+  return parts.join(" · ");
+}
+
 type WorkerFilter = "all" | "attention" | "stuck" | "idle";
+type WorkerViewMode = "table" | "matrix" | "cards";
+type SectionView = "all" | "workers" | "ops" | "warehouse";
 type WarehouseSort = "count" | "name" | "chests";
+type WorkerSortKey =
+  | "slot"
+  | "level"
+  | "craftSpeed"
+  | "san"
+  | "stomach"
+  | "status"
+  | `suit:${WorkSuitabilityType}`;
 
 /**
- * 據點監控台（Monitoring Stand）原生分頁。
+ * 據點監控台（Monitoring Stand）原生分頁 — 高密度操作介面。
  * 整合 PalMonitorBridge 即時狀態 + PalDefender + Level.sav 唯讀快照，
  * 提供純原版監控台操作（工作強度 / 12 項適性開關 / 固定指派 / 卡點召回），
- * 以及即時 2D 據點地圖、後勤與產線監控、儲物箱物品檢索。
+ * 以及 12 工種覆蓋總覽、緊湊表格 / 12 列矩陣 / 精簡卡片、產線與後勤、2D 平面圖及倉庫檢索。
  */
 export function MonitorTab({
   client,
@@ -577,15 +762,20 @@ export function MonitorTab({
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [bridgeBusy, setBridgeBusy] = useState(false);
+  const [bridgeOpen, setBridgeOpen] = useState(false);
   const [actionBusy, setActionBusy] = useState<string | null>(null);
   const [cardError, setCardError] = useState<{ palId: string; message: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  // 工作帕魯過濾與搜尋
+  // 視圖切換與篩選排序
+  const [sectionView, setSectionView] = useState<SectionView>("all");
+  const [viewMode, setViewMode] = useState<WorkerViewMode>("table");
   const [workerFilter, setWorkerFilter] = useState<WorkerFilter>("all");
+  const [suitabilityFilter, setSuitabilityFilter] = useState<WorkSuitabilityType | null>(null);
   const [workerSearch, setWorkerSearch] = useState("");
-  const [showAllSuitabilities, setShowAllSuitabilities] = useState(false);
+  const [sortKey, setSortKey] = useState<WorkerSortKey>("slot");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
 
   // 2D 地圖狀態
   const [mapShowFacilities, setMapShowFacilities] = useState(true);
@@ -598,9 +788,30 @@ export function MonitorTab({
   const [warehouseScope, setWarehouseScope] = useState<"chests" | "guild">("chests");
 
   const workersRef = useRef<HTMLDivElement>(null);
-  const logisticsRef = useRef<HTMLDivElement>(null);
-  const productionRef = useRef<HTMLDivElement>(null);
+  const opsRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<HTMLDivElement>(null);
+  const warehouseRef = useRef<HTMLDivElement>(null);
+  const bridgePopoverRef = useRef<HTMLDivElement>(null);
   const inFlightActionRef = useRef(false);
+
+  // 點擊外部或 Escape 關閉橋接彈出面板
+  useEffect(() => {
+    if (!bridgeOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (bridgePopoverRef.current && !bridgePopoverRef.current.contains(e.target as Node)) {
+        setBridgeOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setBridgeOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [bridgeOpen]);
 
   const flashNotice = useCallback((msg: string) => {
     setNotice(msg);
@@ -641,7 +852,6 @@ export function MonitorTab({
     return () => clearInterval(timer);
   }, [autoRefresh, fetchSnapshot]);
 
-  // 維持選中的據點 ID 有效
   const camps = snapshot?.camps ?? [];
   const camp: MonitorBaseCamp | null = useMemo(() => {
     if (camps.length === 0) return null;
@@ -655,9 +865,7 @@ export function MonitorTab({
   const bridge = snapshot?.bridge ?? null;
   const canWrite = !!bridge?.running && !snapshot?.readOnly;
   const campHibernated =
-    canWrite &&
-    !!camp?.workerDirectorState &&
-    camp.workerDirectorState.toLowerCase() !== "active";
+    !!camp?.workerDirectorState && camp.workerDirectorState.toLowerCase() !== "active";
 
   const palDisplayLabel = useCallback(
     (pal: MonitorWorkerPal) => {
@@ -730,6 +938,7 @@ export function MonitorTab({
     try {
       await client.uninstallMonitorBridge(instanceId);
       flashNotice(t("已移除 PalMonitorBridge。"));
+      setBridgeOpen(false);
       await fetchSnapshot(false, true);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -830,51 +1039,130 @@ export function MonitorTab({
     );
   };
 
-  /* ── 過濾工作帕魯與倉庫物品 ── */
+  /* ── 衍生資料：設施即時庫存 / 工種覆蓋統計 / 排序過濾 ── */
+
+  const workers: MonitorWorkerPal[] = camp?.workers ?? [];
+
+  const workerById = useMemo(() => {
+    const map = new Map<string, MonitorWorkerPal>();
+    for (const w of workers) map.set(w.instanceId, w);
+    return map;
+  }, [workers]);
 
   const assignableFacilities = useMemo(
     () => (camp?.facilities ?? []).filter((f) => f.assignable),
     [camp],
   );
 
+  // 將採集庫存 / 9999滿倉 / 製造進度彙整給固定指派下拉選單顯示
+  const facilityStatusMap = useMemo(() => {
+    const map = new Map<string, string>();
+    if (!camp) return map;
+    for (const s of camp.production.gatheringSites) {
+      if (s.isFull9999) {
+        map.set(s.facilityId, t("9999滿"));
+      } else if (s.totalCount > 0) {
+        map.set(s.facilityId, s.totalCount.toLocaleString());
+      }
+    }
+    for (const st of camp.production.craftingStations) {
+      if (st.activeRecipeId) {
+        const ent = findItem(gameData, itemLowerMap, st.activeRecipeId);
+        const name = ent ? displayName(ent) : st.activeRecipeId;
+        const pct = st.progressPct !== null ? ` ${Math.round(st.progressPct)}%` : "";
+        map.set(st.facilityId, `${name}${pct}`);
+      }
+    }
+    return map;
+  }, [camp, gameData, itemLowerMap]);
+
+  // 12 工種覆蓋摘要（計算啟用人數、最高等級與具備總人數）
+  const workforceCoverage = useMemo(() => {
+    return MONITOR_WORK_SUITABILITIES.map((type) => {
+      let enabledCount = 0;
+      let maxEnabledLevel = 0;
+      let capableCount = 0;
+      let maxCapableLevel = 0;
+      for (const w of workers) {
+        const entry = w.suitabilities.find((s) => s.type === type);
+        if (entry && entry.level > 0) {
+          capableCount++;
+          if (entry.level > maxCapableLevel) maxCapableLevel = entry.level;
+          if (entry.enabled) {
+            enabledCount++;
+            if (entry.level > maxEnabledLevel) maxEnabledLevel = entry.level;
+          }
+        }
+      }
+      return {
+        type,
+        enabledCount,
+        maxEnabledLevel,
+        capableCount,
+        disabledCount: capableCount - enabledCount,
+        maxCapableLevel,
+      };
+    });
+  }, [workers]);
+
+  // 工作帕魯狀態計數（hibernated 不計入 idle / 發呆中）
   const workerCounts = useMemo(() => {
-    const list = camp?.workers ?? [];
     let attention = 0;
     let stuck = 0;
     let idle = 0;
-    for (const w of list) {
-      if (w.sickness || (w.san !== null && w.san < 50) || (w.stomachPct !== null && w.stomachPct < 25)) {
+    for (const w of workers) {
+      const stPct = getStomachPct(w);
+      if (w.sickness || (w.san !== null && w.san < 50) || (stPct !== null && stPct < 25)) {
         attention++;
       }
       if (w.position?.stuckSuspected || w.position?.outOfBounds) stuck++;
-      if (w.action.category === "idle") idle++;
+      const eff = resolveEffectiveAction(w, campHibernated);
+      if (eff.category === "idle") idle++;
     }
-    return { total: list.length, attention, stuck, idle };
-  }, [camp]);
+    return { total: workers.length, attention, stuck, idle };
+  }, [workers, campHibernated]);
+
+  const toggleSort = (key: WorkerSortKey, defaultDir: "asc" | "desc" = "desc") => {
+    if (sortKey === key) {
+      if (sortDir === defaultDir) {
+        setSortDir(defaultDir === "desc" ? "asc" : "desc");
+      } else {
+        setSortKey("slot");
+        setSortDir("asc");
+      }
+    } else {
+      setSortKey(key);
+      setSortDir(defaultDir);
+    }
+  };
 
   const filteredWorkers = useMemo(() => {
-    const list = camp?.workers ?? [];
     const q = workerSearch.trim().toLowerCase();
-    return list.filter((w) => {
+    const filtered = workers.filter((w) => {
+      if (suitabilityFilter) {
+        const matchSuit = w.suitabilities.find((s) => s.type === suitabilityFilter);
+        if (!matchSuit || matchSuit.level <= 0) return false;
+      }
+      const stPct = getStomachPct(w);
+      const eff = resolveEffectiveAction(w, campHibernated);
       if (workerFilter === "attention") {
-        const flagged =
-          !!w.sickness ||
-          (w.san !== null && w.san < 50) ||
-          (w.stomachPct !== null && w.stomachPct < 25);
+        const flagged = !!w.sickness || (w.san !== null && w.san < 50) || (stPct !== null && stPct < 25);
         if (!flagged) return false;
       } else if (workerFilter === "stuck") {
         if (!w.position?.stuckSuspected && !w.position?.outOfBounds) return false;
       } else if (workerFilter === "idle") {
-        if (w.action.category !== "idle") return false;
+        if (eff.category !== "idle") return false;
       }
       if (!q) return true;
       const hit = findCharacter(gameData, w.characterId);
       const name = hit ? displayName(hit.entity).toLowerCase() : "";
-      const actionLabel = t(ACTION_META[w.action.category].label).toLowerCase();
+      const act = formatActionLabel(eff.category, eff.targetFacilityType);
+      const actionHay = `${act.primary} ${act.facility ?? ""}`.toLowerCase();
+      const sickText = w.sickness ? localizeSickness(w.sickness).toLowerCase() : "";
       const passiveText = w.passives
         .map((id) => {
           const p = gameData?.passiveById.get(id);
-          return p ? `${displayName(p)} ${id}` : id;
+          return p ? `${displayName(p)} ${p.name} ${id}` : id;
         })
         .join(" ")
         .toLowerCase();
@@ -882,11 +1170,59 @@ export function MonitorTab({
         name.includes(q) ||
         w.characterId.toLowerCase().includes(q) ||
         (w.nickname ?? "").toLowerCase().includes(q) ||
-        actionLabel.includes(q) ||
+        actionHay.includes(q) ||
+        sickText.includes(q) ||
         passiveText.includes(q)
       );
     });
-  }, [camp, workerFilter, workerSearch, gameData]);
+
+    const dir = sortDir === "asc" ? 1 : -1;
+    const statusPriority = (w: MonitorWorkerPal): number => {
+      if (w.sickness) return 0;
+      if (w.position?.stuckSuspected || w.position?.outOfBounds) return 1;
+      if (w.san !== null && w.san < 40) return 2;
+      const eff = resolveEffectiveAction(w, campHibernated);
+      if (eff.category === "idle") return 3;
+      if (eff.category === "hibernated") return 5;
+      return 4;
+    };
+
+    return [...filtered].sort((a, b) => {
+      if (sortKey === "slot") {
+        return ((a.slotIndex ?? 999) - (b.slotIndex ?? 999)) * dir;
+      }
+      if (sortKey === "level") {
+        const diff = a.level - b.level;
+        return diff !== 0 ? diff * dir : ((a.slotIndex ?? 999) - (b.slotIndex ?? 999));
+      }
+      if (sortKey === "craftSpeed") {
+        const diff = (a.craftSpeed ?? -1) - (b.craftSpeed ?? -1);
+        return diff !== 0 ? diff * dir : (a.level - b.level) * -1;
+      }
+      if (sortKey === "san") {
+        const diff = (a.san ?? 999) - (b.san ?? 999);
+        return diff !== 0 ? diff * dir : ((a.slotIndex ?? 999) - (b.slotIndex ?? 999));
+      }
+      if (sortKey === "stomach") {
+        const diff = (getStomachPct(a) ?? 999) - (getStomachPct(b) ?? 999);
+        return diff !== 0 ? diff * dir : ((a.slotIndex ?? 999) - (b.slotIndex ?? 999));
+      }
+      if (sortKey === "status") {
+        const diff = statusPriority(a) - statusPriority(b);
+        return diff !== 0 ? diff * dir : (a.san ?? 100) - (b.san ?? 100);
+      }
+      if (sortKey.startsWith("suit:")) {
+        const st = sortKey.slice(5) as WorkSuitabilityType;
+        const sa = a.suitabilities.find((x) => x.type === st);
+        const sb = b.suitabilities.find((x) => x.type === st);
+        const scoreA = (sa?.level ?? 0) * 10 + (sa?.enabled ? 1 : 0);
+        const scoreB = (sb?.level ?? 0) * 10 + (sb?.enabled ? 1 : 0);
+        if (scoreA !== scoreB) return (scoreA - scoreB) * dir;
+        return (a.slotIndex ?? 999) - (b.slotIndex ?? 999);
+      }
+      return 0;
+    });
+  }, [workers, suitabilityFilter, workerFilter, workerSearch, gameData, campHibernated, sortKey, sortDir]);
 
   const warehouseItems = useMemo(() => {
     if (!camp) return [];
@@ -921,245 +1257,166 @@ export function MonitorTab({
     });
   }, [camp, warehouseScope, warehouseSearch, warehouseSort, gameData, itemLowerMap]);
 
+  const visibleAlerts = useMemo(
+    () => (camp?.alerts ?? []).filter((a) => a.code !== "bridge_inactive"),
+    [camp],
+  );
+
   const handleAlertClick = (alert: MonitorAlert) => {
     if (alert.code === "sick_pals" || alert.code === "low_san" || alert.code === "starving_pals") {
       setWorkerFilter("attention");
-      workersRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (sectionView !== "all" && sectionView !== "workers") setSectionView("workers");
+      setTimeout(() => workersRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
     } else if (alert.code === "stuck_pals") {
       setWorkerFilter("stuck");
-      workersRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (sectionView !== "all" && sectionView !== "workers") setSectionView("workers");
+      setTimeout(() => workersRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
     } else if (
       alert.code === "medicine_box_empty" ||
       alert.code === "medicine_box_missing" ||
       alert.code === "feed_box_empty" ||
       alert.code === "feed_box_low" ||
-      alert.code === "bed_deficit"
-    ) {
-      logisticsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    } else if (
+      alert.code === "bed_deficit" ||
       alert.code === "storage_full_9999" ||
       alert.code === "lab_ready" ||
       alert.code === "power_low"
     ) {
-      productionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (sectionView !== "all" && sectionView !== "ops") setSectionView("ops");
+      setTimeout(() => opsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
     }
+  };
+
+  const handleLocateOnMap = (palId: string) => {
+    setSelectedMapPalId(palId);
+    if (sectionView === "workers" || sectionView === "warehouse") {
+      setSectionView("all");
+    }
+    setTimeout(() => mapRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 40);
   };
 
   if (loading && !snapshot) {
     return (
-      <div className={`${card} flex items-center gap-3 text-sm font-bold text-ink-muted`}>
+      <div className={`${surfaceCard} flex items-center gap-3 px-4 py-3 text-sm font-bold text-ink-muted`}>
         <FiRefreshCw className="size-4 animate-spin text-pal" />
         {t("載入監控台資料中…")}
       </div>
     );
   }
 
+  const showWorkers = sectionView === "all" || sectionView === "workers";
+  const showOps = sectionView === "all" || sectionView === "ops";
+  const showWarehouse = sectionView === "all" || sectionView === "warehouse";
+
+  const feedEmpty = !!camp && camp.logistics.totalFoodCount === 0;
+  const feedLow = !!camp && !feedEmpty && camp.logistics.totalFoodCount < 100;
+  const medEmpty = !!camp && (!camp.logistics.hasMedicineBox || camp.logistics.medicineTotalCount === 0);
+  const powerPct = camp?.production.power.hasGenerator ? camp.production.power.chargePct : null;
+
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-2.5">
       {error && (
         <div role="alert" className={`${errorCls} flex items-start gap-2 border border-berry/30`}>
           <FiAlertTriangle className="mt-0.5 size-4 shrink-0" />
           <span className="min-w-0 flex-1 whitespace-pre-wrap break-words">{error}</span>
+          <button
+            type="button"
+            onClick={() => setError(null)}
+            className="rounded-md p-0.5 text-berry/70 transition hover:bg-berry/15 hover:text-berry"
+            aria-label={t("關閉")}
+          >
+            <FiX className="size-3.5" />
+          </button>
         </div>
       )}
       {notice && (
         <div
           role="status"
-          className="flex items-start gap-2 rounded-xl border border-grass/30 bg-grass/10 px-3 py-2 text-[13px] font-bold text-grass"
+          className="flex items-center gap-2 rounded-xl border border-grass/30 bg-grass/10 px-3 py-1.5 text-xs font-bold text-grass"
         >
-          <FiCheckCircle className="mt-0.5 size-4 shrink-0" />
+          <FiCheckCircle className="size-3.5 shrink-0" />
           <span>{notice}</span>
         </div>
       )}
 
       {/* ════════════════════════════════════════════════════════════════
-          Section A: Header & Status Bar (Camp Selector + Bridge + WorkHard + Alerts)
+          Section A: Ultra-Compact Command Bar (~88-115px, max 2 tight rows + conditional alert chips)
          ════════════════════════════════════════════════════════════════ */}
-      <section className={`${card} flex flex-col gap-4`}>
-        {/* Row 1: Title, Camp Selector & Refresh Controls */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-            <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-pal/15 text-pal">
-              <FiMonitor className="size-5" />
+      <section className={`${surfaceCard} relative flex flex-col gap-1.5 px-3.5 py-2`}>
+        {/* Row 1: Camp Identity + Work Intensity + Bridge Popover + Refresh */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+            <span className="grid size-7 shrink-0 place-items-center rounded-xl bg-pal/15 text-pal">
+              <FiMonitor className="size-4" />
             </span>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-base font-extrabold">{t("監控台")}</h2>
-                {camp && (
-                  <span className="rounded-full bg-card-soft px-2.5 py-0.5 text-xs font-bold text-ink-muted">
-                    {camp.guildName}
-                    {camp.level !== null ? ` · Lv.${camp.level}` : ""}
-                  </span>
-                )}
-                {camp && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-card-soft px-2.5 py-0.5 font-mono text-xs font-bold text-ink-muted">
-                    <FiMapPin className="size-3 text-pal" />
-                    ({Math.round(camp.mapCoord.x)}, {Math.round(camp.mapCoord.y)})
-                  </span>
-                )}
-                {campHibernated && (
-                  <span
-                    className="inline-flex items-center gap-1 rounded-full border border-sun/45 bg-sun/15 px-2.5 py-0.5 text-xs font-extrabold text-sun"
-                    title={camp?.workerDirectorState ?? undefined}
-                  >
-                    <FiMoon className="size-3" /> {t("據點休眠中")}
-                  </span>
-                )}
-              </div>
-              <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-ink-muted">
-                <span>
-                  {t("快照更新於 {time}", { time: fmtTimeShort(snapshot?.generatedAt ?? null) })}
-                </span>
-                {snapshot?.sources.save.available && (
-                  <span>
-                    Level.sav {fmtTimeShort(snapshot.sources.save.levelSavMtime)}
-                    {snapshot.sources.save.cached ? ` (${t("快取")})` : ""}
-                  </span>
-                )}
-                {snapshot?.sources.paldefender.active && (
-                  <span className="text-grass font-bold">PalDefender REST</span>
-                )}
-              </div>
-            </div>
-          </div>
+            <h2 className="text-sm font-extrabold tracking-tight">{t("監控台")}</h2>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {camps.length > 1 && (
-              <div className="w-52">
-                <Select
+            {camps.length > 1 ? (
+              <div className="relative inline-flex items-center">
+                <select
+                  aria-label={t("切換據點")}
                   value={camp?.id ?? ""}
                   onChange={(e) => {
                     setSelectedCampId(e.target.value);
                     setSelectedMapPalId(null);
                   }}
+                  className="h-7 max-w-[240px] cursor-pointer appearance-none rounded-full border border-line bg-card-soft py-0 pr-7 pl-2.5 text-xs font-extrabold text-ink outline-none transition hover:border-pal focus-visible:border-pal"
                 >
                   {camps.map((c, idx) => (
                     <option key={c.id} value={c.id}>
-                      {localizeBaseName(c.name, idx)} · {c.guildName} ({c.workerCount})
+                      {localizeBaseName(c.name, idx)} ({c.workerCount})
                     </option>
                   ))}
-                </Select>
+                </select>
+                <FiChevronDown className="pointer-events-none absolute top-1/2 right-2 size-3.5 -translate-y-1/2 text-ink-muted" />
               </div>
-            )}
-            <button
-              type="button"
-              className={`${btnGhost} inline-flex items-center gap-1.5 !px-3.5 !py-1.5 text-xs ${
-                autoRefresh ? "border-pal/60 text-pal" : "text-ink-muted"
-              }`}
-              onClick={() => setAutoRefresh((v) => !v)}
-              title={t("每 5 秒自動重新整理監控台資料")}
-            >
-              {autoRefresh ? <FiPlay className="size-3.5" /> : <FiPause className="size-3.5" />}
-              {autoRefresh ? t("自動更新 5s") : t("自動更新已暫停")}
-            </button>
-            <button
-              type="button"
-              className={`${btnGhost} inline-flex items-center gap-1.5 !px-3.5 !py-1.5 text-xs`}
-              onClick={() => void fetchSnapshot(false, false)}
-              disabled={refreshing}
-            >
-              <FiRefreshCw className={`size-3.5 ${refreshing ? "animate-spin" : ""}`} />
-              {t("重新整理")}
-            </button>
-            <button
-              type="button"
-              className={`${btnGhost} inline-flex items-center gap-1.5 !px-3.5 !py-1.5 text-xs`}
-              onClick={() => void fetchSnapshot(true, false)}
-              disabled={refreshing}
-              title={t("強制重新解析 Level.sav 存檔以更新儲物箱與設施資料")}
-            >
-              <FiLayers className="size-3.5" />
-              {t("重讀存檔")}
-            </button>
-          </div>
-        </div>
+            ) : null}
 
-        {/* Row 2: Live UE4SS Bridge Control Bar */}
-        {bridge && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-line bg-card-soft/75 px-3.5 py-2.5">
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <BridgeStatusBadge bridge={bridge} />
-              <span className="text-xs text-ink-muted">
-                {bridge.running && !bridge.stale
-                  ? t("UE4SS 橋接連線正常（心跳 {time}），支援即時狀態與原版監控台操作。", {
-                      time: fmtTimeShort(bridge.lastHeartbeatAt),
-                    })
-                  : !bridge.supported
-                    ? bridge.reason ?? t("目前環境不支援 UE4SS 橋接，以唯讀模式顯示存檔與 PalDefender 資料。")
-                    : !bridge.installed
-                      ? t("尚未安裝 PalMonitorBridge，目前為唯讀模式（PalDefender + Level.sav）。安裝後即可即時控制監控台。")
-                      : !bridge.enabled
-                        ? t("PalMonitorBridge 已停用，目前為唯讀模式。")
-                        : !running
-                          ? t("伺服器未運行，啟動伺服器後橋接將自動連線。")
-                          : t("等待遊戲端橋接心跳中（目前顯示唯讀資料；剛安裝請重啟伺服器）。")}
-              </span>
-              {bridge.lastError && (
-                <span className="text-xs font-bold text-berry">{bridge.lastError}</span>
-              )}
-            </div>
-
-            {bridge.supported && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                {!bridge.installed ? (
-                  <button
-                    type="button"
-                    className={`${btn} inline-flex items-center gap-1.5 !px-3.5 !py-1.5 text-xs`}
-                    onClick={() => void installBridge()}
-                    disabled={bridgeBusy}
-                  >
-                    <FiDownload className="size-3.5" />
-                    {bridgeBusy ? t("安裝中…") : t("一鍵安裝橋接")}
-                  </button>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      className={`${btnGhost} inline-flex items-center gap-1.5 !px-3 !py-1.5 text-xs ${
-                        bridge.enabled ? "" : "border-grass/50 text-grass"
-                      }`}
-                      onClick={() => void toggleBridgeEnabled()}
-                      disabled={bridgeBusy}
-                    >
-                      <FiPower className="size-3.5" />
-                      {bridge.enabled ? t("停用") : t("啟用")}
-                    </button>
-                    <button
-                      type="button"
-                      className={`${btnGhost} inline-flex items-center gap-1.5 !px-3 !py-1.5 text-xs`}
-                      onClick={() => void installBridge()}
-                      disabled={bridgeBusy}
-                      title={t("重新寫入最新版 PalMonitorBridge Lua 腳本")}
-                    >
-                      <FiDownload className="size-3.5" />
-                      {bridgeBusy ? t("處理中…") : t("更新")}
-                    </button>
-                    <button
-                      type="button"
-                      className={`${btnDanger} inline-flex items-center gap-1 !px-3 !py-1.5 text-xs`}
-                      onClick={() => void uninstallBridge()}
-                      disabled={bridgeBusy}
-                      title={t("移除 PalMonitorBridge 模組")}
-                    >
-                      <FiTrash2 className="size-3.5" />
-                      {t("移除")}
-                    </button>
-                  </>
+            {camp && (
+              <span className="hidden items-center gap-1 rounded-full bg-card-soft px-2 py-0.5 text-[11px] font-bold text-ink-muted md:inline-flex">
+                <span className="max-w-28 truncate text-ink">{camp.guildName}</span>
+                {camp.level !== null && (
+                  <span className="font-mono text-[10px]">Lv.{camp.level}</span>
                 )}
-              </div>
+              </span>
+            )}
+
+            {camp && (
+              <span
+                className="hidden items-center gap-1 rounded-full bg-card-soft px-2 py-0.5 font-mono text-[11px] font-bold text-ink-muted tabular-nums sm:inline-flex"
+                title={t("快照更新於 {time}", { time: fmtTimeShort(snapshot?.generatedAt ?? null) })}
+              >
+                <FiMapPin className="size-3 text-pal" />
+                {Math.round(camp.mapCoord.x)}, {Math.round(camp.mapCoord.y)}
+              </span>
+            )}
+
+            {campHibernated && (
+              <span
+                className="inline-flex items-center gap-1 rounded-full border border-hibernated/35 bg-hibernated/10 px-2 py-0.5 text-[11px] font-extrabold text-hibernated"
+                title={t(
+                  "據點目前處於休眠狀態（尚無玩家在附近載入區塊）：工作強度、工作適性開關、取消指派與召回皆可正常操作；「固定指派至設施」需等有玩家靠近據點後才能生效。",
+                )}
+              >
+                <FiMoon className="size-3" />
+                {t("據點休眠中")}
+              </span>
             )}
           </div>
-        )}
 
-        {/* Row 3: Monitoring Stand Work Intensity Switcher + Summary KPIs */}
-        {camp && (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-ink-muted">
-                <FiSliders className="size-3.5 text-pal" />
-                {t("工作強度")}
-              </span>
-              <div className="inline-flex rounded-full border-2 border-line bg-card-soft p-0.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {/* Work Intensity Segmented Switch */}
+            {camp && (
+              <div
+                className="inline-flex items-center rounded-full border border-line bg-card-soft p-0.5"
+                role="group"
+                aria-label={t("工作強度")}
+              >
+                <span
+                  className="hidden items-center px-1.5 text-[11px] font-bold text-ink-muted md:inline-flex"
+                  title={t("工作強度")}
+                >
+                  <FiSliders className="size-3 text-pal" />
+                </span>
                 {MONITOR_WORK_HARD_TYPES.map((mode) => {
                   const meta = WORK_HARD_META[mode];
                   const active = camp.workHardType === mode;
@@ -1175,10 +1432,10 @@ export function MonitorTab({
                           : t("需啟用並連線 PalMonitorBridge 才能切換工作強度")
                       }
                       onClick={() => onSetWorkHard(mode)}
-                      className={`rounded-full border-2 px-3.5 py-1 text-xs font-extrabold transition ${
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold transition focus-visible:outline-2 focus-visible:outline-pal ${
                         active
                           ? meta.activeCls
-                          : "border-transparent text-ink-muted hover:text-ink disabled:hover:text-ink-muted"
+                          : "text-ink-muted hover:text-ink disabled:hover:text-ink-muted"
                       } ${!canWrite && !active ? "opacity-55" : ""}`}
                     >
                       {busy ? "…" : t(meta.label)}
@@ -1186,53 +1443,353 @@ export function MonitorTab({
                   );
                 })}
               </div>
-              {!canWrite && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-card-soft px-2.5 py-0.5 text-[11px] font-bold text-ink-muted">
-                  <FiInfo className="size-3" /> {t("唯讀檢視")}
+            )}
+
+            {/* Bridge Status Dot + Compact Popover */}
+            {bridge && (
+              <div ref={bridgePopoverRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setBridgeOpen((v) => !v)}
+                  aria-expanded={bridgeOpen}
+                  title={t("檢視與管理 PalMonitorBridge 即時橋接狀態")}
+                  className={`inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-extrabold transition focus-visible:outline-2 focus-visible:outline-pal ${
+                    bridge.running && !bridge.stale
+                      ? "border-grass/40 bg-grass/12 text-grass hover:bg-grass/18"
+                      : bridge.installed && !bridge.enabled
+                        ? "border-line bg-card-soft text-ink-muted hover:border-pal"
+                        : "border-sun/45 bg-sun/12 text-sun hover:bg-sun/18"
+                  }`}
+                >
+                  <span
+                    className={`size-2 rounded-full bg-current ${
+                      bridge.running && !bridge.stale ? "animate-pulse" : ""
+                    }`}
+                  />
+                  <span>
+                    {bridge.running && !bridge.stale
+                      ? bridge.version
+                        ? `${t("即時")} v${bridge.version}`
+                        : t("即時")
+                      : t("唯讀")}
+                  </span>
+                  <FiChevronDown
+                    className={`size-3 transition-transform ${bridgeOpen ? "rotate-180" : ""}`}
+                  />
+                </button>
+
+                {bridgeOpen && (
+                  <div className="absolute top-full right-0 z-40 mt-1.5 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border-2 border-line bg-card p-3 shadow-(--shadow-cute-hover)">
+                    <div className="flex items-center justify-between gap-2">
+                      <BridgeStatusBadge bridge={bridge} />
+                      <button
+                        type="button"
+                        onClick={() => setBridgeOpen(false)}
+                        className="rounded-lg p-1 text-ink-muted transition hover:bg-card-soft hover:text-ink"
+                        aria-label={t("關閉")}
+                      >
+                        <FiX className="size-3.5" />
+                      </button>
+                    </div>
+                    <p className="mt-2 text-xs leading-relaxed text-ink-muted">
+                      {bridge.running && !bridge.stale
+                        ? t("UE4SS 橋接連線正常（心跳 {time}），支援即時狀態與原版監控台操作。", {
+                            time: fmtTimeShort(bridge.lastHeartbeatAt),
+                          })
+                        : !bridge.supported
+                          ? bridge.reason ??
+                            t("目前環境不支援 UE4SS 橋接，以唯讀模式顯示存檔與 PalDefender 資料。")
+                          : !bridge.installed
+                            ? t("尚未安裝 PalMonitorBridge，目前為唯讀模式（PalDefender + Level.sav）。安裝後即可即時控制監控台。")
+                            : !bridge.enabled
+                              ? t("PalMonitorBridge 已停用，目前為唯讀模式。")
+                              : !running
+                                ? t("伺服器未運行，啟動伺服器後橋接將自動連線。")
+                                : t("等待遊戲端橋接心跳中（目前顯示唯讀資料；剛安裝請重啟伺服器）。")}
+                    </p>
+                    {bridge.lastError && (
+                      <p className="mt-1.5 rounded-lg bg-berry/10 px-2 py-1 text-[11px] font-bold text-berry">
+                        {bridge.lastError}
+                      </p>
+                    )}
+
+                    {/* Data source metadata */}
+                    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line/70 pt-2 text-[11px] text-ink-muted tabular-nums">
+                      <span>
+                        {t("快照更新於 {time}", {
+                          time: fmtTimeShort(snapshot?.generatedAt ?? null),
+                        })}
+                      </span>
+                      {snapshot?.sources.save.available && (
+                        <span>
+                          Level.sav {fmtTimeShort(snapshot.sources.save.levelSavMtime)}
+                          {snapshot.sources.save.cached ? ` (${t("快取")})` : ""}
+                        </span>
+                      )}
+                      {snapshot?.sources.paldefender.active && (
+                        <span className="font-bold text-grass">PalDefender REST</span>
+                      )}
+                    </div>
+
+                    {bridge.supported && (
+                      <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-line/70 pt-2.5">
+                        {!bridge.installed ? (
+                          <button
+                            type="button"
+                            className={`${btn} inline-flex items-center gap-1.5 !px-3 !py-1 text-xs`}
+                            onClick={() => void installBridge()}
+                            disabled={bridgeBusy}
+                          >
+                            <FiDownload className="size-3.5" />
+                            {bridgeBusy ? t("安裝中…") : t("一鍵安裝橋接")}
+                          </button>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              className={`${btnGhost} inline-flex items-center gap-1 !px-2.5 !py-1 text-xs ${
+                                bridge.enabled ? "" : "border-grass/50 text-grass"
+                              }`}
+                              onClick={() => void toggleBridgeEnabled()}
+                              disabled={bridgeBusy}
+                            >
+                              <FiPower className="size-3" />
+                              {bridge.enabled ? t("停用") : t("啟用")}
+                            </button>
+                            <button
+                              type="button"
+                              className={`${btnGhost} inline-flex items-center gap-1 !px-2.5 !py-1 text-xs`}
+                              onClick={() => void installBridge()}
+                              disabled={bridgeBusy}
+                              title={t("重新寫入最新版 PalMonitorBridge Lua 腳本")}
+                            >
+                              <FiDownload className="size-3" />
+                              {bridgeBusy ? t("處理中…") : t("更新")}
+                            </button>
+                            <button
+                              type="button"
+                              className={`${btnDanger} inline-flex items-center gap-1 !px-2.5 !py-1 text-xs`}
+                              onClick={() => void uninstallBridge()}
+                              disabled={bridgeBusy}
+                              title={t("移除 PalMonitorBridge 模組")}
+                            >
+                              <FiTrash2 className="size-3" />
+                              {t("移除")}
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Compact Refresh Controls */}
+            <button
+              type="button"
+              onClick={() => setAutoRefresh((v) => !v)}
+              title={autoRefresh ? t("每 5 秒自動重新整理監控台資料") : t("自動更新已暫停")}
+              className={`inline-flex h-7 items-center gap-1 rounded-full border px-2 text-[11px] font-extrabold transition focus-visible:outline-2 focus-visible:outline-pal ${
+                autoRefresh
+                  ? "border-pal/45 bg-pal/10 text-pal"
+                  : "border-line bg-card-soft text-ink-muted hover:text-ink"
+              }`}
+            >
+              {autoRefresh ? <FiPlay className="size-3" /> : <FiPause className="size-3" />}
+              <span className="font-mono tabular-nums">5s</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void fetchSnapshot(false, false)}
+              disabled={refreshing}
+              title={t("重新整理")}
+              aria-label={t("重新整理")}
+              className="grid size-7 place-items-center rounded-full border border-line bg-card-soft text-ink transition hover:border-pal hover:text-pal disabled:opacity-50"
+            >
+              <FiRefreshCw className={`size-3.5 ${refreshing ? "animate-spin" : ""}`} />
+            </button>
+            <button
+              type="button"
+              onClick={() => void fetchSnapshot(true, false)}
+              disabled={refreshing}
+              title={t("強制重新解析 Level.sav 存檔以更新儲物箱與設施資料")}
+              aria-label={t("重讀存檔")}
+              className="grid size-7 place-items-center rounded-full border border-line bg-card-soft text-ink transition hover:border-pal hover:text-pal disabled:opacity-50"
+            >
+              <FiLayers className="size-3.5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Row 2: Inline KPI Summary Pills + Sub-Section Tabs */}
+        {camp && (
+          <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-line/70 pt-1.5">
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-extrabold tabular-nums">
+              <button
+                type="button"
+                onClick={() => {
+                  setSectionView((cur) => (cur === "ops" || cur === "warehouse" ? "all" : cur));
+                  workersRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                }}
+                className="inline-flex items-center gap-1 rounded-full bg-card-soft px-2.5 py-0.5 text-ink transition hover:bg-pal/12 hover:text-pal"
+                title={t("據點工作帕魯")}
+              >
+                <FiUsers className="size-3 text-pal" />
+                <span>{t("工作")}</span>
+                <span className="font-mono">
+                  {camp.workerCount}
+                  {camp.maxWorkers !== null ? `/${camp.maxWorkers}` : ""}
                 </span>
-              )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (sectionView === "workers" || sectionView === "warehouse") setSectionView("ops");
+                  setTimeout(() => opsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
+                }}
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 transition ${
+                  camp.logistics.beds.deficit > 0
+                    ? "bg-berry/12 text-berry hover:bg-berry/18"
+                    : "bg-card-soft text-ink hover:bg-pal/12"
+                }`}
+                title={`${t("床位 / 帕魯")}: ${camp.logistics.beds.total} / ${camp.logistics.beds.workers}`}
+              >
+                <GiBed className={`size-3 ${camp.logistics.beds.deficit > 0 ? "text-berry" : "text-pal"}`} />
+                <span>{t("床")}</span>
+                <span className="font-mono">
+                  {camp.logistics.beds.total}
+                  {camp.logistics.beds.deficit > 0 ? ` (-${camp.logistics.beds.deficit})` : ""}
+                </span>
+              </button>
+
+              <span
+                className="inline-flex items-center gap-1 rounded-full bg-card-soft px-2.5 py-0.5 text-ink"
+                title={
+                  camp.logistics.hotSprings.workersPerSpring !== null
+                    ? `${t("溫泉配置")} 1:${camp.logistics.hotSprings.workersPerSpring.toFixed(1)}`
+                    : t("溫泉配置")
+                }
+              >
+                <GiHotSurface className="size-3 text-cyan-500" />
+                <span>{t("溫泉")}</span>
+                <span className="font-mono">{camp.logistics.hotSprings.total}</span>
+              </span>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (sectionView === "workers" || sectionView === "warehouse") setSectionView("ops");
+                  setTimeout(() => opsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
+                }}
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 transition ${
+                  feedEmpty
+                    ? "bg-berry/12 text-berry hover:bg-berry/18"
+                    : feedLow
+                      ? "bg-sun/12 text-sun hover:bg-sun/18"
+                      : "bg-card-soft text-ink hover:bg-pal/12"
+                }`}
+                title={`${t("飼料箱")} (${camp.logistics.feedBoxes.length})`}
+              >
+                <GiMeal className={`size-3 ${feedEmpty ? "text-berry" : feedLow ? "text-sun" : "text-grass"}`} />
+                <span>{t("糧")}</span>
+                <span className="font-mono">{camp.logistics.totalFoodCount.toLocaleString()}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (sectionView === "workers" || sectionView === "warehouse") setSectionView("ops");
+                  setTimeout(() => opsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
+                }}
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 transition ${
+                  medEmpty
+                    ? "bg-berry/12 text-berry hover:bg-berry/18"
+                    : "bg-card-soft text-ink hover:bg-pal/12"
+                }`}
+                title={
+                  camp.logistics.hasMedicineBox
+                    ? `${t("醫藥箱")}：${camp.logistics.medicineTotalCount}`
+                    : t("據點尚未建造醫藥箱")
+                }
+              >
+                <GiMedicines className={`size-3 ${medEmpty ? "text-berry" : "text-teal-500"}`} />
+                <span>{t("藥")}</span>
+                <span className="font-mono">{camp.logistics.medicineTotalCount.toLocaleString()}</span>
+              </button>
+
+              <span
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 ${
+                  powerPct === null
+                    ? "bg-card-soft text-ink-muted"
+                    : powerPct < 20
+                      ? "bg-berry/12 text-berry"
+                      : powerPct < 50
+                        ? "bg-sun/12 text-sun"
+                        : "bg-card-soft text-ink"
+                }`}
+                title={t("電力系統")}
+              >
+                <FiBatteryCharging
+                  className={`size-3 ${
+                    powerPct === null
+                      ? "text-ink-muted"
+                      : powerPct < 20
+                        ? "text-berry"
+                        : powerPct < 50
+                          ? "text-sun"
+                          : "text-grass"
+                  }`}
+                />
+                <span>{t("電")}</span>
+                <span className="font-mono">
+                  {powerPct !== null ? `${Math.round(powerPct)}%` : "—"}
+                </span>
+              </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-card-soft px-3 py-1">
-                <FiUsers className="size-3.5 text-pal" />
-                {t("工作帕魯")} {camp.workerCount}
-                {camp.maxWorkers !== null ? ` / ${camp.maxWorkers}` : ""}
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-card-soft px-3 py-1">
-                <GiBed className="size-3.5 text-pal" />
-                {t("床位")} {camp.logistics.beds.total} / {camp.logistics.beds.workers}
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-card-soft px-3 py-1">
-                <GiHotSurface className="size-3.5 text-cyan-500" />
-                {t("溫泉")} {camp.logistics.hotSprings.total}
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-card-soft px-3 py-1">
-                <FiPackage className="size-3.5 text-pal" />
-                {t("儲物箱")} {camp.warehouse.chestCount}
-              </span>
+            {/* Sub-Section View Switcher */}
+            <div
+              className="inline-flex rounded-full border border-line bg-card-soft p-0.5 text-[11px] font-extrabold"
+              role="tablist"
+              aria-label={t("檢視區塊")}
+            >
+              {(
+                [
+                  { id: "all", label: t("全部視圖") },
+                  { id: "workers", label: t("帕魯監控") },
+                  { id: "ops", label: t("產線與後勤") },
+                  {
+                    id: "warehouse",
+                    label: `${t("倉庫檢索")} (${camp.warehouse.totalItems.toLocaleString()})`,
+                  },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={sectionView === tab.id}
+                  onClick={() => setSectionView(tab.id)}
+                  className={`rounded-full px-2.5 py-0.5 transition focus-visible:outline-2 focus-visible:outline-pal ${
+                    sectionView === tab.id
+                      ? "bg-pal text-white shadow-xs"
+                      : "text-ink-muted hover:text-ink"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
             </div>
           </div>
         )}
 
-        {/* Row 3b: Hibernated Camp Hint (WorkerDirector != Active) */}
-        {campHibernated && (
-          <div className="flex items-start gap-2 rounded-2xl border-2 border-sun/40 bg-sun/10 px-3.5 py-2 text-xs font-bold text-sun">
-            <FiMoon className="mt-0.5 size-4 shrink-0" />
-            <span>
-              {t(
-                "據點目前處於休眠狀態（尚無玩家在附近載入區塊）：工作強度、工作適性開關、取消指派與召回皆可正常操作；「固定指派至設施」需等有玩家靠近據點後才能生效。",
-              )}
-            </span>
+        {/* Row 3 (Conditional): Compact Single-Line Alert Chips */}
+        {camp && visibleAlerts.length > 0 && (
+          <div className="border-t border-line/70 pt-1.5">
+            <AlertStrip alerts={visibleAlerts} onAlertClick={handleAlertClick} />
           </div>
-        )}
-
-        {/* Row 4: Alert Banner Strip */}
-        {camp && camp.alerts.length > 0 && (
-          <AlertStrip
-            alerts={camp.alerts.filter((a) => a.code !== "bridge_inactive")}
-            onAlertClick={handleAlertClick}
-          />
         )}
       </section>
 
@@ -1248,262 +1805,425 @@ export function MonitorTab({
       {camp && (
         <>
           {/* ════════════════════════════════════════════════════════════════
-              Section B: Worker Pals Monitor & Pure Vanilla Controls
+              Section B: High-Density Worker Pals Monitor (Coverage Strip + Table / 12-Col Matrix / Compact Cards)
              ════════════════════════════════════════════════════════════════ */}
-          <section ref={workersRef} className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="inline-flex items-center gap-2 text-[15px] font-extrabold">
-                  <FiUsers className="size-4 text-pal" />
-                  {t("據點工作帕魯")}
-                  <span className="rounded-full bg-card-soft px-2 py-0.5 text-xs font-bold text-ink-muted">
-                    {filteredWorkers.length} / {workerCounts.total}
-                  </span>
-                </h3>
-                <div className="flex flex-wrap items-center gap-1">
-                  {(
-                    [
-                      { id: "all", label: "全部", count: workerCounts.total },
-                      { id: "attention", label: "生病 / 低 SAN", count: workerCounts.attention },
-                      { id: "stuck", label: "疑似卡點", count: workerCounts.stuck },
-                      { id: "idle", label: "發呆中", count: workerCounts.idle },
-                    ] as const
-                  ).map((f) => {
-                    const active = workerFilter === f.id;
-                    const warnCount = (f.id === "attention" || f.id === "stuck") && f.count > 0;
-                    return (
-                      <button
-                        key={f.id}
-                        type="button"
-                        onClick={() => setWorkerFilter(f.id)}
-                        className={`inline-flex items-center gap-1 rounded-full border-2 px-3 py-1 text-xs font-extrabold transition ${
-                          active
-                            ? "border-pal bg-pal text-white"
-                            : "border-line bg-card text-ink-muted hover:border-pal/60 hover:text-ink"
-                        }`}
-                      >
-                        {t(f.label)}
-                        {f.count > 0 && (
-                          <span
-                            className={`rounded-full px-1.5 text-[10px] ${
-                              active
-                                ? "bg-white/25 text-white"
-                                : warnCount
-                                  ? "bg-berry/15 text-berry"
-                                  : "bg-card-soft text-ink-muted"
-                            }`}
-                          >
-                            {f.count}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+          {showWorkers && (
+            <section ref={workersRef} className={`${surfaceCard} overflow-hidden`}>
+              {/* Tight Toolbar */}
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <h3 className="inline-flex items-center gap-1.5 text-[13px] font-extrabold">
+                    <FiUsers className="size-3.5 text-pal" />
+                    {t("據點工作帕魯")}
+                    <span className="rounded-full bg-card-soft px-2 py-0.5 font-mono text-[11px] font-bold text-ink-muted tabular-nums">
+                      {filteredWorkers.length}/{workerCounts.total}
+                    </span>
+                  </h3>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-bold text-ink-muted">
-                  <input
-                    type="checkbox"
-                    className="size-3.5 accent-pal"
-                    checked={showAllSuitabilities}
-                    onChange={(e) => setShowAllSuitabilities(e.target.checked)}
-                  />
-                  {t("展開全部 12 項適性")}
-                </label>
-                <div className="relative w-52 max-w-full">
-                  <FiSearch className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-ink-muted" />
-                  <input
-                    className={`${inputCls} w-full py-1.5 pl-8 text-xs`}
-                    value={workerSearch}
-                    onChange={(e) => setWorkerSearch(e.target.value)}
-                    placeholder={t("搜尋帕魯、動作、詞條…")}
-                  />
-                </div>
-              </div>
-            </div>
-
-            {filteredWorkers.length === 0 ? (
-              <EmptyState compact icon={<FiUsers />}>
-                {workerCounts.total === 0
-                  ? t("這個據點目前沒有派駐工作帕魯。")
-                  : t("沒有符合篩選條件的工作帕魯。")}
-              </EmptyState>
-            ) : (
-              <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-                {filteredWorkers.map((pal) => (
-                  <WorkerPalCard
-                    key={pal.instanceId}
-                    pal={pal}
-                    gameData={gameData}
-                    assignableFacilities={assignableFacilities}
-                    canWrite={canWrite}
-                    campHibernated={campHibernated}
-                    actionBusy={actionBusy}
-                    inlineError={cardError?.palId === pal.instanceId ? cardError.message : null}
-                    showAllSuitabilities={showAllSuitabilities}
-                    highlighted={selectedMapPalId === pal.instanceId}
-                    onToggleSuitability={onToggleSuitability}
-                    onAssignFacility={onAssignFacility}
-                    onRecall={onRecallPal}
-                    onLocateOnMap={() => setSelectedMapPalId(pal.instanceId)}
-                  />
-                ))}
-              </div>
-            )}
-          </section>
-
-          {/* ════════════════════════════════════════════════════════════════
-              Section C & D Top: 2D Base Camp Live Map + Logistics Overview
-             ════════════════════════════════════════════════════════════════ */}
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-            {/* Section C: 2D Base Camp Live Map */}
-            <BaseCampMapCard
-              camp={camp}
-              gameData={gameData}
-              showFacilities={mapShowFacilities}
-              onToggleFacilities={() => setMapShowFacilities((v) => !v)}
-              onlyAlertPals={mapOnlyAlertPals}
-              onToggleOnlyAlertPals={() => setMapOnlyAlertPals((v) => !v)}
-              selectedPalId={selectedMapPalId}
-              onSelectPal={setSelectedMapPalId}
-              canWrite={canWrite}
-              actionBusy={actionBusy}
-              onRecallPal={onRecallPal}
-            />
-
-            {/* Section D (Part 1): Logistics Overview */}
-            <div ref={logisticsRef} className="flex flex-col gap-4">
-              <LogisticsOverviewCards
-                camp={camp}
-                gameData={gameData}
-                itemLowerMap={itemLowerMap}
-              />
-            </div>
-          </div>
-
-          {/* ════════════════════════════════════════════════════════════════
-              Section D (Part 2): Facilities & Production Lines
-             ════════════════════════════════════════════════════════════════ */}
-          <section ref={productionRef} className="flex flex-col gap-3">
-            <h3 className="inline-flex items-center gap-2 text-[15px] font-extrabold">
-              <FiTool className="size-4 text-pal" />
-              {t("產線與特殊設施")}
-            </h3>
-            <ProductionOverviewGrid
-              camp={camp}
-              gameData={gameData}
-              itemLowerMap={itemLowerMap}
-            />
-          </section>
-
-          {/* ════════════════════════════════════════════════════════════════
-              Section E: Warehouse Chest Search
-             ════════════════════════════════════════════════════════════════ */}
-          <section className={`${card} flex flex-col gap-3`}>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="min-w-0">
-                <h3 className="inline-flex items-center gap-2 text-[15px] font-extrabold">
-                  <FiBox className="size-4 text-pal" />
-                  {t("據點倉庫檢索")}
-                </h3>
-                <p className="mt-0.5 text-xs text-ink-muted">
-                  {t("{chests} 個儲物箱 · {kinds} 種物品 · 共 {items} 件 · 格位 {used}/{total}", {
-                    chests: camp.warehouse.chestCount,
-                    kinds: camp.warehouse.uniqueItemKinds,
-                    items: camp.warehouse.totalItems.toLocaleString(),
-                    used: camp.warehouse.usedSlots,
-                    total: camp.warehouse.totalSlots,
-                  })}
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                {camp.warehouse.guildChest && (
-                  <div className="inline-flex rounded-full border-2 border-line bg-card-soft p-0.5 text-xs font-extrabold">
-                    <button
-                      type="button"
-                      onClick={() => setWarehouseScope("chests")}
-                      className={`rounded-full px-3 py-1 transition ${
-                        warehouseScope === "chests" ? "bg-pal text-white" : "text-ink-muted hover:text-ink"
-                      }`}
-                    >
-                      {t("據點儲物箱")}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setWarehouseScope("guild")}
-                      className={`rounded-full px-3 py-1 transition ${
-                        warehouseScope === "guild" ? "bg-pal text-white" : "text-ink-muted hover:text-ink"
-                      }`}
-                    >
-                      {t("公會箱")} ({camp.warehouse.guildChest.totalItems.toLocaleString()})
-                    </button>
-                  </div>
-                )}
-
-                <div className="relative w-52 max-w-full">
-                  <FiSearch className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-ink-muted" />
-                  <input
-                    className={`${inputCls} w-full py-1.5 pl-8 text-xs`}
-                    value={warehouseSearch}
-                    onChange={(e) => setWarehouseSearch(e.target.value)}
-                    placeholder={t("搜尋倉庫物品名稱或 ID…")}
-                  />
-                </div>
-
-                <div className="w-36">
-                  <Select
-                    className="py-1.5 text-xs"
-                    value={warehouseSort}
-                    onChange={(e) => setWarehouseSort(e.target.value as WarehouseSort)}
-                  >
-                    <option value="count">{t("數量由多到少")}</option>
-                    <option value="chests">{t("箱數由多到少")}</option>
-                    <option value="name">{t("名稱排序")}</option>
-                  </Select>
-                </div>
-              </div>
-            </div>
-
-            {warehouseItems.length === 0 ? (
-              <EmptyState compact icon={<FiBox />}>
-                {warehouseSearch.trim()
-                  ? t("倉庫裡找不到符合「{q}」的物品。", { q: warehouseSearch.trim() })
-                  : t("目前儲物箱內沒有物品資料。")}
-              </EmptyState>
-            ) : (
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-                {warehouseItems.map((it) => {
-                  const ent = findItem(gameData, itemLowerMap, it.itemId);
-                  const label = ent ? displayName(ent) : it.itemId;
-                  return (
-                    <div
-                      key={it.itemId}
-                      title={`${label} (${it.itemId})`}
-                      className="flex items-center gap-2.5 rounded-2xl border-2 border-line bg-card-soft/65 p-2.5 transition hover:border-pal/50"
-                    >
-                      <ItemThumb ent={ent} size="size-9" />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-xs font-extrabold">{label}</p>
-                        <div className="mt-0.5 flex items-center justify-between gap-1">
-                          <span className="font-mono text-xs font-extrabold text-pal tabular-nums">
-                            ×{it.totalCount.toLocaleString()}
-                          </span>
-                          {warehouseScope === "chests" && (
-                            <span className="rounded-full bg-card px-1.5 py-0.2 text-[10px] font-bold text-ink-muted">
-                              {t("{n} 箱", { n: it.chestCount })}
+                  <div className="flex flex-wrap items-center gap-1">
+                    {(
+                      [
+                        { id: "all", label: "全部", count: workerCounts.total },
+                        { id: "attention", label: "生病 / 低 SAN", count: workerCounts.attention },
+                        { id: "stuck", label: "卡點", count: workerCounts.stuck },
+                        { id: "idle", label: "發呆中", count: workerCounts.idle },
+                      ] as const
+                    ).map((f) => {
+                      const active = workerFilter === f.id;
+                      const warnCount = (f.id === "attention" || f.id === "stuck") && f.count > 0;
+                      return (
+                        <button
+                          key={f.id}
+                          type="button"
+                          onClick={() => setWorkerFilter(f.id)}
+                          className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold transition focus-visible:outline-2 focus-visible:outline-pal ${
+                            active
+                              ? "border-pal bg-pal text-white"
+                              : "border-line bg-card-soft/70 text-ink-muted hover:border-pal/60 hover:text-ink"
+                          }`}
+                        >
+                          {t(f.label)}
+                          {f.count > 0 && (
+                            <span
+                              className={`rounded-full px-1.5 font-mono text-[10px] tabular-nums ${
+                                active
+                                  ? "bg-white/25 text-white"
+                                  : warnCount
+                                    ? "bg-berry/15 text-berry"
+                                    : "bg-card text-ink-muted"
+                              }`}
+                            >
+                              {f.count}
                             </span>
                           )}
-                        </div>
-                      </div>
-                    </div>
+                        </button>
+                      );
+                    })}
+
+                    {suitabilityFilter && (
+                      <button
+                        type="button"
+                        onClick={() => setSuitabilityFilter(null)}
+                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-extrabold transition ${SUITABILITY_META[suitabilityFilter].activeCls}`}
+                        title={t("點擊清除工種篩選")}
+                      >
+                        {SUITABILITY_META[suitabilityFilter].icon("size-3")}
+                        {t(SUITABILITY_META[suitabilityFilter].label)}
+                        <FiX className="size-3" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="relative w-40 sm:w-48">
+                    <FiSearch className="pointer-events-none absolute top-1/2 left-2.5 size-3 -translate-y-1/2 text-ink-muted" />
+                    <input
+                      className="h-7 w-full rounded-full border border-line bg-card-soft pr-6 pl-7 text-xs text-ink outline-none transition placeholder:text-ink-muted/75 focus:border-pal"
+                      value={workerSearch}
+                      onChange={(e) => setWorkerSearch(e.target.value)}
+                      placeholder={t("搜尋帕魯、動作、詞條…")}
+                    />
+                    {workerSearch && (
+                      <button
+                        type="button"
+                        onClick={() => setWorkerSearch("")}
+                        className="absolute top-1/2 right-2 -translate-y-1/2 text-ink-muted hover:text-ink"
+                        aria-label={t("清除搜尋")}
+                      >
+                        <FiX className="size-3" />
+                      </button>
+                    )}
+                  </div>
+
+                  {/* 3-Mode Layout Toggle: Compact Table (Default) / 12-Col Matrix / Compact 3-Col Cards */}
+                  <div
+                    className="inline-flex rounded-full border border-line bg-card-soft p-0.5 text-[11px] font-extrabold"
+                    role="group"
+                    aria-label={t("顯示模式")}
+                  >
+                    {(
+                      [
+                        { id: "table", label: t("表格"), icon: <FiList className="size-3" /> },
+                        { id: "matrix", label: t("12列矩陣"), icon: <FiGrid className="size-3" /> },
+                        { id: "cards", label: t("精簡卡片"), icon: <FiLayout className="size-3" /> },
+                      ] as const
+                    ).map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => setViewMode(m.id)}
+                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 transition focus-visible:outline-2 focus-visible:outline-pal ${
+                          viewMode === m.id
+                            ? "bg-pal text-white shadow-xs"
+                            : "text-ink-muted hover:text-ink"
+                        }`}
+                      >
+                        {m.icon}
+                        <span>{m.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Workforce Coverage Strip (All 12 Work Suitabilities Summary — Click to Filter) */}
+              <div className="grid grid-cols-4 gap-1 border-t border-line/70 bg-card-soft/45 px-2.5 py-1 sm:grid-cols-6 lg:grid-cols-12">
+                {workforceCoverage.map((item) => {
+                  const meta = SUITABILITY_META[item.type];
+                  const active = suitabilityFilter === item.type;
+                  const empty = item.enabledCount === 0;
+                  const titleText =
+                    item.enabledCount > 0
+                      ? item.disabledCount > 0
+                        ? t("{name}：{n} 隻啟用（最高 Lv.{lv}），另有 {off} 隻已關閉；點擊篩選", {
+                            name: t(meta.label),
+                            n: item.enabledCount,
+                            lv: item.maxEnabledLevel,
+                            off: item.disabledCount,
+                          })
+                        : t("{name}：{n} 隻啟用（最高 Lv.{lv}）；點擊篩選", {
+                            name: t(meta.label),
+                            n: item.enabledCount,
+                            lv: item.maxEnabledLevel,
+                          })
+                      : item.disabledCount > 0
+                        ? t("{name}：0 隻啟用（{off} 隻已關閉）；點擊篩選", {
+                            name: t(meta.label),
+                            off: item.disabledCount,
+                          })
+                        : t("{name}：無可用帕魯", { name: t(meta.label) });
+                  return (
+                    <button
+                      key={item.type}
+                      type="button"
+                      onClick={() =>
+                        setSuitabilityFilter((cur) => (cur === item.type ? null : item.type))
+                      }
+                      title={titleText}
+                      className={`flex flex-col items-center justify-center rounded-xl border px-1 py-0.5 text-center transition focus-visible:outline-2 focus-visible:outline-pal ${
+                        active
+                          ? `${meta.activeCls} ring-1 ring-pal/50`
+                          : empty
+                            ? "border-transparent bg-card/45 text-ink-muted opacity-45 hover:opacity-80"
+                            : "border-line/80 bg-card text-ink hover:border-pal/50"
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-0.5 text-[10px] font-extrabold leading-tight">
+                        <span className={empty && !active ? "text-ink-muted" : active ? "" : meta.iconCls}>
+                          {meta.icon("size-3")}
+                        </span>
+                        <span className="truncate">{suitPillLabel(item.type)}</span>
+                      </span>
+                      <span className="mt-0.5 font-mono text-[10px] leading-none font-extrabold tabular-nums">
+                        {item.enabledCount > 0 ? (
+                          <>
+                            <span>{item.enabledCount}</span>
+                            <span className="ml-0.5 text-[9px] font-bold opacity-75">
+                              Lv{item.maxEnabledLevel}
+                            </span>
+                          </>
+                        ) : item.disabledCount > 0 ? (
+                          <span className="text-sun-text">0/{item.capableCount}</span>
+                        ) : (
+                          <span>0</span>
+                        )}
+                      </span>
+                    </button>
                   );
                 })}
               </div>
-            )}
-          </section>
+
+              {/* Worker List Content */}
+              {filteredWorkers.length === 0 ? (
+                <div className="border-t border-line/70 p-4">
+                  <EmptyState compact icon={<FiUsers />}>
+                    {workerCounts.total === 0
+                      ? t("這個據點目前沒有派駐工作帕魯。")
+                      : t("沒有符合篩選條件的工作帕魯。")}
+                  </EmptyState>
+                </div>
+              ) : viewMode === "table" ? (
+                <WorkerCompactTable
+                  workers={filteredWorkers}
+                  gameData={gameData}
+                  assignableFacilities={assignableFacilities}
+                  facilityStatusMap={facilityStatusMap}
+                  canWrite={canWrite}
+                  campHibernated={campHibernated}
+                  actionBusy={actionBusy}
+                  cardError={cardError}
+                  selectedMapPalId={selectedMapPalId}
+                  sortKey={sortKey}
+                  sortDir={sortDir}
+                  onSort={toggleSort}
+                  onToggleSuitability={onToggleSuitability}
+                  onAssignFacility={onAssignFacility}
+                  onRecall={onRecallPal}
+                  onLocateOnMap={handleLocateOnMap}
+                />
+              ) : viewMode === "matrix" ? (
+                <WorkerMatrixTable
+                  workers={filteredWorkers}
+                  gameData={gameData}
+                  assignableFacilities={assignableFacilities}
+                  facilityStatusMap={facilityStatusMap}
+                  canWrite={canWrite}
+                  campHibernated={campHibernated}
+                  actionBusy={actionBusy}
+                  cardError={cardError}
+                  selectedMapPalId={selectedMapPalId}
+                  sortKey={sortKey}
+                  sortDir={sortDir}
+                  onSort={toggleSort}
+                  onToggleSuitability={onToggleSuitability}
+                  onAssignFacility={onAssignFacility}
+                  onRecall={onRecallPal}
+                  onLocateOnMap={handleLocateOnMap}
+                />
+              ) : (
+                <div className="grid grid-cols-1 gap-2.5 border-t border-line/70 p-3 md:grid-cols-2 xl:grid-cols-3">
+                  {filteredWorkers.map((pal) => (
+                    <CompactWorkerCard
+                      key={pal.instanceId}
+                      pal={pal}
+                      gameData={gameData}
+                      assignableFacilities={assignableFacilities}
+                      facilityStatusMap={facilityStatusMap}
+                      canWrite={canWrite}
+                      campHibernated={campHibernated}
+                      actionBusy={actionBusy}
+                      inlineError={cardError?.palId === pal.instanceId ? cardError.message : null}
+                      highlighted={selectedMapPalId === pal.instanceId}
+                      onToggleSuitability={onToggleSuitability}
+                      onAssignFacility={onAssignFacility}
+                      onRecall={onRecallPal}
+                      onLocateOnMap={() => handleLocateOnMap(pal.instanceId)}
+                    />
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* ════════════════════════════════════════════════════════════════
+              Section C & D: Tighter Production, Logistics & 2D Live Map
+             ════════════════════════════════════════════════════════════════ */}
+          {showOps && (
+            <div ref={opsRef} className="flex flex-col gap-3">
+              {/* Production Sites & Crafting Stations with Assigned Pal Chips */}
+              <ProductionFacilitiesPair
+                camp={camp}
+                workers={workers}
+                workerById={workerById}
+                gameData={gameData}
+                itemLowerMap={itemLowerMap}
+              />
+
+              {/* Logistics + Special Facilities + 2D Base Camp Live Map */}
+              <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.02fr)]">
+                <CompactLogisticsCard
+                  camp={camp}
+                  gameData={gameData}
+                  itemLowerMap={itemLowerMap}
+                />
+                <CompactSpecialFacilitiesCard
+                  camp={camp}
+                  gameData={gameData}
+                  itemLowerMap={itemLowerMap}
+                />
+                <div ref={mapRef}>
+                  <BaseCampMapCard
+                    camp={camp}
+                    campHibernated={campHibernated}
+                    gameData={gameData}
+                    showFacilities={mapShowFacilities}
+                    onToggleFacilities={() => setMapShowFacilities((v) => !v)}
+                    onlyAlertPals={mapOnlyAlertPals}
+                    onToggleOnlyAlertPals={() => setMapOnlyAlertPals((v) => !v)}
+                    selectedPalId={selectedMapPalId}
+                    onSelectPal={setSelectedMapPalId}
+                    canWrite={canWrite}
+                    actionBusy={actionBusy}
+                    onRecallPal={onRecallPal}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ════════════════════════════════════════════════════════════════
+              Section E: Compact Warehouse Chest Search
+             ════════════════════════════════════════════════════════════════ */}
+          {showWarehouse && (
+            <section ref={warehouseRef} className={`${surfaceCard} flex flex-col gap-2.5 p-3.5`}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <h3 className="inline-flex items-center gap-1.5 text-[13px] font-extrabold">
+                    <FiBox className="size-3.5 text-pal" />
+                    {t("據點倉庫檢索")}
+                  </h3>
+                  <span className="text-[11px] font-bold text-ink-muted tabular-nums">
+                    {t("{chests} 個儲物箱 · {kinds} 種物品 · 共 {items} 件 · 格位 {used}/{total}", {
+                      chests: camp.warehouse.chestCount,
+                      kinds: camp.warehouse.uniqueItemKinds,
+                      items: camp.warehouse.totalItems.toLocaleString(),
+                      used: camp.warehouse.usedSlots,
+                      total: camp.warehouse.totalSlots,
+                    })}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {camp.warehouse.guildChest && (
+                    <div className="inline-flex rounded-full border border-line bg-card-soft p-0.5 text-[11px] font-extrabold">
+                      <button
+                        type="button"
+                        onClick={() => setWarehouseScope("chests")}
+                        className={`rounded-full px-2.5 py-0.5 transition ${
+                          warehouseScope === "chests"
+                            ? "bg-pal text-white"
+                            : "text-ink-muted hover:text-ink"
+                        }`}
+                      >
+                        {t("據點儲物箱")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setWarehouseScope("guild")}
+                        className={`rounded-full px-2.5 py-0.5 transition ${
+                          warehouseScope === "guild"
+                            ? "bg-pal text-white"
+                            : "text-ink-muted hover:text-ink"
+                        }`}
+                      >
+                        {t("公會箱")} ({camp.warehouse.guildChest.totalItems.toLocaleString()})
+                      </button>
+                    </div>
+                  )}
+
+                  <div className="relative w-44 max-w-full">
+                    <FiSearch className="pointer-events-none absolute top-1/2 left-2.5 size-3 -translate-y-1/2 text-ink-muted" />
+                    <input
+                      className="h-7 w-full rounded-full border border-line bg-card-soft pr-3 pl-7 text-xs text-ink outline-none transition placeholder:text-ink-muted/75 focus:border-pal"
+                      value={warehouseSearch}
+                      onChange={(e) => setWarehouseSearch(e.target.value)}
+                      placeholder={t("搜尋倉庫物品名稱或 ID…")}
+                    />
+                  </div>
+
+                  <div className="w-32">
+                    <Select
+                      className="!py-1 !text-xs"
+                      value={warehouseSort}
+                      onChange={(e) => setWarehouseSort(e.target.value as WarehouseSort)}
+                    >
+                      <option value="count">{t("數量由多到少")}</option>
+                      <option value="chests">{t("箱數由多到少")}</option>
+                      <option value="name">{t("名稱排序")}</option>
+                    </Select>
+                  </div>
+                </div>
+              </div>
+
+              {warehouseItems.length === 0 ? (
+                <EmptyState compact icon={<FiBox />}>
+                  {warehouseSearch.trim()
+                    ? t("倉庫裡找不到符合「{q}」的物品。", { q: warehouseSearch.trim() })
+                    : t("目前儲物箱內沒有物品資料。")}
+                </EmptyState>
+              ) : (
+                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+                  {warehouseItems.map((it) => {
+                    const ent = findItem(gameData, itemLowerMap, it.itemId);
+                    const label = ent ? displayName(ent) : it.itemId;
+                    return (
+                      <div
+                        key={it.itemId}
+                        title={`${label} (${it.itemId})`}
+                        className="flex items-center gap-2 rounded-xl border border-line/85 bg-card-soft/55 px-2 py-1.5 transition hover:border-pal/50"
+                      >
+                        <ItemThumb ent={ent} size="size-8" />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[11px] font-extrabold leading-tight">{label}</p>
+                          <div className="mt-0.5 flex items-center justify-between gap-1">
+                            <span className="font-mono text-[11px] font-extrabold text-pal tabular-nums">
+                              ×{it.totalCount.toLocaleString()}
+                            </span>
+                            {warehouseScope === "chests" && (
+                              <span className="rounded bg-card px-1 text-[9px] font-bold text-ink-muted tabular-nums">
+                                {t("{n} 箱", { n: it.chestCount })}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          )}
         </>
       )}
     </div>
@@ -1511,13 +2231,1263 @@ export function MonitorTab({
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   Sub-components
+   View 1: High-Density Compact Table View (Default — fits 12–15 Pals per screen)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+function SortHeadButton({
+  active,
+  dir,
+  onClick,
+  children,
+  title,
+  className = "",
+}: {
+  active: boolean;
+  dir: "asc" | "desc";
+  onClick: () => void;
+  children: ReactNode;
+  title?: string;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={title}
+      className={`inline-flex items-center gap-0.5 font-extrabold transition hover:text-ink ${
+        active ? "text-pal" : "text-ink-muted"
+      } ${className}`}
+    >
+      {children}
+      {active && (dir === "asc" ? <FiArrowUp className="size-2.5" /> : <FiArrowDown className="size-2.5" />)}
+    </button>
+  );
+}
+
+function WorkerCompactTable({
+  workers,
+  gameData,
+  assignableFacilities,
+  facilityStatusMap,
+  canWrite,
+  campHibernated,
+  actionBusy,
+  cardError,
+  selectedMapPalId,
+  sortKey,
+  sortDir,
+  onSort,
+  onToggleSuitability,
+  onAssignFacility,
+  onRecall,
+  onLocateOnMap,
+}: {
+  workers: MonitorWorkerPal[];
+  gameData: GameData | null;
+  assignableFacilities: MonitorFacility[];
+  facilityStatusMap: Map<string, string>;
+  canWrite: boolean;
+  campHibernated: boolean;
+  actionBusy: string | null;
+  cardError: { palId: string; message: string } | null;
+  selectedMapPalId: string | null;
+  sortKey: WorkerSortKey;
+  sortDir: "asc" | "desc";
+  onSort: (key: WorkerSortKey, defaultDir?: "asc" | "desc") => void;
+  onToggleSuitability: (pal: MonitorWorkerPal, type: WorkSuitabilityType, next: boolean) => void;
+  onAssignFacility: (pal: MonitorWorkerPal, facilityId: string | null) => void;
+  onRecall: (pal: MonitorWorkerPal) => void;
+  onLocateOnMap: (palId: string) => void;
+}) {
+  return (
+    <div className="monitor-scroll overflow-x-auto border-t border-line/70">
+      <table className="w-full min-w-[960px] border-collapse text-left">
+        <thead className="sticky top-0 z-10 border-b border-line bg-card-soft/95 text-[11px] font-extrabold text-ink-muted backdrop-blur-xs">
+          <tr>
+            <th className="w-[26%] min-w-[250px] py-1 pr-2 pl-3.5">
+              <div className="flex items-center gap-2">
+                <SortHeadButton
+                  active={sortKey === "level"}
+                  dir={sortDir}
+                  onClick={() => onSort("level", "desc")}
+                  title={t("依等級排序")}
+                >
+                  {t("帕魯")}
+                </SortHeadButton>
+                <span className="text-line">/</span>
+                <SortHeadButton
+                  active={sortKey === "craftSpeed"}
+                  dir={sortDir}
+                  onClick={() => onSort("craftSpeed", "desc")}
+                  title={t("依工作速度排序")}
+                >
+                  {t("工速")}
+                </SortHeadButton>
+              </div>
+            </th>
+            <th className="w-[15%] min-w-[136px] px-2 py-1">
+              <SortHeadButton
+                active={sortKey === "status"}
+                dir={sortDir}
+                onClick={() => onSort("status", "asc")}
+                title={t("依異常狀態優先排序")}
+              >
+                {t("狀態 / 動作")}
+              </SortHeadButton>
+            </th>
+            <th className="w-[13%] min-w-[122px] px-2 py-1">
+              <div className="flex items-center gap-1.5">
+                <SortHeadButton
+                  active={sortKey === "san"}
+                  dir={sortDir}
+                  onClick={() => onSort("san", "asc")}
+                  title={t("依 SAN 由低到高排序")}
+                >
+                  SAN
+                </SortHeadButton>
+                <span className="text-line">/</span>
+                <SortHeadButton
+                  active={sortKey === "stomach"}
+                  dir={sortDir}
+                  onClick={() => onSort("stomach", "asc")}
+                  title={t("依飽食度由低到高排序")}
+                >
+                  {t("飽食")}
+                </SortHeadButton>
+              </div>
+            </th>
+            <th className="w-[24%] min-w-[215px] px-2 py-1">
+              {t("工種開關（點擊切換）")}
+            </th>
+            <th className="w-[22%] min-w-[220px] py-1 pr-3.5 pl-2">
+              {t("固定指派 & 操作")}
+            </th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line/65">
+          {workers.map((pal) => (
+            <WorkerTableRow
+              key={pal.instanceId}
+              pal={pal}
+              gameData={gameData}
+              assignableFacilities={assignableFacilities}
+              facilityStatusMap={facilityStatusMap}
+              canWrite={canWrite}
+              campHibernated={campHibernated}
+              actionBusy={actionBusy}
+              inlineError={cardError?.palId === pal.instanceId ? cardError.message : null}
+              highlighted={selectedMapPalId === pal.instanceId}
+              onToggleSuitability={onToggleSuitability}
+              onAssignFacility={onAssignFacility}
+              onRecall={onRecall}
+              onLocateOnMap={() => onLocateOnMap(pal.instanceId)}
+            />
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function WorkerTableRow({
+  pal,
+  gameData,
+  assignableFacilities,
+  facilityStatusMap,
+  canWrite,
+  campHibernated,
+  actionBusy,
+  inlineError,
+  highlighted,
+  onToggleSuitability,
+  onAssignFacility,
+  onRecall,
+  onLocateOnMap,
+}: {
+  pal: MonitorWorkerPal;
+  gameData: GameData | null;
+  assignableFacilities: MonitorFacility[];
+  facilityStatusMap: Map<string, string>;
+  canWrite: boolean;
+  campHibernated: boolean;
+  actionBusy: string | null;
+  inlineError: string | null;
+  highlighted: boolean;
+  onToggleSuitability: (pal: MonitorWorkerPal, type: WorkSuitabilityType, next: boolean) => void;
+  onAssignFacility: (pal: MonitorWorkerPal, facilityId: string | null) => void;
+  onRecall: (pal: MonitorWorkerPal) => void;
+  onLocateOnMap: () => void;
+}) {
+  const hit = findCharacter(gameData, pal.characterId);
+  const speciesName = hit ? displayName(hit.entity) : pal.characterId;
+  const displayTitle =
+    pal.nickname && pal.nickname !== speciesName ? pal.nickname : speciesName;
+
+  const effAction = resolveEffectiveAction(pal, campHibernated);
+  const actionMeta = ACTION_META[effAction.category] ?? ACTION_META.unknown;
+  const actionText = formatActionLabel(effAction.category, effAction.targetFacilityType);
+  const isStuck = !!(pal.position?.stuckSuspected || pal.position?.outOfBounds);
+  const isLowSan = pal.san !== null && pal.san < 50;
+  const isCriticalSan = pal.san !== null && pal.san < 30;
+  const stomachPct = getStomachPct(pal);
+  const sanVal = pal.san !== null ? Math.round(pal.san) : null;
+  const sanPct = pal.san !== null ? Math.round((pal.san / (pal.maxSan || 100)) * 100) : null;
+
+  const normalizedSuits = useMemo(() => normalizeSuitabilities(pal), [pal]);
+  const activeSuits = useMemo(
+    () => normalizedSuits.filter((s) => s.level > 0),
+    [normalizedSuits],
+  );
+  const ownedSuitSet = useMemo(
+    () => new Set(activeSuits.map((s) => s.type)),
+    [activeSuits],
+  );
+
+  const rowBg = highlighted
+    ? "bg-pal/10"
+    : pal.sickness || isStuck || isCriticalSan
+      ? "bg-berry/[0.045] hover:bg-berry/[0.08]"
+      : "odd:bg-card even:bg-card-soft/25 hover:bg-pal/[0.055]";
+
+  const avatarRing =
+    pal.sickness || isStuck
+      ? "border-berry"
+      : isLowSan
+        ? "border-sun"
+        : "border-line";
+
+  return (
+    <>
+      <tr className={`transition-colors ${rowBg}`}>
+        {/* Column 1: Pal Identity + Stats + Passives */}
+        <td className="py-1 pr-2 pl-3.5 align-middle">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onLocateOnMap}
+              title={t("在 2D 據點地圖中標示此帕魯")}
+              className={`relative grid size-[34px] shrink-0 place-items-center overflow-hidden rounded-xl border-2 bg-card-soft transition hover:scale-105 ${avatarRing}`}
+            >
+              {hit?.iconUrl ? (
+                <img src={hit.iconUrl} alt={speciesName} className="size-full object-cover" />
+              ) : (
+                <GiEggClutch className="size-4 text-ink-muted" />
+              )}
+              {pal.isBoss && (
+                <span
+                  className="absolute right-0 bottom-0 rounded-tl bg-berry px-1 text-[7px] font-black leading-tight text-white"
+                  title="BOSS"
+                >
+                  B
+                </span>
+              )}
+              {!pal.isBoss && pal.isLucky && (
+                <span
+                  className="absolute right-0 bottom-0 rounded-tl bg-sun px-1 text-[8px] font-black leading-tight text-white"
+                  title={t("幸運")}
+                >
+                  ★
+                </span>
+              )}
+            </button>
+
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1 leading-tight">
+                <span
+                  className="max-w-[116px] truncate text-[13px] font-extrabold text-ink"
+                  title={
+                    pal.nickname && pal.nickname !== speciesName
+                      ? `${pal.nickname} (${speciesName})`
+                      : speciesName
+                  }
+                >
+                  {displayTitle}
+                </span>
+                <span className="shrink-0 font-mono text-[10px] font-bold text-ink-muted tabular-nums">
+                  Lv.{pal.level}
+                </span>
+                {pal.gender === "male" && (
+                  <span className="shrink-0 text-[11px] font-extrabold text-sky-500" title={t("公")}>
+                    ♂
+                  </span>
+                )}
+                {pal.gender === "female" && (
+                  <span className="shrink-0 text-[11px] font-extrabold text-rose-400" title={t("母")}>
+                    ♀
+                  </span>
+                )}
+                {pal.rank > 1 && (
+                  <span
+                    className="shrink-0 rounded bg-sun/15 px-1 font-mono text-[10px] font-extrabold text-sun-text tabular-nums"
+                    title={t("濃縮星級")}
+                  >
+                    ★{pal.rank - 1}
+                  </span>
+                )}
+                {pal.friendshipRank !== null && (
+                  <span
+                    className="inline-flex shrink-0 items-center gap-0.5 font-mono text-[10px] font-bold text-rose-400 tabular-nums"
+                    title={t("親密度等級")}
+                  >
+                    <FiHeart className="size-2.5" />
+                    {pal.friendshipRank}
+                  </span>
+                )}
+                {pal.craftSpeed != null && (
+                  <span
+                    className="inline-flex shrink-0 items-center gap-0.5 rounded bg-pal/10 px-1 font-mono text-[10px] font-extrabold text-pal tabular-nums"
+                    title={
+                      pal.craftSpeedSoulRank && pal.craftSpeedSoulRank > 0
+                        ? `${t("工速")} ${Math.round(pal.craftSpeed)}（${t("帕魯之魂")} +${pal.craftSpeedSoulRank * 3}%）`
+                        : `${t("工速")} ${Math.round(pal.craftSpeed)}`
+                    }
+                  >
+                    <FiZap className="size-2.5" />
+                    {Math.round(pal.craftSpeed)}
+                  </span>
+                )}
+              </div>
+
+              {pal.passives.length > 0 && (
+                <div className="mt-0.5 flex flex-wrap gap-1">
+                  {pal.passives.map((pid) => {
+                    const p = gameData?.passiveById.get(pid);
+                    const rank = p?.rank ?? 1;
+                    return (
+                      <span
+                        key={pid}
+                        className={`rounded-md border px-1 py-0 text-[10px] font-bold leading-snug ${passiveChipClass(rank)}`}
+                        title={passiveTooltip(pid, p)}
+                      >
+                        {p ? displayName(p) : pid}
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        </td>
+
+        {/* Column 2: Status / Action + Sickness / Stuck Alert Pills */}
+        <td className="px-2 py-1 align-middle">
+          <div className="flex flex-col items-start gap-1">
+            <span
+              className={`inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-extrabold leading-tight ${actionMeta.cls}`}
+              title={pal.action.raw ?? undefined}
+            >
+              <span className="shrink-0">{actionMeta.icon}</span>
+              <span className="shrink-0">{actionText.primary}</span>
+              {actionText.facility && (
+                <span className="max-w-[92px] truncate font-bold opacity-85">
+                  · {actionText.facility}
+                </span>
+              )}
+            </span>
+
+            {(pal.sickness || isStuck || (pal.hungerType && HUNGER_LABELS[pal.hungerType])) && (
+              <div className="flex flex-wrap items-center gap-1">
+                {pal.sickness && (
+                  <span className="inline-flex items-center gap-0.5 rounded-full border border-berry/45 bg-berry/14 px-1.5 py-0 text-[10px] font-extrabold text-berry">
+                    <GiMedicines className="size-2.5 shrink-0" />
+                    {localizeSickness(pal.sickness)}
+                  </span>
+                )}
+                {pal.hungerType && HUNGER_LABELS[pal.hungerType] && (
+                  <span className="inline-flex items-center gap-0.5 rounded-full border border-sun/50 bg-sun/15 px-1.5 py-0 text-[10px] font-extrabold text-sun-text">
+                    <GiMeal className="size-2.5 shrink-0" />
+                    {t(HUNGER_LABELS[pal.hungerType])}
+                  </span>
+                )}
+                {isStuck && (
+                  <span className="inline-flex items-center gap-0.5 rounded-full border border-berry/45 bg-berry/14 px-1.5 py-0 text-[10px] font-extrabold text-berry">
+                    <FiAlertTriangle className="size-2.5 shrink-0" />
+                    {pal.position?.outOfBounds ? t("跑出範圍") : t("卡點")}
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+        </td>
+
+        {/* Column 3: Compact 2-Line Vitals (SAN + Stomach) */}
+        <td className="px-2 py-1 align-middle" title={vitalsTooltip(pal)}>
+          <div className="flex flex-col gap-1">
+            <MiniVitalRow
+              label="SAN"
+              valueText={sanVal !== null ? String(sanVal) : "—"}
+              pct={sanPct}
+              tone={
+                sanPct === null
+                  ? "muted"
+                  : sanPct >= 70
+                    ? "grass"
+                    : sanPct >= 40
+                      ? "sun"
+                      : "berry"
+              }
+            />
+            <MiniVitalRow
+              label={t("飽食")}
+              valueText={stomachPct !== null ? `${stomachPct}%` : "—"}
+              pct={stomachPct}
+              tone={
+                stomachPct === null
+                  ? "muted"
+                  : stomachPct >= 50
+                    ? "pal"
+                    : stomachPct >= 25
+                      ? "sun"
+                      : "berry"
+              }
+            />
+          </div>
+        </td>
+
+        {/* Column 4: Inline Clickable Work Suitability Pills (Zero Wasted Label Rows) */}
+        <td className="px-2 py-1 align-middle">
+          <div className="flex flex-wrap gap-1">
+            {activeSuits.map((entry) => {
+              const meta = SUITABILITY_META[entry.type];
+              const busy = actionBusy === `suit:${pal.instanceId}:${entry.type}`;
+              return (
+                <button
+                  key={entry.type}
+                  type="button"
+                  disabled={!canWrite || !!actionBusy}
+                  onClick={() => onToggleSuitability(pal, entry.type, !entry.enabled)}
+                  title={
+                    canWrite
+                      ? entry.enabled
+                        ? t("{name} Lv.{lv}（運作中，點擊關閉）", {
+                            name: t(meta.label),
+                            lv: entry.level,
+                          })
+                        : t("{name} Lv.{lv}（已關閉，點擊啟用）", {
+                            name: t(meta.label),
+                            lv: entry.level,
+                          })
+                      : t("{name} Lv.{lv}（啟用即時橋接後可切換）", {
+                          name: t(meta.label),
+                          lv: entry.level,
+                        })
+                  }
+                  className={`inline-flex items-center gap-0.5 rounded-full border px-1.5 py-0.5 text-[11px] font-extrabold leading-none transition focus-visible:outline-2 focus-visible:outline-pal ${
+                    entry.enabled
+                      ? `${meta.activeCls} hover:brightness-95`
+                      : "border-dashed border-ink-muted/40 bg-card-soft text-ink-muted line-through opacity-70 hover:border-pal/60 hover:opacity-95"
+                  } ${!canWrite ? "cursor-default" : "cursor-pointer active:scale-95"}`}
+                >
+                  {meta.icon("size-3")}
+                  <span>{suitPillLabel(entry.type)}</span>
+                  <span className="font-mono text-[10px] tabular-nums">
+                    {busy ? "…" : entry.level}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </td>
+
+        {/* Column 5: Fixed Facility Assignment Dropdown (with live stock) + Recall */}
+        <td className="py-1 pr-3.5 pl-2 align-middle">
+          <AssignAndRecallControl
+            pal={pal}
+            assignableFacilities={assignableFacilities}
+            facilityStatusMap={facilityStatusMap}
+            ownedSuitSet={ownedSuitSet}
+            canWrite={canWrite}
+            campHibernated={campHibernated}
+            actionBusy={actionBusy}
+            isStuck={isStuck}
+            onAssignFacility={onAssignFacility}
+            onRecall={onRecall}
+          />
+        </td>
+      </tr>
+
+      {inlineError && (
+        <tr className="bg-berry/8">
+          <td colSpan={5} className="px-3.5 py-1.5 text-xs font-bold text-berry">
+            <div role="alert" className="flex items-center gap-1.5">
+              <FiAlertTriangle className="size-3.5 shrink-0" />
+              <span>{inlineError}</span>
+            </div>
+          </td>
+        </tr>
+      )}
+    </>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   View 2: Full 12-Column Monitoring Stand Matrix View
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+function WorkerMatrixTable({
+  workers,
+  gameData,
+  assignableFacilities,
+  facilityStatusMap,
+  canWrite,
+  campHibernated,
+  actionBusy,
+  cardError,
+  selectedMapPalId,
+  sortKey,
+  sortDir,
+  onSort,
+  onToggleSuitability,
+  onAssignFacility,
+  onRecall,
+  onLocateOnMap,
+}: {
+  workers: MonitorWorkerPal[];
+  gameData: GameData | null;
+  assignableFacilities: MonitorFacility[];
+  facilityStatusMap: Map<string, string>;
+  canWrite: boolean;
+  campHibernated: boolean;
+  actionBusy: string | null;
+  cardError: { palId: string; message: string } | null;
+  selectedMapPalId: string | null;
+  sortKey: WorkerSortKey;
+  sortDir: "asc" | "desc";
+  onSort: (key: WorkerSortKey, defaultDir?: "asc" | "desc") => void;
+  onToggleSuitability: (pal: MonitorWorkerPal, type: WorkSuitabilityType, next: boolean) => void;
+  onAssignFacility: (pal: MonitorWorkerPal, facilityId: string | null) => void;
+  onRecall: (pal: MonitorWorkerPal) => void;
+  onLocateOnMap: (palId: string) => void;
+}) {
+  return (
+    <div className="monitor-scroll overflow-x-auto border-t border-line/70">
+      <table className="w-full min-w-[980px] border-collapse text-left">
+        <thead className="sticky top-0 z-10 border-b border-line bg-card-soft/95 text-[11px] font-extrabold text-ink-muted backdrop-blur-xs">
+          <tr>
+            <th className="w-[190px] min-w-[175px] py-1.5 pr-2 pl-3">
+              <SortHeadButton
+                active={sortKey === "level"}
+                dir={sortDir}
+                onClick={() => onSort("level", "desc")}
+              >
+                {t("帕魯")}
+              </SortHeadButton>
+            </th>
+            <th className="w-[110px] min-w-[100px] px-1.5 py-1.5">
+              <SortHeadButton
+                active={sortKey === "status"}
+                dir={sortDir}
+                onClick={() => onSort("status", "asc")}
+              >
+                {t("狀態")}
+              </SortHeadButton>
+            </th>
+            <th className="w-[82px] min-w-[78px] px-1.5 py-1.5">
+              <SortHeadButton
+                active={sortKey === "san"}
+                dir={sortDir}
+                onClick={() => onSort("san", "asc")}
+              >
+                {t("體徵")}
+              </SortHeadButton>
+            </th>
+            {MONITOR_WORK_SUITABILITIES.map((type) => {
+              const meta = SUITABILITY_META[type];
+              const key: WorkerSortKey = `suit:${type}`;
+              const active = sortKey === key;
+              return (
+                <th key={type} className="w-[34px] px-0.5 py-1 text-center">
+                  <button
+                    type="button"
+                    onClick={() => onSort(key, "desc")}
+                    title={t("依{name}等級排序", { name: t(meta.label) })}
+                    className={`mx-auto flex flex-col items-center justify-center rounded-lg px-0.5 py-0.5 transition hover:bg-card ${
+                      active ? "text-pal" : "text-ink-muted hover:text-ink"
+                    }`}
+                  >
+                    {meta.icon("size-3.5")}
+                    <span className="mt-0.5 text-[9px] leading-none font-extrabold">
+                      {suitMatrixHeader(type)}
+                    </span>
+                  </button>
+                </th>
+              );
+            })}
+            <th className="w-[190px] min-w-[180px] py-1.5 pr-3 pl-2">
+              {t("固定指派 & 操作")}
+            </th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line/65">
+          {workers.map((pal) => {
+            const hit = findCharacter(gameData, pal.characterId);
+            const speciesName = hit ? displayName(hit.entity) : pal.characterId;
+            const displayTitle =
+              pal.nickname && pal.nickname !== speciesName ? pal.nickname : speciesName;
+            const effAction = resolveEffectiveAction(pal, campHibernated);
+            const actionMeta = ACTION_META[effAction.category] ?? ACTION_META.unknown;
+            const actionText = formatActionLabel(effAction.category, effAction.targetFacilityType);
+            const isStuck = !!(pal.position?.stuckSuspected || pal.position?.outOfBounds);
+            const isLowSan = pal.san !== null && pal.san < 50;
+            const isCriticalSan = pal.san !== null && pal.san < 30;
+            const sanVal = pal.san !== null ? Math.round(pal.san) : null;
+            const stomachPct = getStomachPct(pal);
+            const normalizedSuits = normalizeSuitabilities(pal);
+            const ownedSuitSet = new Set(
+              normalizedSuits.filter((s) => s.level > 0).map((s) => s.type),
+            );
+            const inlineError = cardError?.palId === pal.instanceId ? cardError.message : null;
+            const highlighted = selectedMapPalId === pal.instanceId;
+            const rowBg = highlighted
+              ? "bg-pal/10"
+              : pal.sickness || isStuck || isCriticalSan
+                ? "bg-berry/[0.045] hover:bg-berry/[0.08]"
+                : "odd:bg-card even:bg-card-soft/25 hover:bg-pal/[0.055]";
+
+            const passiveTip =
+              pal.passives.length > 0
+                ? pal.passives
+                    .map((pid) => passiveTooltip(pid, gameData?.passiveById.get(pid)))
+                    .join("\n")
+                : undefined;
+
+            return (
+              <MatrixRowFragment
+                key={pal.instanceId}
+                pal={pal}
+                hit={hit}
+                speciesName={speciesName}
+                displayTitle={displayTitle}
+                actionMeta={actionMeta}
+                actionText={actionText}
+                isStuck={isStuck}
+                isLowSan={isLowSan}
+                sanVal={sanVal}
+                stomachPct={stomachPct}
+                normalizedSuits={normalizedSuits}
+                ownedSuitSet={ownedSuitSet}
+                passiveTip={passiveTip}
+                rowBg={rowBg}
+                inlineError={inlineError}
+                assignableFacilities={assignableFacilities}
+                facilityStatusMap={facilityStatusMap}
+                canWrite={canWrite}
+                campHibernated={campHibernated}
+                actionBusy={actionBusy}
+                onToggleSuitability={onToggleSuitability}
+                onAssignFacility={onAssignFacility}
+                onRecall={onRecall}
+                onLocateOnMap={() => onLocateOnMap(pal.instanceId)}
+              />
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function MatrixRowFragment({
+  pal,
+  hit,
+  speciesName,
+  displayTitle,
+  actionMeta,
+  actionText,
+  isStuck,
+  isLowSan,
+  sanVal,
+  stomachPct,
+  normalizedSuits,
+  ownedSuitSet,
+  passiveTip,
+  rowBg,
+  inlineError,
+  assignableFacilities,
+  facilityStatusMap,
+  canWrite,
+  campHibernated,
+  actionBusy,
+  onToggleSuitability,
+  onAssignFacility,
+  onRecall,
+  onLocateOnMap,
+}: {
+  pal: MonitorWorkerPal;
+  hit: ReturnType<typeof findCharacter>;
+  speciesName: string;
+  displayTitle: string;
+  actionMeta: ActionMeta;
+  actionText: { primary: string; facility: string | null };
+  isStuck: boolean;
+  isLowSan: boolean;
+  sanVal: number | null;
+  stomachPct: number | null;
+  normalizedSuits: ReturnType<typeof normalizeSuitabilities>;
+  ownedSuitSet: Set<WorkSuitabilityType>;
+  passiveTip?: string;
+  rowBg: string;
+  inlineError: string | null;
+  assignableFacilities: MonitorFacility[];
+  facilityStatusMap: Map<string, string>;
+  canWrite: boolean;
+  campHibernated: boolean;
+  actionBusy: string | null;
+  onToggleSuitability: (pal: MonitorWorkerPal, type: WorkSuitabilityType, next: boolean) => void;
+  onAssignFacility: (pal: MonitorWorkerPal, facilityId: string | null) => void;
+  onRecall: (pal: MonitorWorkerPal) => void;
+  onLocateOnMap: () => void;
+}) {
+  return (
+    <>
+      <tr className={`transition-colors ${rowBg}`}>
+        {/* Pal compact identity */}
+        <td className="py-1 pr-2 pl-3 align-middle" title={passiveTip}>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onLocateOnMap}
+              className={`relative grid size-[30px] shrink-0 place-items-center overflow-hidden rounded-lg border-2 bg-card-soft ${
+                pal.sickness || isStuck ? "border-berry" : isLowSan ? "border-sun" : "border-line"
+              }`}
+            >
+              {hit?.iconUrl ? (
+                <img src={hit.iconUrl} alt={speciesName} className="size-full object-cover" />
+              ) : (
+                <GiEggClutch className="size-3.5 text-ink-muted" />
+              )}
+            </button>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1 leading-tight">
+                <span className="max-w-[90px] truncate text-xs font-extrabold">{displayTitle}</span>
+                <span className="font-mono text-[10px] font-bold text-ink-muted tabular-nums">
+                  Lv.{pal.level}
+                </span>
+              </div>
+              <div className="mt-0.5 flex items-center gap-1 text-[10px] font-bold text-ink-muted">
+                {pal.rank > 1 && <span className="font-mono text-sun-text">★{pal.rank - 1}</span>}
+                {pal.craftSpeed != null && (
+                  <span className="inline-flex items-center gap-0.5 font-mono text-pal tabular-nums">
+                    <FiZap className="size-2.5" />
+                    {Math.round(pal.craftSpeed)}
+                  </span>
+                )}
+                {pal.passives.length > 0 && (
+                  <span className="truncate opacity-80">
+                    {pal.passives.length} {t("詞條")}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+        </td>
+
+        {/* Status compact */}
+        <td className="px-1.5 py-1 align-middle">
+          <div className="flex flex-col items-start gap-0.5">
+            <span
+              className={`inline-flex max-w-[104px] items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-extrabold leading-none ${actionMeta.cls}`}
+              title={actionText.facility ? `${actionText.primary} · ${actionText.facility}` : actionText.primary}
+            >
+              <span className="shrink-0">{actionMeta.icon}</span>
+              <span className="truncate">
+                {actionText.facility ? actionText.facility : actionText.primary}
+              </span>
+            </span>
+            {pal.sickness && (
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-berry/15 px-1.5 py-0 text-[9px] font-extrabold text-berry">
+                {localizeSickness(pal.sickness)}
+              </span>
+            )}
+            {isStuck && (
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-berry/15 px-1.5 py-0 text-[9px] font-extrabold text-berry">
+                {t("卡點")}
+              </span>
+            )}
+          </div>
+        </td>
+
+        {/* Compact Vitals */}
+        <td className="px-1.5 py-1 align-middle" title={vitalsTooltip(pal)}>
+          <div className="flex flex-col gap-0.5 font-mono text-[10px] font-extrabold tabular-nums">
+            <span
+              className={
+                sanVal === null
+                  ? "text-ink-muted"
+                  : sanVal < 40
+                    ? "text-berry"
+                    : sanVal < 70
+                      ? "text-sun-text"
+                      : "text-grass"
+              }
+            >
+              SAN {sanVal ?? "—"}
+            </span>
+            <span
+              className={
+                stomachPct === null
+                  ? "text-ink-muted"
+                  : stomachPct < 25
+                    ? "text-berry"
+                    : stomachPct < 50
+                      ? "text-sun-text"
+                      : "text-ink-muted"
+              }
+            >
+              {t("飽")} {stomachPct !== null ? `${stomachPct}%` : "—"}
+            </span>
+          </div>
+        </td>
+
+        {/* 12 Aligned Fixed Work Suitability Matrix Columns */}
+        {normalizedSuits.map((entry) => {
+          const meta = SUITABILITY_META[entry.type];
+          const busy = actionBusy === `suit:${pal.instanceId}:${entry.type}`;
+          if (entry.level <= 0) {
+            return (
+              <td key={entry.type} className="px-0.5 py-1 text-center align-middle">
+                <span className="text-xs text-ink-muted/25 select-none">·</span>
+              </td>
+            );
+          }
+          return (
+            <td key={entry.type} className="px-0.5 py-1 text-center align-middle">
+              <button
+                type="button"
+                disabled={!canWrite || !!actionBusy}
+                onClick={() => onToggleSuitability(pal, entry.type, !entry.enabled)}
+                title={
+                  canWrite
+                    ? entry.enabled
+                      ? t("{name} Lv.{lv}（運作中，點擊關閉）", {
+                          name: t(meta.label),
+                          lv: entry.level,
+                        })
+                      : t("{name} Lv.{lv}（已關閉，點擊啟用）", {
+                          name: t(meta.label),
+                          lv: entry.level,
+                        })
+                    : t("{name} Lv.{lv}（啟用即時橋接後可切換）", {
+                        name: t(meta.label),
+                        lv: entry.level,
+                      })
+                }
+                className={`mx-auto inline-grid h-[26px] min-w-[26px] place-items-center rounded-lg border px-0.5 font-mono text-[11px] font-extrabold tabular-nums transition focus-visible:outline-2 focus-visible:outline-pal ${
+                  entry.enabled
+                    ? `${meta.cellCls} hover:brightness-95`
+                    : "border-dashed border-ink-muted/40 bg-card-soft text-ink-muted line-through opacity-70 hover:border-pal/60 hover:opacity-95"
+                } ${!canWrite ? "cursor-default" : "cursor-pointer active:scale-90"}`}
+              >
+                {busy ? "…" : entry.level}
+              </button>
+            </td>
+          );
+        })}
+
+        {/* Fixed Assign + Compact Recall */}
+        <td className="py-1 pr-3 pl-2 align-middle">
+          <AssignAndRecallControl
+            pal={pal}
+            assignableFacilities={assignableFacilities}
+            facilityStatusMap={facilityStatusMap}
+            ownedSuitSet={ownedSuitSet}
+            canWrite={canWrite}
+            campHibernated={campHibernated}
+            actionBusy={actionBusy}
+            isStuck={isStuck}
+            compactRecall
+            onAssignFacility={onAssignFacility}
+            onRecall={onRecall}
+          />
+        </td>
+      </tr>
+      {inlineError && (
+        <tr className="bg-berry/8">
+          <td colSpan={16} className="px-3.5 py-1.5 text-xs font-bold text-berry">
+            <div role="alert" className="flex items-center gap-1.5">
+              <FiAlertTriangle className="size-3.5 shrink-0" />
+              <span>{inlineError}</span>
+            </div>
+          </td>
+        </tr>
+      )}
+    </>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   View 3: Compact 3-Column Cards View
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+function CompactWorkerCard({
+  pal,
+  gameData,
+  assignableFacilities,
+  facilityStatusMap,
+  canWrite,
+  campHibernated,
+  actionBusy,
+  inlineError,
+  highlighted,
+  onToggleSuitability,
+  onAssignFacility,
+  onRecall,
+  onLocateOnMap,
+}: {
+  pal: MonitorWorkerPal;
+  gameData: GameData | null;
+  assignableFacilities: MonitorFacility[];
+  facilityStatusMap: Map<string, string>;
+  canWrite: boolean;
+  campHibernated: boolean;
+  actionBusy: string | null;
+  inlineError: string | null;
+  highlighted: boolean;
+  onToggleSuitability: (pal: MonitorWorkerPal, type: WorkSuitabilityType, next: boolean) => void;
+  onAssignFacility: (pal: MonitorWorkerPal, facilityId: string | null) => void;
+  onRecall: (pal: MonitorWorkerPal) => void;
+  onLocateOnMap: () => void;
+}) {
+  const hit = findCharacter(gameData, pal.characterId);
+  const speciesName = hit ? displayName(hit.entity) : pal.characterId;
+  const displayTitle =
+    pal.nickname && pal.nickname !== speciesName ? pal.nickname : speciesName;
+  const effAction = resolveEffectiveAction(pal, campHibernated);
+  const actionMeta = ACTION_META[effAction.category] ?? ACTION_META.unknown;
+  const actionText = formatActionLabel(effAction.category, effAction.targetFacilityType);
+  const isStuck = !!(pal.position?.stuckSuspected || pal.position?.outOfBounds);
+  const isLowSan = pal.san !== null && pal.san < 50;
+  const isCriticalSan = pal.san !== null && pal.san < 30;
+  const stomachPct = getStomachPct(pal);
+  const sanVal = pal.san !== null ? Math.round(pal.san) : null;
+  const sanPct = pal.san !== null ? Math.round((pal.san / (pal.maxSan || 100)) * 100) : null;
+
+  const normalizedSuits = useMemo(() => normalizeSuitabilities(pal), [pal]);
+  const activeSuits = useMemo(
+    () => normalizedSuits.filter((s) => s.level > 0),
+    [normalizedSuits],
+  );
+  const ownedSuitSet = useMemo(
+    () => new Set(activeSuits.map((s) => s.type)),
+    [activeSuits],
+  );
+
+  const borderCls = highlighted
+    ? "border-pal ring-1 ring-pal/30"
+    : pal.sickness || isStuck || isCriticalSan
+      ? "border-berry/55"
+      : isLowSan
+        ? "border-sun/55"
+        : "border-line";
+
+  return (
+    <div className={`flex flex-col gap-2 rounded-2xl border bg-card-soft/45 p-2.5 transition ${borderCls}`}>
+      {/* Header Row */}
+      <div className="flex items-start gap-2">
+        <button
+          type="button"
+          onClick={onLocateOnMap}
+          title={t("在 2D 據點地圖中標示此帕魯")}
+          className={`relative grid size-9 shrink-0 place-items-center overflow-hidden rounded-xl border-2 bg-card ${
+            pal.sickness || isStuck ? "border-berry" : isLowSan ? "border-sun" : "border-line"
+          }`}
+        >
+          {hit?.iconUrl ? (
+            <img src={hit.iconUrl} alt={speciesName} className="size-full object-cover" />
+          ) : (
+            <GiEggClutch className="size-4 text-ink-muted" />
+          )}
+          {pal.isBoss && (
+            <span className="absolute right-0 bottom-0 rounded-tl bg-berry px-1 text-[7px] font-black text-white">
+              B
+            </span>
+          )}
+        </button>
+
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-1">
+            <div className="flex min-w-0 items-center gap-1">
+              <span className="truncate text-xs font-extrabold">{displayTitle}</span>
+              <span className="font-mono text-[10px] font-bold text-ink-muted tabular-nums">
+                Lv.{pal.level}
+              </span>
+              {pal.gender === "male" && <span className="text-[11px] font-extrabold text-sky-500">♂</span>}
+              {pal.gender === "female" && <span className="text-[11px] font-extrabold text-rose-400">♀</span>}
+              {pal.rank > 1 && (
+                <span className="font-mono text-[10px] font-extrabold text-sun">★{pal.rank - 1}</span>
+              )}
+              {pal.craftSpeed != null && (
+                <span className="inline-flex items-center gap-0.5 font-mono text-[10px] font-extrabold text-pal tabular-nums">
+                  <FiZap className="size-2.5" />
+                  {Math.round(pal.craftSpeed)}
+                </span>
+              )}
+            </div>
+            <span
+              className={`inline-flex max-w-[125px] shrink-0 items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-extrabold ${actionMeta.cls}`}
+            >
+              {actionMeta.icon}
+              <span className="truncate">
+                {actionText.facility ? `${actionText.primary}·${actionText.facility}` : actionText.primary}
+              </span>
+            </span>
+          </div>
+
+          {/* Vitals */}
+          <div className="mt-1 grid grid-cols-2 gap-2" title={vitalsTooltip(pal)}>
+            <MiniVitalRow
+              label="SAN"
+              valueText={sanVal !== null ? String(sanVal) : "—"}
+              pct={sanPct}
+              tone={sanPct === null ? "muted" : sanPct >= 70 ? "grass" : sanPct >= 40 ? "sun" : "berry"}
+            />
+            <MiniVitalRow
+              label={t("飽食")}
+              valueText={stomachPct !== null ? `${stomachPct}%` : "—"}
+              pct={stomachPct}
+              tone={stomachPct === null ? "muted" : stomachPct >= 50 ? "pal" : stomachPct >= 25 ? "sun" : "berry"}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Sickness / Passives */}
+      {(pal.sickness || isStuck || pal.passives.length > 0) && (
+        <div className="flex flex-wrap gap-1">
+          {pal.sickness && (
+            <span className="inline-flex items-center gap-0.5 rounded-full border border-berry/45 bg-berry/15 px-1.5 py-0 text-[10px] font-extrabold text-berry">
+              <GiMedicines className="size-2.5" />
+              {localizeSickness(pal.sickness)}
+            </span>
+          )}
+          {isStuck && (
+            <span className="inline-flex items-center gap-0.5 rounded-full border border-berry/45 bg-berry/15 px-1.5 py-0 text-[10px] font-extrabold text-berry">
+              <FiAlertTriangle className="size-2.5" />
+              {t("卡點")}
+            </span>
+          )}
+          {pal.passives.map((pid) => {
+            const p = gameData?.passiveById.get(pid);
+            return (
+              <span
+                key={pid}
+                className={`rounded-md border px-1 py-0 text-[10px] font-bold ${passiveChipClass(p?.rank ?? 1)}`}
+                title={passiveTooltip(pid, p)}
+              >
+                {p ? displayName(p) : pid}
+              </span>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Inline Suitabilities */}
+      <div className="flex flex-wrap gap-1">
+        {activeSuits.map((entry) => {
+          const meta = SUITABILITY_META[entry.type];
+          const busy = actionBusy === `suit:${pal.instanceId}:${entry.type}`;
+          return (
+            <button
+              key={entry.type}
+              type="button"
+              disabled={!canWrite || !!actionBusy}
+              onClick={() => onToggleSuitability(pal, entry.type, !entry.enabled)}
+              className={`inline-flex items-center gap-0.5 rounded-full border px-1.5 py-0.5 text-[11px] font-extrabold leading-none transition ${
+                entry.enabled
+                  ? `${meta.activeCls} hover:brightness-95`
+                  : "border-dashed border-line bg-card text-ink-muted line-through opacity-55"
+              }`}
+            >
+              {meta.icon("size-3")}
+              <span>{suitPillLabel(entry.type)}</span>
+              <span className="font-mono text-[10px]">{busy ? "…" : entry.level}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {inlineError && (
+        <div role="alert" className="rounded-lg bg-berry/10 px-2 py-1 text-[11px] font-bold text-berry">
+          {inlineError}
+        </div>
+      )}
+
+      {/* Assign & Recall Footer */}
+      <div className="mt-auto border-t border-line/70 pt-2">
+        <AssignAndRecallControl
+          pal={pal}
+          assignableFacilities={assignableFacilities}
+          facilityStatusMap={facilityStatusMap}
+          ownedSuitSet={ownedSuitSet}
+          canWrite={canWrite}
+          campHibernated={campHibernated}
+          actionBusy={actionBusy}
+          isStuck={isStuck}
+          onAssignFacility={onAssignFacility}
+          onRecall={onRecall}
+        />
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Shared Row Controls (Mini Vitals + Fixed Assignment Select + Recall Button)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+function MiniVitalRow({
+  label,
+  valueText,
+  pct,
+  tone,
+}: {
+  label: string;
+  valueText: string;
+  pct: number | null;
+  tone: "grass" | "pal" | "sun" | "berry" | "muted";
+}) {
+  const fillCls =
+    tone === "grass"
+      ? "bg-grass"
+      : tone === "pal"
+        ? "bg-pal"
+        : tone === "sun"
+          ? "bg-sun"
+          : tone === "berry"
+            ? "bg-berry"
+            : "bg-ink-muted/30";
+  const textCls =
+    tone === "berry"
+      ? "text-berry"
+      : tone === "sun"
+        ? "text-sun-text"
+        : tone === "grass"
+          ? "text-grass"
+          : "text-ink-muted";
+  const clamped = pct === null ? 0 : Math.max(0, Math.min(100, pct));
+
+  return (
+    <div className="flex items-center gap-1.5">
+      <span className="w-6 shrink-0 text-[10px] font-bold text-ink-muted">{label}</span>
+      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
+        <div
+          className={`h-full rounded-full transition-[width] duration-300 ${fillCls}`}
+          style={{ width: `${clamped}%` }}
+        />
+      </div>
+      <span className={`w-7 shrink-0 text-right font-mono text-[10px] font-extrabold tabular-nums ${textCls}`}>
+        {valueText}
+      </span>
+    </div>
+  );
+}
+
+function AssignAndRecallControl({
+  pal,
+  assignableFacilities,
+  facilityStatusMap,
+  ownedSuitSet,
+  canWrite,
+  campHibernated,
+  actionBusy,
+  isStuck,
+  compactRecall = false,
+  onAssignFacility,
+  onRecall,
+}: {
+  pal: MonitorWorkerPal;
+  assignableFacilities: MonitorFacility[];
+  facilityStatusMap: Map<string, string>;
+  ownedSuitSet: Set<WorkSuitabilityType>;
+  canWrite: boolean;
+  campHibernated: boolean;
+  actionBusy: string | null;
+  isStuck: boolean;
+  compactRecall?: boolean;
+  onAssignFacility: (pal: MonitorWorkerPal, facilityId: string | null) => void;
+  onRecall: (pal: MonitorWorkerPal) => void;
+}) {
+  const sortedFacilities = useMemo(() => {
+    return [...assignableFacilities].sort((a, b) => {
+      const aMatch = a.requiredSuitability && ownedSuitSet.has(a.requiredSuitability) ? 0 : 1;
+      const bMatch = b.requiredSuitability && ownedSuitSet.has(b.requiredSuitability) ? 0 : 1;
+      if (aMatch !== bMatch) return aMatch - bMatch;
+      return localizeFacilityName(a.mapObjectId).localeCompare(localizeFacilityName(b.mapObjectId));
+    });
+  }, [assignableFacilities, ownedSuitSet]);
+
+  const recalling = actionBusy === `recall:${pal.instanceId}`;
+
+  return (
+    <div className="flex items-center gap-1.5">
+      <div className="relative min-w-0 flex-1">
+        <select
+          aria-label={t("固定指派設施")}
+          disabled={!canWrite || !!actionBusy}
+          value={pal.fixedAssignment?.facilityId ?? ""}
+          onChange={(e) => onAssignFacility(pal, e.target.value || null)}
+          title={
+            !canWrite
+              ? t("啟用即時橋接後可進行固定指派")
+              : campHibernated
+                ? t("據點休眠中：可選「自由工作」取消指派；新增固定指派需有玩家靠近據點")
+                : t("原版監控台固定指派（選「自由工作」取消指派）")
+          }
+          className="h-7 w-full cursor-pointer appearance-none rounded-lg border border-line bg-card-soft py-0 pr-6 pl-2 text-[11px] font-bold text-ink outline-none transition hover:border-pal focus:border-pal disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <option value="">{t("自由工作")}</option>
+          {pal.fixedAssignment &&
+            !sortedFacilities.some((f) => f.id === pal.fixedAssignment?.facilityId) && (
+              <option value={pal.fixedAssignment.facilityId}>
+                {localizeFacilityName(pal.fixedAssignment.facilityMapObjectId)}
+              </option>
+            )}
+          {sortedFacilities.map((f) => {
+            const suited = f.requiredSuitability && ownedSuitSet.has(f.requiredSuitability);
+            const liveStatus = facilityStatusMap.get(f.id) ?? f.badge ?? null;
+            return (
+              <option key={f.id} value={f.id}>
+                {suited ? "★ " : ""}
+                {localizeFacilityName(f.mapObjectId)}
+                {liveStatus ? ` (${liveStatus})` : ""}
+              </option>
+            );
+          })}
+        </select>
+        <FiChevronDown className="pointer-events-none absolute top-1/2 right-1.5 size-3 -translate-y-1/2 text-ink-muted" />
+      </div>
+
+      <button
+        type="button"
+        disabled={!canWrite || !!actionBusy}
+        onClick={() => onRecall(pal)}
+        title={
+          canWrite
+            ? t("原版召回：將卡點帕魯重置回終端（不恢復血量或 SAN）")
+            : t("啟用即時橋接後可使用召回終端")
+        }
+        aria-label={t("召回終端")}
+        className={`inline-flex h-7 shrink-0 items-center justify-center gap-1 rounded-full border px-2 text-[11px] font-extrabold transition active:scale-95 disabled:pointer-events-none disabled:opacity-50 ${
+          isStuck
+            ? "border-berry bg-berry text-white hover:brightness-95"
+            : "border-line bg-card-soft text-ink hover:border-pal hover:text-pal"
+        }`}
+      >
+        <FiRotateCcw className={`size-3 ${recalling ? "animate-spin" : ""}`} />
+        {!compactRecall && <span>{recalling ? "…" : t("召回")}</span>}
+      </button>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Badges & Alerts
    ═══════════════════════════════════════════════════════════════════════════ */
 
 function BridgeStatusBadge({ bridge }: { bridge: MonitorSnapshot["bridge"] }) {
   if (bridge.running && !bridge.stale) {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-grass/45 bg-grass/15 px-3 py-1 text-xs font-extrabold text-grass">
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-grass/45 bg-grass/15 px-2.5 py-0.5 text-xs font-extrabold text-grass">
         <span className="size-2 animate-pulse rounded-full bg-current" />
         {t("即時橋接已連線")}
         {bridge.version ? <span className="font-mono font-bold opacity-85">v{bridge.version}</span> : null}
@@ -1526,7 +3496,7 @@ function BridgeStatusBadge({ bridge }: { bridge: MonitorSnapshot["bridge"] }) {
   }
   if (bridge.installed && bridge.enabled) {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-sun/45 bg-sun/15 px-3 py-1 text-xs font-extrabold text-sun">
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-sun/45 bg-sun/15 px-2.5 py-0.5 text-xs font-extrabold text-sun">
         <span className="size-2 rounded-full bg-current" />
         {t("橋接未連線 · 唯讀模式")}
       </span>
@@ -1534,14 +3504,14 @@ function BridgeStatusBadge({ bridge }: { bridge: MonitorSnapshot["bridge"] }) {
   }
   if (bridge.installed && !bridge.enabled) {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-line bg-card px-3 py-1 text-xs font-extrabold text-ink-muted">
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card-soft px-2.5 py-0.5 text-xs font-extrabold text-ink-muted">
         <span className="size-2 rounded-full bg-current" />
         {t("橋接已停用 · 唯讀模式")}
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-sun/40 bg-sun/10 px-3 py-1 text-xs font-extrabold text-sun">
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-sun/40 bg-sun/10 px-2.5 py-0.5 text-xs font-extrabold text-sun">
       <span className="size-2 rounded-full bg-current" />
       {t("未安裝橋接 · 唯讀模式")}
     </span>
@@ -1592,14 +3562,14 @@ function AlertStrip({
   const order = { critical: 0, warning: 1, info: 2 };
   const sorted = [...alerts].sort((a, b) => order[a.severity] - order[b.severity]);
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap items-center gap-1.5">
       {sorted.map((a) => {
         const cls =
           a.severity === "critical"
-            ? "border-berry/50 bg-berry/12 text-berry hover:bg-berry/18"
+            ? "border-berry/45 bg-berry/10 text-berry hover:bg-berry/18"
             : a.severity === "warning"
-              ? "border-sun/50 bg-sun/12 text-sun hover:bg-sun/18"
-              : "border-grass/45 bg-grass/12 text-grass hover:bg-grass/18";
+              ? "border-sun/55 bg-sun/14 text-sun-text hover:bg-sun/22"
+              : "border-grass/45 bg-grass/10 text-grass hover:bg-grass/18";
         const Icon =
           a.severity === "critical"
             ? FiAlertCircle
@@ -1619,10 +3589,10 @@ function AlertStrip({
             key={a.id}
             type="button"
             onClick={() => onAlertClick(a)}
-            className={`inline-flex items-center gap-1.5 rounded-full border-[1.5px] px-3 py-1 text-xs font-extrabold transition ${cls}`}
+            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold transition ${cls}`}
             title={detailText || undefined}
           >
-            <Icon className="size-3.5 shrink-0" />
+            <Icon className="size-3 shrink-0" />
             <span>{alertText(a)}</span>
             {detailText && a.code === "storage_full_9999" && (
               <span className="opacity-80">({detailText})</span>
@@ -1634,447 +3604,704 @@ function AlertStrip({
   );
 }
 
-/* ── 單隻工作帕魯監控卡片 ── */
+/* ═══════════════════════════════════════════════════════════════════════════
+   Section D (Part 1): Production Facilities & Crafting Stations (with Assigned Pals!)
+   ═══════════════════════════════════════════════════════════════════════════ */
 
-function WorkerPalCard({
-  pal,
+function AssignedPalChips({
+  pals,
   gameData,
-  assignableFacilities,
-  canWrite,
-  campHibernated,
-  actionBusy,
-  inlineError,
-  showAllSuitabilities,
-  highlighted,
-  onToggleSuitability,
-  onAssignFacility,
-  onRecall,
-  onLocateOnMap,
 }: {
-  pal: MonitorWorkerPal;
+  pals: MonitorWorkerPal[];
   gameData: GameData | null;
-  assignableFacilities: MonitorFacility[];
-  canWrite: boolean;
-  campHibernated: boolean;
-  actionBusy: string | null;
-  inlineError: string | null;
-  showAllSuitabilities: boolean;
-  highlighted: boolean;
-  onToggleSuitability: (pal: MonitorWorkerPal, type: WorkSuitabilityType, next: boolean) => void;
-  onAssignFacility: (pal: MonitorWorkerPal, facilityId: string | null) => void;
-  onRecall: (pal: MonitorWorkerPal) => void;
-  onLocateOnMap: () => void;
 }) {
-  const hit = findCharacter(gameData, pal.characterId);
-  const speciesName = hit ? displayName(hit.entity) : pal.characterId;
-  const title =
-    pal.nickname && pal.nickname !== speciesName ? `${pal.nickname} (${speciesName})` : speciesName;
-
-  const actionMeta = ACTION_META[pal.action.category] ?? ACTION_META.unknown;
-  const isStuck = !!(pal.position?.stuckSuspected || pal.position?.outOfBounds);
-  const isLowSan = pal.san !== null && pal.san < 50;
-  const isCriticalSan = pal.san !== null && pal.san < 30;
-  const stomachPct =
-    pal.stomachPct !== null
-      ? Math.round(pal.stomachPct)
-      : pal.stomach !== null && pal.maxStomach
-        ? Math.round((pal.stomach / pal.maxStomach) * 100)
-        : null;
-  const sanPct = pal.san !== null ? Math.round((pal.san / (pal.maxSan || 100)) * 100) : null;
-
-  const normalizedSuits = useMemo(() => {
-    const byType = new Map(pal.suitabilities.map((s) => [s.type, s]));
-    return MONITOR_WORK_SUITABILITIES.map(
-      (type) => byType.get(type) ?? { type, level: 0, enabled: false },
-    );
-  }, [pal.suitabilities]);
-
-  const ownedSuitSet = useMemo(
-    () => new Set(normalizedSuits.filter((s) => s.level > 0).map((s) => s.type)),
-    [normalizedSuits],
-  );
-
-  // 設施選單排序：先列符合此帕魯適性的設施，再列其他可指派設施
-  const sortedFacilities = useMemo(() => {
-    return [...assignableFacilities].sort((a, b) => {
-      const aMatch = a.requiredSuitability && ownedSuitSet.has(a.requiredSuitability) ? 0 : 1;
-      const bMatch = b.requiredSuitability && ownedSuitSet.has(b.requiredSuitability) ? 0 : 1;
-      if (aMatch !== bMatch) return aMatch - bMatch;
-      return localizeFacilityName(a.mapObjectId).localeCompare(localizeFacilityName(b.mapObjectId));
-    });
-  }, [assignableFacilities, ownedSuitSet]);
-
-  const borderCls = highlighted
-    ? "border-pal ring-2 ring-pal/25"
-    : pal.sickness || isStuck || isCriticalSan
-      ? "border-berry/60"
-      : isLowSan
-        ? "border-sun/60"
-        : "border-line";
-
-  const avatarRingCls =
-    pal.sickness || isStuck
-      ? "border-berry"
-      : isLowSan
-        ? "border-sun"
-        : "border-line";
-
-  const visibleSuits = showAllSuitabilities
-    ? normalizedSuits
-    : normalizedSuits.filter((s) => s.level > 0);
-
+  if (pals.length === 0) return null;
   return (
-    <div className={`${card} flex flex-col gap-3 !p-4 transition ${borderCls}`}>
-      {/* Identity & Live Action Header */}
-      <div className="flex items-start gap-3">
-        <button
-          type="button"
-          onClick={onLocateOnMap}
-          title={t("在 2D 據點地圖中標示此帕魯")}
-          className={`relative grid size-13 shrink-0 place-items-center overflow-hidden rounded-2xl border-2 bg-card-soft transition hover:scale-105 ${avatarRingCls}`}
-        >
-          {hit?.iconUrl ? (
-            <img src={hit.iconUrl} alt={speciesName} className="size-full object-cover" />
-          ) : (
-            <GiEggClutch className="size-6 text-ink-muted" />
-          )}
-          {pal.isBoss && (
-            <span
-              className="absolute bottom-0.5 right-0.5 rounded bg-berry px-1 text-[9px] font-black leading-tight text-white shadow"
-              title="BOSS"
-            >
-              BOSS
-            </span>
-          )}
-        </button>
-
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center justify-between gap-1.5">
-            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-              <span className="truncate text-sm font-extrabold">{title}</span>
-              <span className="rounded-md bg-card-soft px-1.5 py-0.5 font-mono text-[11px] font-extrabold text-ink-muted">
-                Lv.{pal.level}
-              </span>
-              {pal.gender === "male" && (
-                <span className="text-xs font-extrabold text-sky-500" title={t("公")}>
-                  ♂
-                </span>
-              )}
-              {pal.gender === "female" && (
-                <span className="text-xs font-extrabold text-rose-400" title={t("母")}>
-                  ♀
-                </span>
-              )}
-              {pal.rank > 1 && (
-                <span className="rounded-md bg-sun/15 px-1.5 py-0.5 text-[11px] font-extrabold text-sun">
-                  ★{pal.rank - 1}
-                </span>
-              )}
-              {pal.isLucky && (
-                <span className="rounded-md bg-sun/15 px-1.5 py-0.5 text-[10px] font-extrabold text-sun">
-                  {t("幸運")}
-                </span>
-              )}
-              {pal.friendshipRank !== null && (
-                <span
-                  className="inline-flex items-center gap-0.5 rounded-md bg-rose-500/12 px-1.5 py-0.5 text-[11px] font-bold text-rose-500"
-                  title={t("親密度等級")}
-                >
-                  <FiHeart className="size-2.5" /> {pal.friendshipRank}
-                </span>
-              )}
-            </div>
-
-            {/* Live Action Pill */}
-            <span
-              className={`inline-flex shrink-0 items-center gap-1 rounded-full border-[1.5px] px-2.5 py-0.5 text-xs font-extrabold ${actionMeta.cls}`}
-              title={pal.action.raw ?? undefined}
-            >
-              {actionMeta.icon}
-              {t(actionMeta.label)}
-              {pal.action.targetFacilityType && (
-                <span className="max-w-24 truncate font-bold opacity-80">
-                  · {localizeFacilityName(pal.action.targetFacilityType)}
-                </span>
+    <div className="flex flex-wrap items-center gap-1">
+      {pals.map((pal) => {
+        const hit = findCharacter(gameData, pal.characterId);
+        const name = pal.nickname || (hit ? displayName(hit.entity) : pal.characterId);
+        return (
+          <span
+            key={pal.instanceId}
+            className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-1.5 py-0.5 text-[10px] font-bold text-ink"
+            title={`${name} Lv.${pal.level}`}
+          >
+            <span className="grid size-4 shrink-0 place-items-center overflow-hidden rounded-full bg-card-soft">
+              {hit?.iconUrl ? (
+                <img src={hit.iconUrl} alt="" className="size-full object-cover" />
+              ) : (
+                <GiEggClutch className="size-2.5 text-ink-muted" />
               )}
             </span>
-          </div>
-
-          {/* Alert Pills: Sickness / Hunger / Stuck */}
-          {(pal.sickness || isStuck || (pal.hungerType && HUNGER_LABELS[pal.hungerType])) && (
-            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-              {pal.sickness && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-berry/45 bg-berry/15 px-2 py-0.5 text-[11px] font-extrabold text-berry">
-                  <GiMedicines className="size-3" />
-                  {localizeSickness(pal.sickness)}
-                </span>
-              )}
-              {pal.hungerType && HUNGER_LABELS[pal.hungerType] && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-sun/45 bg-sun/15 px-2 py-0.5 text-[11px] font-extrabold text-sun">
-                  <GiMeal className="size-3" />
-                  {t(HUNGER_LABELS[pal.hungerType])}
-                </span>
-              )}
-              {isStuck && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-berry/45 bg-berry/15 px-2 py-0.5 text-[11px] font-extrabold text-berry">
-                  <FiAlertTriangle className="size-3" />
-                  {pal.position?.outOfBounds ? t("跑出據點範圍") : t("疑似卡點")}
-                </span>
-              )}
-            </div>
-          )}
-
-          {/* Vitals: Real-time SAN & Stomach Bars */}
-          <div className="mt-2 grid grid-cols-2 gap-2.5">
-            <VitalBar
-              label="SAN"
-              valueText={pal.san !== null ? `${Math.round(pal.san)} / ${pal.maxSan}` : "—"}
-              pct={sanPct}
-              tone={
-                sanPct === null
-                  ? "muted"
-                  : sanPct >= 70
-                    ? "grass"
-                    : sanPct >= 40
-                      ? "sun"
-                      : "berry"
-              }
-            />
-            <VitalBar
-              label={t("飽食度")}
-              valueText={stomachPct !== null ? `${stomachPct}%` : "—"}
-              pct={stomachPct}
-              tone={
-                stomachPct === null
-                  ? "muted"
-                  : stomachPct >= 50
-                    ? "pal"
-                    : stomachPct >= 25
-                      ? "sun"
-                      : "berry"
-              }
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Passives Row */}
-      {pal.passives.length > 0 && (
-        <div className="flex flex-wrap gap-1">
-          {pal.passives.map((pid) => {
-            const p = gameData?.passiveById.get(pid);
-            const rank = p?.rank ?? 1;
-            const cls =
-              rank < 0
-                ? "border-berry/35 bg-berry/12 text-berry"
-                : rank >= 5
-                  ? "border-violet-400/50 bg-gradient-to-r from-sky-500/15 via-violet-500/15 to-amber-500/15 text-violet-500"
-                  : rank >= 3
-                    ? "border-sun/45 bg-sun/15 text-sun"
-                    : "border-line bg-card-soft text-ink";
-            return (
-              <span
-                key={pid}
-                className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${cls}`}
-                title={pid}
-              >
-                {p ? displayName(p) : pid}
-              </span>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Interactive 12-Work-Suitability Toggle Pills */}
-      <div className="flex flex-col gap-1.5">
-        <div className="flex items-center justify-between text-[11px] font-bold text-ink-muted">
-          <span>{t("工作適性開關（點擊切換）")}</span>
-          {pal.disabledSuitabilities.length > 0 && (
-            <span className="text-sun">
-              {t("已關閉 {n} 項", { n: pal.disabledSuitabilities.length })}
-            </span>
-          )}
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          {visibleSuits.map((entry) => {
-            const meta = SUITABILITY_META[entry.type];
-            const busy = actionBusy === `suit:${pal.instanceId}:${entry.type}`;
-            if (entry.level <= 0) {
-              return (
-                <span
-                  key={entry.type}
-                  title={`${t(meta.label)} — ${t("無此適性")}`}
-                  className="inline-flex items-center gap-1 rounded-full border border-line/70 bg-card-soft/50 px-2 py-0.5 text-[11px] font-bold text-ink-muted opacity-35"
-                >
-                  {meta.icon("size-3")}
-                  <span>{t(meta.label)}</span>
-                </span>
-              );
-            }
-            return (
-              <button
-                key={entry.type}
-                type="button"
-                disabled={!canWrite || !!actionBusy}
-                onClick={() => onToggleSuitability(pal, entry.type, !entry.enabled)}
-                title={
-                  canWrite
-                    ? entry.enabled
-                      ? t("{name} Lv.{lv}（運作中，點擊關閉）", {
-                          name: t(meta.label),
-                          lv: entry.level,
-                        })
-                      : t("{name} Lv.{lv}（已關閉，點擊啟用）", {
-                          name: t(meta.label),
-                          lv: entry.level,
-                        })
-                    : t("{name} Lv.{lv}（啟用即時橋接後可切換）", {
-                        name: t(meta.label),
-                        lv: entry.level,
-                      })
-                }
-                className={`inline-flex items-center gap-1 rounded-full border-[1.5px] px-2.5 py-0.5 text-xs font-extrabold transition ${
-                  entry.enabled
-                    ? `${meta.activeCls} hover:brightness-95`
-                    : "border-dashed border-line bg-card-soft text-ink-muted line-through opacity-65 hover:border-pal/50 hover:opacity-90"
-                } ${!canWrite ? "cursor-default" : "cursor-pointer active:scale-95"}`}
-              >
-                {meta.icon("size-3.5")}
-                <span>{t(meta.label)}</span>
-                <span className="font-mono text-[11px]">
-                  {busy ? "…" : entry.level}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Inline Write Error (e.g. HTTP 409 ACTOR_HIBERNATED on fixed-assign) */}
-      {inlineError && (
-        <div
-          role="alert"
-          className="flex items-start gap-1.5 rounded-xl border border-berry/35 bg-berry/10 px-2.5 py-1.5 text-xs font-bold text-berry"
-        >
-          <FiAlertTriangle className="mt-0.5 size-3.5 shrink-0" />
-          <span>{inlineError}</span>
-        </div>
-      )}
-
-      {/* Pure Vanilla Controls Footer: Fixed Facility Assignment + Recall Stuck Pal */}
-      <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-line pt-2.5">
-        <div className="min-w-0 flex-1">
-          <div className="relative flex items-center">
-            <select
-              aria-label={t("固定指派設施")}
-              disabled={!canWrite || !!actionBusy}
-              value={pal.fixedAssignment?.facilityId ?? ""}
-              onChange={(e) => onAssignFacility(pal, e.target.value || null)}
-              title={
-                !canWrite
-                  ? t("啟用即時橋接後可進行固定指派")
-                  : campHibernated
-                    ? t("據點休眠中：可選「自由工作」取消指派；新增固定指派需有玩家靠近據點")
-                    : t("原版監控台固定指派（選「自由工作」取消指派）")
-              }
-              className={`${inputCls} w-full cursor-pointer appearance-none py-1.5 pr-8 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-60`}
-            >
-              <option value="">{t("自由工作（無固定指派）")}</option>
-              {pal.fixedAssignment &&
-                !sortedFacilities.some((f) => f.id === pal.fixedAssignment?.facilityId) && (
-                  <option value={pal.fixedAssignment.facilityId}>
-                    {localizeFacilityName(pal.fixedAssignment.facilityMapObjectId)}
-                  </option>
-                )}
-              {sortedFacilities.map((f) => {
-                const suited =
-                  f.requiredSuitability && ownedSuitSet.has(f.requiredSuitability);
-                return (
-                  <option key={f.id} value={f.id}>
-                    {suited ? "★ " : ""}
-                    {localizeFacilityName(f.mapObjectId)}
-                    {f.badge ? ` (${f.badge})` : ""}
-                    {f.assignedWorkerIds.length > 0
-                      ? ` · ${t("{n} 隻", { n: f.assignedWorkerIds.length })}`
-                      : ""}
-                  </option>
-                );
-              })}
-            </select>
-            <FiChevronDown className="pointer-events-none absolute top-1/2 right-2.5 size-3.5 -translate-y-1/2 text-ink-muted" />
-          </div>
-        </div>
-
-        <button
-          type="button"
-          disabled={!canWrite || !!actionBusy}
-          onClick={() => onRecall(pal)}
-          title={
-            canWrite
-              ? t("原版召回：將卡點帕魯重置回終端（不恢復血量或 SAN）")
-              : t("啟用即時橋接後可使用召回終端")
-          }
-          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border-2 px-3 py-1.5 text-xs font-extrabold transition active:scale-95 disabled:pointer-events-none disabled:opacity-50 ${
-            isStuck
-              ? "border-berry bg-berry text-white hover:brightness-95"
-              : "border-line bg-card-soft text-ink hover:border-pal hover:text-pal"
-          }`}
-        >
-          <FiRotateCcw
-            className={`size-3.5 ${actionBusy === `recall:${pal.instanceId}` ? "animate-spin" : ""}`}
-          />
-          {actionBusy === `recall:${pal.instanceId}` ? t("召回中…") : t("召回終端")}
-        </button>
-      </div>
+            <span className="max-w-20 truncate">{name}</span>
+          </span>
+        );
+      })}
     </div>
   );
 }
 
-function VitalBar({
-  label,
-  valueText,
-  pct,
-  tone,
+function resolveFacilityWorkers(
+  facilityId: string,
+  explicitIds: string[],
+  workers: MonitorWorkerPal[],
+  workerById: Map<string, MonitorWorkerPal>,
+): MonitorWorkerPal[] {
+  const seen = new Set<string>();
+  const out: MonitorWorkerPal[] = [];
+  const push = (w: MonitorWorkerPal | undefined) => {
+    if (!w || seen.has(w.instanceId)) return;
+    seen.add(w.instanceId);
+    out.push(w);
+  };
+  for (const id of explicitIds) push(workerById.get(id));
+  for (const w of workers) {
+    if (w.fixedAssignment?.facilityId === facilityId || w.action.targetFacilityId === facilityId) {
+      push(w);
+    }
+  }
+  return out;
+}
+
+function ProductionFacilitiesPair({
+  camp,
+  workers,
+  workerById,
+  gameData,
+  itemLowerMap,
 }: {
-  label: string;
-  valueText: string;
-  pct: number | null;
-  tone: "grass" | "pal" | "sun" | "berry" | "muted";
+  camp: MonitorBaseCamp;
+  workers: MonitorWorkerPal[];
+  workerById: Map<string, MonitorWorkerPal>;
+  gameData: GameData | null;
+  itemLowerMap: Map<string, GameEntity>;
 }) {
-  const fillCls =
-    tone === "grass"
-      ? "bg-grass"
-      : tone === "pal"
-        ? "bg-pal"
-        : tone === "sun"
-          ? "bg-sun"
-          : tone === "berry"
-            ? "bg-berry"
-            : "bg-ink-muted/30";
-  const textCls =
-    tone === "berry" ? "text-berry" : tone === "sun" ? "text-sun" : "text-ink-muted";
-  const clamped = pct === null ? 0 : Math.max(0, Math.min(100, pct));
+  const { production } = camp;
+  const fullSitesCount = production.gatheringSites.filter((s) => s.isFull9999).length;
 
   return (
-    <div className="flex flex-col gap-1">
-      <div className="flex items-center justify-between text-[11px] font-bold">
-        <span className="text-ink-muted">{label}</span>
-        <span className={`font-mono tabular-nums ${textCls}`}>{valueText}</span>
+    <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+      {/* 1. Resource Gathering Sites */}
+      <div className={`${surfaceCard} flex flex-col gap-2 p-3.5`}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h4 className="inline-flex items-center gap-1.5 text-[13px] font-extrabold">
+            <GiOre className="size-4 text-pal" />
+            {t("資源採集與農牧設施")}
+            <span className="rounded-full bg-card-soft px-2 py-0.5 font-mono text-[11px] font-bold text-ink-muted tabular-nums">
+              {production.gatheringSites.length}
+            </span>
+          </h4>
+          {fullSitesCount > 0 && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-sun/55 bg-sun/15 px-2 py-0.5 text-[11px] font-extrabold text-sun-text">
+              <FiAlertTriangle className="size-3" />
+              {t("{n} 座達 9999 滿倉", { n: fullSitesCount })}
+            </span>
+          )}
+        </div>
+
+        {production.gatheringSites.length === 0 ? (
+          <EmptyState compact>{t("尚未偵測到採礦、伐木或農牧設施。")}</EmptyState>
+        ) : (
+          <div className="flex flex-col gap-1.5">
+            {production.gatheringSites.map((site) => {
+              const assignedPals = resolveFacilityWorkers(
+                site.facilityId,
+                site.assignedWorkers,
+                workers,
+                workerById,
+              );
+              return (
+                <div
+                  key={site.facilityId}
+                  className={`flex flex-col gap-1.5 rounded-xl border px-2.5 py-2 ${
+                    site.isFull9999
+                      ? "border-sun/60 bg-sun/8"
+                      : "border-line/85 bg-card-soft/50"
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-xs font-extrabold">
+                        {localizeFacilityName(site.mapObjectId)}
+                      </span>
+                      <AssignedPalChips pals={assignedPals} gameData={gameData} />
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      {site.isFull9999 && (
+                        <span className="rounded-full bg-sun px-2 py-0.5 font-mono text-[10px] font-black text-white">
+                          9999 {t("滿倉")}
+                        </span>
+                      )}
+                      <span className="font-mono text-xs font-extrabold text-ink tabular-nums">
+                        {site.totalCount.toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
+                  {site.items.length > 0 && (
+                    <ItemChipList
+                      items={site.items}
+                      gameData={gameData}
+                      itemLowerMap={itemLowerMap}
+                      highlightMax={9999}
+                    />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-line">
-        <div
-          className={`h-full rounded-full transition-[width] duration-300 ${fillCls}`}
-          style={{ width: `${clamped}%` }}
-        />
+
+      {/* 2. Crafting, Smelting & Cooking Stations */}
+      <div className={`${surfaceCard} flex flex-col gap-2 p-3.5`}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h4 className="inline-flex items-center gap-1.5 text-[13px] font-extrabold">
+            <GiAnvil className="size-4 text-pal" />
+            {t("烹飪、冶煉與製造產線")}
+            <span className="rounded-full bg-card-soft px-2 py-0.5 font-mono text-[11px] font-bold text-ink-muted tabular-nums">
+              {production.craftingStations.length}
+            </span>
+          </h4>
+        </div>
+
+        {production.craftingStations.length === 0 ? (
+          <EmptyState compact>{t("尚未偵測到烹飪、熔爐或流水線設施。")}</EmptyState>
+        ) : (
+          <div className="flex flex-col gap-1.5">
+            {production.craftingStations.map((st) => {
+              const recipeEnt = st.activeRecipeId
+                ? findItem(gameData, itemLowerMap, st.activeRecipeId)
+                : undefined;
+              const recipeLabel = st.activeRecipeId
+                ? recipeEnt
+                  ? displayName(recipeEnt)
+                  : st.activeRecipeId
+                : null;
+              const assignedPals = resolveFacilityWorkers(
+                st.facilityId,
+                st.assignedWorkers,
+                workers,
+                workerById,
+              );
+              return (
+                <div
+                  key={st.facilityId}
+                  className="flex flex-col gap-1.5 rounded-xl border border-line/85 bg-card-soft/50 px-2.5 py-2"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-xs font-extrabold">
+                        {localizeFacilityName(st.mapObjectId)}
+                      </span>
+                      <AssignedPalChips pals={assignedPals} gameData={gameData} />
+                    </div>
+                    {recipeLabel ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-pal/12 px-2 py-0.5 text-[11px] font-extrabold text-pal">
+                        {recipeEnt?.icon && (
+                          <img src={itemIconUrl(recipeEnt.icon)} alt="" className="size-3.5" />
+                        )}
+                        {recipeLabel}
+                        {st.targetCount !== null && (
+                          <span className="font-mono tabular-nums">
+                            ({st.completedCount ?? 0}/{st.targetCount})
+                          </span>
+                        )}
+                      </span>
+                    ) : (
+                      <span className="text-[11px] font-bold text-ink-muted">{t("空閒")}</span>
+                    )}
+                  </div>
+                  {st.progressPct !== null && (
+                    <div className="flex items-center gap-2">
+                      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
+                        <div
+                          className="h-full rounded-full bg-pal transition-[width]"
+                          style={{ width: `${Math.max(0, Math.min(100, st.progressPct))}%` }}
+                        />
+                      </div>
+                      <span className="font-mono text-[10px] font-extrabold text-ink-muted tabular-nums">
+                        {Math.round(st.progressPct)}%
+                      </span>
+                    </div>
+                  )}
+                  {st.outputItems.length > 0 && (
+                    <ItemChipList
+                      items={st.outputItems}
+                      gameData={gameData}
+                      itemLowerMap={itemLowerMap}
+                      max={4}
+                    />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );
 }
 
-/* ── Section C: 2D Base Camp Live Map (SVG Top-Down View) ── */
+/* ═══════════════════════════════════════════════════════════════════════════
+   Section D (Part 2): Compact Logistics Card (Feed + Medicine + Beds/Hot Springs)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+function CompactLogisticsCard({
+  camp,
+  gameData,
+  itemLowerMap,
+}: {
+  camp: MonitorBaseCamp;
+  gameData: GameData | null;
+  itemLowerMap: Map<string, GameEntity>;
+}) {
+  const { logistics } = camp;
+  const medEmpty = !logistics.hasMedicineBox || logistics.medicineTotalCount === 0;
+  const feedEmpty = logistics.totalFoodCount === 0;
+  const feedLow = !feedEmpty && logistics.totalFoodCount < 100;
+
+  return (
+    <section className={`${surfaceCard} flex flex-col divide-y divide-line/70 p-3.5`}>
+      {/* Feed Box */}
+      <div className="flex flex-col gap-2 pb-3">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="inline-flex items-center gap-1.5 text-[13px] font-extrabold">
+            <GiMeal className="size-4 text-sun" />
+            {t("飼料箱")}
+            <span className="text-[11px] font-bold text-ink-muted">
+              ({t("{n} 座", { n: logistics.feedBoxes.length })})
+            </span>
+          </h3>
+          <span
+            className={`rounded-full px-2 py-0.5 font-mono text-[11px] font-extrabold tabular-nums ${
+              feedEmpty
+                ? "bg-berry/15 text-berry"
+                : feedLow
+                  ? "bg-sun/15 text-sun"
+                  : "bg-grass/15 text-grass"
+            }`}
+          >
+            {t("共 {n} 份", { n: logistics.totalFoodCount.toLocaleString() })}
+          </span>
+        </div>
+        {logistics.foodBreakdown.length > 0 ? (
+          <ItemChipList
+            items={logistics.foodBreakdown}
+            gameData={gameData}
+            itemLowerMap={itemLowerMap}
+            max={8}
+          />
+        ) : (
+          <p className="rounded-xl bg-berry/10 px-2.5 py-1.5 text-xs font-bold text-berry">
+            {t("飼料箱目前沒有食物！請儘快補充以免帕魯飢餓掉 SAN。")}
+          </p>
+        )}
+      </div>
+
+      {/* Medicine Box */}
+      <div className="flex flex-col gap-2 py-3">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="inline-flex items-center gap-1.5 text-[13px] font-extrabold">
+            <GiMedicines className={`size-4 ${medEmpty ? "text-berry" : "text-teal-500"}`} />
+            {t("醫藥箱")}
+          </h3>
+          {medEmpty ? (
+            <span className="inline-flex items-center gap-1 rounded-full border border-berry/45 bg-berry/12 px-2 py-0.5 text-[11px] font-extrabold text-berry">
+              <FiAlertCircle className="size-3" />
+              {logistics.hasMedicineBox ? t("已空 · 請補藥") : t("未建造")}
+            </span>
+          ) : (
+            <span className="rounded-full bg-grass/15 px-2 py-0.5 font-mono text-[11px] font-extrabold text-grass tabular-nums">
+              {t("共 {n} 份", { n: logistics.medicineTotalCount.toLocaleString() })}
+            </span>
+          )}
+        </div>
+        {logistics.medicineItems.length > 0 ? (
+          <ItemChipList
+            items={logistics.medicineItems}
+            gameData={gameData}
+            itemLowerMap={itemLowerMap}
+            max={6}
+          />
+        ) : (
+          <p className="rounded-xl bg-berry/10 px-2.5 py-1.5 text-[11px] font-bold text-berry">
+            {logistics.hasMedicineBox
+              ? t("醫藥箱庫存為 0，生病帕魯將無法自行服藥康復！")
+              : t("尚未偵測到醫藥箱設施，建議建造並備妥各類藥品。")}
+          </p>
+        )}
+      </div>
+
+      {/* Beds & Hot Springs */}
+      <div className="flex flex-col gap-2 pt-3">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="inline-flex items-center gap-1.5 text-[13px] font-extrabold">
+            <FiHome className="size-3.5 text-pal" />
+            {t("生活與恢復設施")}
+          </h3>
+          <span
+            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+              logistics.monitoringStandPresent
+                ? "bg-grass/15 text-grass"
+                : "bg-card-soft text-ink-muted"
+            }`}
+          >
+            {logistics.monitoringStandPresent ? (
+              <>
+                <FiCheck className="size-3" /> {t("已建造監控台")}
+              </>
+            ) : (
+              t("未偵測到監控台建築")
+            )}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <div
+            className={`rounded-xl border p-2.5 ${
+              logistics.beds.deficit > 0
+                ? "border-berry/50 bg-berry/5"
+                : "border-line/85 bg-card-soft/50"
+            }`}
+          >
+            <div className="flex items-center justify-between text-[11px] font-bold text-ink-muted">
+              <span className="inline-flex items-center gap-1">
+                <GiBed className="size-3.5 text-pal" /> {t("床位 / 帕魯")}
+              </span>
+              {logistics.beds.deficit > 0 && (
+                <span className="rounded bg-berry/15 px-1 font-mono text-[10px] font-extrabold text-berry">
+                  -{logistics.beds.deficit}
+                </span>
+              )}
+            </div>
+            <p className="mt-0.5 font-mono text-base font-extrabold tabular-nums">
+              {logistics.beds.total}{" "}
+              <span className="text-xs font-bold text-ink-muted">/ {logistics.beds.workers}</span>
+            </p>
+            {Object.keys(logistics.beds.byType).length > 0 && (
+              <div className="mt-1 flex flex-wrap gap-1">
+                {Object.entries(logistics.beds.byType).map(([k, count]) => (
+                  <span key={k} className="rounded bg-card px-1.5 py-0.5 text-[10px] font-bold text-ink-muted">
+                    {localizeFacilityName(k)} ×{count}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="rounded-xl border border-line/85 bg-card-soft/50 p-2.5">
+            <div className="flex items-center justify-between text-[11px] font-bold text-ink-muted">
+              <span className="inline-flex items-center gap-1">
+                <GiHotSurface className="size-3.5 text-cyan-500" /> {t("溫泉配置")}
+              </span>
+              {logistics.hotSprings.workersPerSpring !== null && (
+                <span className="rounded bg-card px-1 font-mono text-[10px] font-bold tabular-nums">
+                  1:{logistics.hotSprings.workersPerSpring.toFixed(1)}
+                </span>
+              )}
+            </div>
+            <p className="mt-0.5 font-mono text-base font-extrabold tabular-nums">
+              {logistics.hotSprings.total}{" "}
+              <span className="text-xs font-bold text-ink-muted">{t("座")}</span>
+            </p>
+            <div className="mt-1 flex flex-wrap gap-1">
+              {logistics.hotSprings.highGrade > 0 && (
+                <span className="rounded bg-cyan-500/15 px-1.5 py-0.5 text-[10px] font-bold text-cyan-500">
+                  {t("高級溫泉")} ×{logistics.hotSprings.highGrade}
+                </span>
+              )}
+              {logistics.hotSprings.regular > 0 && (
+                <span className="rounded bg-card px-1.5 py-0.5 text-[10px] font-bold text-ink-muted">
+                  {t("溫泉")} ×{logistics.hotSprings.regular}
+                </span>
+              )}
+              {logistics.hotSprings.total === 0 && (
+                <span className="text-[10px] font-bold text-sun">{t("尚未建造溫泉")}</span>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Section D (Part 3): Compact Power / Lab / Expedition / Incubator / Breeding Card
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+function CompactSpecialFacilitiesCard({
+  camp,
+  gameData,
+  itemLowerMap,
+}: {
+  camp: MonitorBaseCamp;
+  gameData: GameData | null;
+  itemLowerMap: Map<string, GameEntity>;
+}) {
+  const { production } = camp;
+
+  return (
+    <section className={`${surfaceCard} flex flex-col gap-2.5 p-3.5`}>
+      <h4 className="inline-flex items-center gap-1.5 text-[13px] font-extrabold">
+        <FiTool className="size-3.5 text-pal" />
+        {t("電力、研究與繁育")}
+      </h4>
+
+      {/* Power Generator */}
+      <div className="rounded-xl border border-line/85 bg-card-soft/50 p-2.5">
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <span className="inline-flex items-center gap-1.5 font-extrabold">
+            <FiBatteryCharging className="size-3.5 text-sun" />
+            {t("電力系統")}
+            {production.power.generators.length > 0 && (
+              <span className="font-mono text-[11px] text-ink-muted">
+                ({production.power.generators.length})
+              </span>
+            )}
+          </span>
+          <span
+            className={`font-mono font-extrabold tabular-nums ${
+              production.power.chargePct !== null && production.power.chargePct < 20
+                ? "text-berry"
+                : production.power.chargePct !== null && production.power.chargePct < 50
+                  ? "text-sun"
+                  : "text-grass"
+            }`}
+          >
+            {production.power.hasGenerator && production.power.chargePct !== null
+              ? `${Math.round(production.power.chargePct)}%`
+              : t("無發電機")}
+          </span>
+        </div>
+        {production.power.hasGenerator && production.power.chargePct !== null && (
+          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line">
+            <div
+              className={`h-full rounded-full transition-[width] ${
+                production.power.chargePct < 20
+                  ? "bg-berry"
+                  : production.power.chargePct < 50
+                    ? "bg-sun"
+                    : "bg-grass"
+              }`}
+              style={{ width: `${Math.max(0, Math.min(100, production.power.chargePct))}%` }}
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Lab Research */}
+      <div
+        className={`rounded-xl border p-2.5 ${
+          production.labResearch?.readyToClaim
+            ? "border-grass/55 bg-grass/8"
+            : "border-line/85 bg-card-soft/50"
+        }`}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span className="inline-flex items-center gap-1.5 font-extrabold">
+            <GiRoundBottomFlask className="size-3.5 text-pal" />
+            {t("帕魯工作研究所")}
+          </span>
+          {production.labResearch?.readyToClaim ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-grass px-2 py-0.5 text-[10px] font-extrabold text-white">
+              <FiCheckCircle className="size-3" /> {t("100% 可領取！")}
+            </span>
+          ) : production.labResearch?.hasLab ? (
+            <span className="text-[11px] font-bold text-ink-muted">
+              {t("已完成 {n} 項", { n: production.labResearch.completedCount })}
+            </span>
+          ) : (
+            <span className="text-[11px] text-ink-muted">{t("未建造")}</span>
+          )}
+        </div>
+        {production.labResearch?.hasLab && (
+          <div className="mt-1">
+            {production.labResearch.currentResearchId ? (
+              <>
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="truncate font-bold">
+                    {(() => {
+                      const r =
+                        gameData?.researchById.get(production.labResearch.currentResearchId!) ??
+                        gameData?.researchById.get(
+                          production.labResearch.currentResearchId!.toLowerCase(),
+                        );
+                      return r ? displayName(r) : production.labResearch.currentResearchId;
+                    })()}
+                  </span>
+                  <span className="font-mono font-extrabold text-pal tabular-nums">
+                    {production.labResearch.progressPct !== null
+                      ? `${Math.round(production.labResearch.progressPct)}%`
+                      : "—"}
+                  </span>
+                </div>
+                {production.labResearch.progressPct !== null && (
+                  <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-line">
+                    <div
+                      className={`h-full rounded-full ${
+                        production.labResearch.readyToClaim ? "bg-grass" : "bg-pal"
+                      }`}
+                      style={{
+                        width: `${Math.max(0, Math.min(100, production.labResearch.progressPct))}%`,
+                      }}
+                    />
+                  </div>
+                )}
+              </>
+            ) : (
+              <p className="text-[11px] text-ink-muted">{t("目前沒有進行中的研究項目。")}</p>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Expeditions */}
+      {production.expeditions.map((exp) => (
+        <div
+          key={exp.facilityId}
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line/85 bg-card-soft/50 px-2.5 py-1.5 text-xs"
+        >
+          <span className="inline-flex items-center gap-1.5 font-extrabold">
+            <GiCompass className="size-3.5 text-teal-500" />
+            {t("帕魯遠征所")}
+            {exp.expeditionId && (
+              <span className="font-normal text-ink-muted">· {exp.expeditionId}</span>
+            )}
+          </span>
+          {exp.status === "completed" ? (
+            <span className="rounded-full bg-grass/15 px-2 py-0.5 text-[10px] font-extrabold text-grass">
+              {t("已完成 · 可領取")}
+            </span>
+          ) : exp.status === "running" ? (
+            <span className="font-mono text-[11px] font-bold text-pal tabular-nums">
+              {exp.progressPct !== null ? `${Math.round(exp.progressPct)}% · ` : ""}
+              {fmtSeconds(exp.remainingSeconds)}
+            </span>
+          ) : (
+            <span className="text-[11px] text-ink-muted">{t("待命中")}</span>
+          )}
+        </div>
+      ))}
+
+      {/* Incubators & Breeding Farms */}
+      <div className="flex flex-col gap-1.5 border-t border-line/70 pt-2">
+        <div className="flex items-center justify-between text-[11px] font-bold text-ink-muted">
+          <span className="inline-flex items-center gap-1">
+            <GiEggClutch className="size-3.5 text-pink-500" />
+            {t("孵化器與配種牧場")}
+          </span>
+          <span className="font-mono tabular-nums">
+            {production.incubators.length} / {production.breedingFarms.length}
+          </span>
+        </div>
+
+        {production.incubators.length > 0 && (
+          <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+            {production.incubators.map((inc) => {
+              const eggEnt = inc.eggItemId
+                ? findItem(gameData, itemLowerMap, inc.eggItemId)
+                : undefined;
+              return (
+                <div
+                  key={inc.facilityId}
+                  className={`flex items-center gap-2 rounded-xl border px-2 py-1.5 text-[11px] ${
+                    inc.ready
+                      ? "border-grass/55 bg-grass/10"
+                      : "border-line/85 bg-card-soft/50"
+                  }`}
+                >
+                  <ItemThumb
+                    ent={eggEnt}
+                    size="size-7"
+                    fallback={<GiEggClutch className="size-3.5 text-pink-400" />}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-extrabold leading-tight">
+                      {inc.eggItemId ? (eggEnt ? displayName(eggEnt) : inc.eggItemId) : t("空孵化器")}
+                    </p>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[10px] text-ink-muted">
+                      {inc.ready ? (
+                        <span className="font-extrabold text-grass">{t("可孵化！")}</span>
+                      ) : inc.eggItemId ? (
+                        <>
+                          <span className="font-mono font-bold text-pal tabular-nums">
+                            {inc.progressPct !== null
+                              ? `${Math.round(inc.progressPct)}%`
+                              : fmtSeconds(inc.remainingSeconds)}
+                          </span>
+                          {inc.temperatureStatus && (
+                            <span className="inline-flex items-center gap-0.5">
+                              <FiThermometer className="size-2.5" />
+                              {localizeTemperatureStatus(inc.temperatureStatus)}
+                            </span>
+                          )}
+                        </>
+                      ) : (
+                        <span>{t("未放置帕魯蛋")}</span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {production.breedingFarms.length > 0 && (
+          <div className="flex flex-col gap-1">
+            {production.breedingFarms.map((bf, idx) => (
+              <div
+                key={bf.facilityId}
+                className="flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-line/85 bg-card-soft/50 px-2.5 py-1.5 text-[11px]"
+              >
+                <div className="flex items-center gap-1.5">
+                  <GiCrown className="size-3.5 text-pink-400" />
+                  <span className="font-extrabold">{t("配種牧場 #{n}", { n: idx + 1 })}</span>
+                  <span className="text-ink-muted">
+                    {t("親代 {n}/2", { n: bf.parentInstanceIds.length })}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-extrabold tabular-nums ${
+                      bf.cakeCount === 0 ? "bg-sun/15 text-sun" : "bg-card text-ink"
+                    }`}
+                  >
+                    {t("蛋糕 ×{n}", { n: bf.cakeCount })}
+                  </span>
+                  {bf.eggCount > 0 && (
+                    <span className="rounded-full bg-pink-500/15 px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-pink-500 tabular-nums">
+                      {t("蛋 ×{n}", { n: bf.eggCount })}
+                    </span>
+                  )}
+                  {bf.progressPct !== null && (
+                    <span className="font-mono text-[10px] font-bold text-pal tabular-nums">
+                      {Math.round(bf.progressPct)}%
+                    </span>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {production.incubators.length === 0 && production.breedingFarms.length === 0 && (
+          <p className="text-[11px] text-ink-muted">{t("尚未建造孵化器或配種牧場。")}</p>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Section C: Compact 2D Base Camp Live Map (SVG Top-Down View)
+   ═══════════════════════════════════════════════════════════════════════════ */
 
 function BaseCampMapCard({
   camp,
+  campHibernated,
   gameData,
   showFacilities,
   onToggleFacilities,
@@ -2087,6 +4314,7 @@ function BaseCampMapCard({
   onRecallPal,
 }: {
   camp: MonitorBaseCamp;
+  campHibernated: boolean;
   gameData: GameData | null;
   showFacilities: boolean;
   onToggleFacilities: () => void;
@@ -2118,7 +4346,6 @@ function BaseCampMapCard({
     });
   }, [camp.workers, onlyAlertPals]);
 
-  // 將 normX / normY (-1..1, 東=+x, 北=+y) 投影到 SVG 座標（中心 0,0，邊界半徑 100）
   const toSvg = (normX: number, normY: number) => {
     const dist = Math.hypot(normX, normY);
     const clampedDist = dist > 1.14 ? 1.14 : dist;
@@ -2133,22 +4360,17 @@ function BaseCampMapCard({
   };
 
   return (
-    <section className={`${card} flex flex-col gap-3`}>
+    <section className={`${surfaceCard} flex h-full flex-col gap-2.5 p-3.5`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0">
-          <h3 className="inline-flex items-center gap-2 text-[15px] font-extrabold">
-            <FiCompass className="size-4 text-pal" />
-            {t("2D 據點即時平面圖")}
-          </h3>
-          <p className="mt-0.5 text-xs text-ink-muted">
-            {t("即時定位帕魯與設施位置，快速發現卡在邊界外或卡點的帕魯。")}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <h3 className="inline-flex items-center gap-1.5 text-[13px] font-extrabold">
+          <FiCompass className="size-3.5 text-pal" />
+          {t("2D 據點即時平面圖")}
+        </h3>
+        <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={onToggleFacilities}
-            className={`rounded-full border-2 px-2.5 py-1 text-[11px] font-extrabold transition ${
+            className={`rounded-full border px-2 py-0.5 text-[10px] font-extrabold transition ${
               showFacilities ? "border-pal bg-pal/10 text-pal" : "border-line text-ink-muted"
             }`}
           >
@@ -2157,7 +4379,7 @@ function BaseCampMapCard({
           <button
             type="button"
             onClick={onToggleOnlyAlertPals}
-            className={`rounded-full border-2 px-2.5 py-1 text-[11px] font-extrabold transition ${
+            className={`rounded-full border px-2 py-0.5 text-[10px] font-extrabold transition ${
               onlyAlertPals ? "border-berry bg-berry/10 text-berry" : "border-line text-ink-muted"
             }`}
           >
@@ -2167,7 +4389,7 @@ function BaseCampMapCard({
       </div>
 
       {/* SVG Canvas */}
-      <div className="relative mx-auto aspect-square w-full max-w-[430px] overflow-hidden rounded-2xl border-2 border-line bg-card-soft/75">
+      <div className="relative mx-auto my-auto aspect-square w-full max-w-[310px] overflow-hidden rounded-2xl border border-line bg-card-soft/70">
         <svg
           viewBox="-132 -132 264 264"
           className="size-full select-none"
@@ -2180,17 +4402,18 @@ function BaseCampMapCard({
               <stop offset="100%" stopColor="var(--color-pal)" stopOpacity="0" />
             </radialGradient>
             {positionedPals.map((w) => (
-              <clipPath key={`clip-${w.instanceId}`} id={`pal-clip-${w.instanceId.replace(/[^a-zA-Z0-9_-]/g, "")}`}>
+              <clipPath
+                key={`clip-${w.instanceId}`}
+                id={`pal-clip-${w.instanceId.replace(/[^a-zA-Z0-9_-]/g, "")}`}
+              >
                 <circle cx="0" cy="0" r="8.5" />
               </clipPath>
             ))}
           </defs>
 
-          {/* Subtle axes */}
           <line x1="-116" y1="0" x2="116" y2="0" stroke="var(--color-line)" strokeWidth="0.7" strokeDasharray="3 3" />
           <line x1="0" y1="-116" x2="0" y2="116" stroke="var(--color-line)" strokeWidth="0.7" strokeDasharray="3 3" />
 
-          {/* Camp boundary fill + concentric guide rings */}
           <circle cx="0" cy="0" r="100" fill="url(#monitor-camp-bg)" />
           <circle cx="0" cy="0" r="50" fill="none" stroke="var(--color-line)" strokeWidth="0.8" strokeDasharray="2 3" />
           <circle
@@ -2204,7 +4427,6 @@ function BaseCampMapCard({
             strokeOpacity="0.75"
           />
 
-          {/* Cardinal labels */}
           <text x="0" y="-119" textAnchor="middle" fontSize="8" fontWeight="800" fill="var(--color-ink-muted)">
             N
           </text>
@@ -2218,7 +4440,6 @@ function BaseCampMapCard({
             W
           </text>
 
-          {/* Facilities layer */}
           {showFacilities &&
             camp.facilities.map((fac) => {
               const { cx, cy } = toSvg(fac.position.normX, fac.position.normY);
@@ -2260,21 +4481,20 @@ function BaseCampMapCard({
               );
             })}
 
-          {/* Center Palbox cross mark */}
           <circle cx="0" cy="0" r="3" fill="var(--color-pal)" stroke="var(--color-card)" strokeWidth="1.2" />
 
-          {/* Worker Pal dots */}
           {positionedPals.map((pal) => {
             const pos = pal.position!;
             const { cx, cy, edgeX, edgeY, outside } = toSvg(pos.normX, pos.normY);
             const isAlert = !!pal.sickness || pos.stuckSuspected || pos.outOfBounds;
             const isSelected = activePalId === pal.instanceId;
             const hit = findCharacter(gameData, pal.characterId);
+            const eff = resolveEffectiveAction(pal, campHibernated);
             const dotColor = isAlert
               ? "#ef6a6a"
               : pal.san !== null && pal.san < 50
                 ? "#f2b64f"
-                : ACTION_META[pal.action.category].dotColor;
+                : ACTION_META[eff.category].dotColor;
             const clipId = `pal-clip-${pal.instanceId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
 
             return (
@@ -2288,7 +4508,6 @@ function BaseCampMapCard({
                   onSelectPal(selectedPalId === pal.instanceId ? null : pal.instanceId);
                 }}
               >
-                {/* Tether line when Pal is outside boundary */}
                 {(outside || pos.outOfBounds) && (
                   <line
                     x1={edgeX}
@@ -2333,8 +4552,8 @@ function BaseCampMapCard({
         </svg>
 
         {positionedPals.length === 0 && (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6 text-center">
-            <span className="rounded-xl bg-card/90 px-3 py-1.5 text-xs font-bold text-ink-muted shadow">
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-4 text-center">
+            <span className="rounded-xl bg-card/90 px-3 py-1.5 text-[11px] font-bold text-ink-muted shadow">
               {onlyAlertPals
                 ? t("目前沒有異常或卡點的帕魯")
                 : t("尚無帕魯即時座標（需橋接連線或存檔座標）")}
@@ -2344,23 +4563,23 @@ function BaseCampMapCard({
       </div>
 
       {/* Hover / Selected Inspector Bar */}
-      <div className="min-h-14 rounded-2xl border-2 border-line bg-card-soft/65 px-3 py-2">
+      <div className="mt-auto min-h-11 rounded-xl border border-line/85 bg-card-soft/55 px-2.5 py-1.5">
         {activePal ? (
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
               {(() => {
                 const hit = findCharacter(gameData, activePal.characterId);
                 return (
-                  <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-xl border border-line bg-card">
+                  <span className="grid size-7 shrink-0 place-items-center overflow-hidden rounded-lg border border-line bg-card">
                     {hit?.iconUrl ? (
                       <img src={hit.iconUrl} alt="" className="size-full object-cover" />
                     ) : (
-                      <GiEggClutch className="size-4 text-ink-muted" />
+                      <GiEggClutch className="size-3.5 text-ink-muted" />
                     )}
                   </span>
                 );
               })()}
-              <div className="min-w-0 text-xs">
+              <div className="min-w-0 text-[11px]">
                 <p className="truncate font-extrabold">
                   {(() => {
                     const hit = findCharacter(gameData, activePal.characterId);
@@ -2368,12 +4587,13 @@ function BaseCampMapCard({
                   })()}{" "}
                   <span className="font-mono font-bold text-ink-muted">Lv.{activePal.level}</span>
                 </p>
-                <p className="text-ink-muted">
-                  {t(ACTION_META[activePal.action.category].label)}
+                <p className="truncate text-ink-muted">
+                  {(() => {
+                    const eff = resolveEffectiveAction(activePal, campHibernated);
+                    const lbl = formatActionLabel(eff.category, eff.targetFacilityType);
+                    return lbl.facility ? `${lbl.primary} · ${lbl.facility}` : lbl.primary;
+                  })()}
                   {activePal.san !== null ? ` · SAN ${Math.round(activePal.san)}` : ""}
-                  {activePal.position
-                    ? ` · (${Math.round(activePal.position.relX)}, ${Math.round(activePal.position.relY)})`
-                    : ""}
                 </p>
               </div>
             </div>
@@ -2381,16 +4601,16 @@ function BaseCampMapCard({
               type="button"
               disabled={!canWrite || !!actionBusy}
               onClick={() => onRecallPal(activePal)}
-              className={`${btnGhost} inline-flex items-center gap-1 !px-3 !py-1 text-xs`}
+              className="inline-flex h-6 shrink-0 items-center gap-1 rounded-full border border-line bg-card px-2 text-[10px] font-extrabold text-ink transition hover:border-pal hover:text-pal disabled:opacity-50"
             >
-              <FiRotateCcw className="size-3" /> {t("召回終端")}
+              <FiRotateCcw className="size-2.5" /> {t("召回")}
             </button>
           </div>
         ) : hoveredFac ? (
-          <div className="flex items-center justify-between gap-2 text-xs">
-            <div>
-              <p className="font-extrabold">{localizeFacilityName(hoveredFac.mapObjectId)}</p>
-              <p className="text-ink-muted">
+          <div className="flex items-center justify-between gap-2 text-[11px]">
+            <div className="min-w-0">
+              <p className="truncate font-extrabold">{localizeFacilityName(hoveredFac.mapObjectId)}</p>
+              <p className="truncate text-ink-muted">
                 {t(FACILITY_CATEGORY_LABEL[hoveredFac.category])}
                 {hoveredFac.badge ? ` · ${hoveredFac.badge}` : ""}
                 {hoveredFac.assignedWorkerIds.length > 0
@@ -2398,25 +4618,24 @@ function BaseCampMapCard({
                   : ""}
               </p>
             </div>
-            <span className="font-mono text-ink-muted">
+            <span className="shrink-0 font-mono text-[10px] text-ink-muted tabular-nums">
               ({Math.round(hoveredFac.position.relX)}, {Math.round(hoveredFac.position.relY)})
             </span>
           </div>
         ) : (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1 text-[11px] font-bold text-ink-muted">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 py-0.5 text-[10px] font-bold text-ink-muted">
             <span className="inline-flex items-center gap-1">
-              <span className="size-2.5 rounded-full bg-grass" /> {t("工作中")}
+              <span className="size-2 rounded-full bg-grass" /> {t("工作中")}
             </span>
             <span className="inline-flex items-center gap-1">
-              <span className="size-2.5 rounded-full bg-cyan-400" /> {t("溫泉 / 休息")}
+              <span className="size-2 rounded-full bg-hibernated" /> {t("掛機")}
             </span>
             <span className="inline-flex items-center gap-1">
-              <span className="size-2.5 rounded-full bg-sun" /> {t("低 SAN / 發呆")}
+              <span className="size-2 rounded-full bg-sun" /> {t("低 SAN / 發呆")}
             </span>
             <span className="inline-flex items-center gap-1">
-              <span className="size-2.5 rounded-full bg-berry" /> {t("生病 / 卡點")}
+              <span className="size-2 rounded-full bg-berry" /> {t("生病 / 卡點")}
             </span>
-            <span className="ml-auto text-[11px] opacity-80">{t("滑鼠移到圖示可檢視詳情")}</span>
           </div>
         )}
       </div>
@@ -2424,591 +4643,9 @@ function BaseCampMapCard({
   );
 }
 
-/* ── Section D (Part 1): Logistics Cards (Feed / Medicine / Beds & Hot Springs) ── */
-
-function LogisticsOverviewCards({
-  camp,
-  gameData,
-  itemLowerMap,
-}: {
-  camp: MonitorBaseCamp;
-  gameData: GameData | null;
-  itemLowerMap: Map<string, GameEntity>;
-}) {
-  const { logistics } = camp;
-  const medEmpty = !logistics.hasMedicineBox || logistics.medicineTotalCount === 0;
-  const feedEmpty = logistics.totalFoodCount === 0;
-  const feedLow = !feedEmpty && logistics.totalFoodCount < 100;
-
-  return (
-    <>
-      {/* Feed Box Card */}
-      <div className={`${card} flex flex-col gap-2.5 ${feedEmpty ? "border-berry/60" : feedLow ? "border-sun/60" : ""}`}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="inline-flex items-center gap-2 text-sm font-extrabold">
-            <GiMeal className="size-4 text-sun" />
-            {t("飼料箱")}
-          </h3>
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-ink-muted">
-              {t("{n} 座", { n: logistics.feedBoxes.length })}
-            </span>
-            <span
-              className={`rounded-full px-2.5 py-0.5 font-mono text-xs font-extrabold ${
-                feedEmpty
-                  ? "bg-berry/15 text-berry"
-                  : feedLow
-                    ? "bg-sun/15 text-sun"
-                    : "bg-grass/15 text-grass"
-              }`}
-            >
-              {t("共 {n} 份", { n: logistics.totalFoodCount.toLocaleString() })}
-            </span>
-          </div>
-        </div>
-        {logistics.foodBreakdown.length > 0 ? (
-          <ItemChipList items={logistics.foodBreakdown} gameData={gameData} itemLowerMap={itemLowerMap} max={10} />
-        ) : (
-          <p className="rounded-xl bg-berry/10 px-3 py-2 text-xs font-bold text-berry">
-            {t("飼料箱目前沒有食物！請儘快補充以免帕魯飢餓掉 SAN。")}
-          </p>
-        )}
-      </div>
-
-      {/* Medicine Box Card */}
-      <div className={`${card} flex flex-col gap-2.5 ${medEmpty ? "border-berry/65" : ""}`}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="inline-flex items-center gap-2 text-sm font-extrabold">
-            <GiMedicines className={`size-4 ${medEmpty ? "text-berry" : "text-teal-500"}`} />
-            {t("醫藥箱")}
-          </h3>
-          {medEmpty ? (
-            <span className="inline-flex items-center gap-1 rounded-full border border-berry/45 bg-berry/15 px-2.5 py-0.5 text-xs font-extrabold text-berry">
-              <FiAlertCircle className="size-3.5" />
-              {logistics.hasMedicineBox ? t("已空 · 請補藥") : t("未建造")}
-            </span>
-          ) : (
-            <span className="rounded-full bg-grass/15 px-2.5 py-0.5 font-mono text-xs font-extrabold text-grass">
-              {t("共 {n} 份", { n: logistics.medicineTotalCount.toLocaleString() })}
-            </span>
-          )}
-        </div>
-        {logistics.medicineItems.length > 0 ? (
-          <ItemChipList items={logistics.medicineItems} gameData={gameData} itemLowerMap={itemLowerMap} max={8} />
-        ) : (
-          <p className="rounded-xl bg-berry/10 px-3 py-2 text-xs font-bold text-berry">
-            {logistics.hasMedicineBox
-              ? t("醫藥箱庫存為 0，生病帕魯將無法自行服藥康復！")
-              : t("尚未偵測到醫藥箱設施，建議建造並備妥各類藥品。")}
-          </p>
-        )}
-      </div>
-
-      {/* Beds & Hot Springs Card */}
-      <div className={`${card} flex flex-col gap-3`}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="inline-flex items-center gap-2 text-sm font-extrabold">
-            <FiHome className="size-4 text-pal" />
-            {t("生活與恢復設施")}
-          </h3>
-          <span
-            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-              logistics.monitoringStandPresent
-                ? "bg-grass/15 text-grass"
-                : "bg-card-soft text-ink-muted"
-            }`}
-          >
-            {logistics.monitoringStandPresent ? (
-              <>
-                <FiCheck className="size-3" /> {t("已建造監控台")}
-              </>
-            ) : (
-              t("未偵測到監控台建築")
-            )}
-          </span>
-        </div>
-
-        <div className="grid grid-cols-2 gap-2.5">
-          {/* Beds */}
-          <div
-            className={`rounded-2xl border-2 p-3 ${
-              logistics.beds.deficit > 0
-                ? "border-berry/50 bg-berry/5"
-                : "border-line bg-card-soft/65"
-            }`}
-          >
-            <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink-muted">
-                <GiBed className="size-4 text-pal" /> {t("床位 / 帕魯")}
-              </span>
-              {logistics.beds.deficit > 0 && (
-                <span className="rounded-full bg-berry/15 px-1.5 py-0.5 text-[10px] font-extrabold text-berry">
-                  -{logistics.beds.deficit}
-                </span>
-              )}
-            </div>
-            <p className="mt-1 font-mono text-lg font-extrabold">
-              {logistics.beds.total}{" "}
-              <span className="text-xs font-bold text-ink-muted">/ {logistics.beds.workers}</span>
-            </p>
-            {Object.keys(logistics.beds.byType).length > 0 && (
-              <div className="mt-1.5 flex flex-wrap gap-1">
-                {Object.entries(logistics.beds.byType).map(([k, count]) => (
-                  <span key={k} className="rounded-full bg-card px-2 py-0.5 text-[10px] font-bold text-ink-muted">
-                    {localizeFacilityName(k)} ×{count}
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Hot Springs */}
-          <div className="rounded-2xl border-2 border-line bg-card-soft/65 p-3">
-            <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink-muted">
-                <GiHotSurface className="size-4 text-cyan-500" /> {t("溫泉配置")}
-              </span>
-              {logistics.hotSprings.workersPerSpring !== null && (
-                <span className="rounded-full bg-card px-1.5 py-0.5 font-mono text-[10px] font-bold text-ink-muted">
-                  1:{logistics.hotSprings.workersPerSpring.toFixed(1)}
-                </span>
-              )}
-            </div>
-            <p className="mt-1 font-mono text-lg font-extrabold">
-              {logistics.hotSprings.total}{" "}
-              <span className="text-xs font-bold text-ink-muted">{t("座")}</span>
-            </p>
-            <div className="mt-1.5 flex flex-wrap gap-1">
-              {logistics.hotSprings.highGrade > 0 && (
-                <span className="rounded-full bg-cyan-500/15 px-2 py-0.5 text-[10px] font-bold text-cyan-500">
-                  {t("高級溫泉")} ×{logistics.hotSprings.highGrade}
-                </span>
-              )}
-              {logistics.hotSprings.regular > 0 && (
-                <span className="rounded-full bg-card px-2 py-0.5 text-[10px] font-bold text-ink-muted">
-                  {t("溫泉")} ×{logistics.hotSprings.regular}
-                </span>
-              )}
-              {logistics.hotSprings.total === 0 && (
-                <span className="text-[11px] font-bold text-sun">{t("尚未建造溫泉")}</span>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-    </>
-  );
-}
-
-/* ── Section D (Part 2): Production Lines & Special Facilities ── */
-
-function ProductionOverviewGrid({
-  camp,
-  gameData,
-  itemLowerMap,
-}: {
-  camp: MonitorBaseCamp;
-  gameData: GameData | null;
-  itemLowerMap: Map<string, GameEntity>;
-}) {
-  const { production } = camp;
-  const fullSitesCount = production.gatheringSites.filter((s) => s.isFull9999).length;
-
-  return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-      {/* 1. Resource Gathering Sites (with 9999 Full Storage Badges) */}
-      <div className={`${card} flex flex-col gap-3`}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h4 className="inline-flex items-center gap-2 text-sm font-extrabold">
-            <GiOre className="size-4 text-pal" />
-            {t("資源採集與農牧設施")}
-            <span className="rounded-full bg-card-soft px-2 py-0.5 text-xs font-bold text-ink-muted">
-              {production.gatheringSites.length}
-            </span>
-          </h4>
-          {fullSitesCount > 0 && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-sun/50 bg-sun/15 px-2.5 py-0.5 text-xs font-extrabold text-sun">
-              <FiAlertTriangle className="size-3.5" />
-              {t("{n} 座達 9999 滿倉", { n: fullSitesCount })}
-            </span>
-          )}
-        </div>
-
-        {production.gatheringSites.length === 0 ? (
-          <EmptyState compact>{t("尚未偵測到採礦、伐木或農牧設施。")}</EmptyState>
-        ) : (
-          <div className="flex flex-col gap-2">
-            {production.gatheringSites.map((site) => (
-              <div
-                key={site.facilityId}
-                className={`rounded-2xl border-2 p-2.5 ${
-                  site.isFull9999
-                    ? "border-sun/65 bg-sun/8"
-                    : "border-line bg-card-soft/60"
-                }`}
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-extrabold">
-                    {localizeFacilityName(site.mapObjectId)}
-                  </span>
-                  <div className="flex items-center gap-1.5">
-                    {site.isFull9999 && (
-                      <span className="rounded-full bg-sun px-2 py-0.5 font-mono text-[10px] font-black text-white">
-                        9999 {t("滿倉")}
-                      </span>
-                    )}
-                    <span className="font-mono text-xs font-bold text-ink-muted">
-                      {site.totalCount.toLocaleString()}
-                    </span>
-                  </div>
-                </div>
-                {site.items.length > 0 && (
-                  <div className="mt-1.5">
-                    <ItemChipList
-                      items={site.items}
-                      gameData={gameData}
-                      itemLowerMap={itemLowerMap}
-                      highlightMax={9999}
-                    />
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* 2. Crafting, Smelting & Cooking Stations */}
-      <div className={`${card} flex flex-col gap-3`}>
-        <h4 className="inline-flex items-center gap-2 text-sm font-extrabold">
-          <GiAnvil className="size-4 text-pal" />
-          {t("烹飪、冶煉與製造產線")}
-          <span className="rounded-full bg-card-soft px-2 py-0.5 text-xs font-bold text-ink-muted">
-            {production.craftingStations.length}
-          </span>
-        </h4>
-
-        {production.craftingStations.length === 0 ? (
-          <EmptyState compact>{t("尚未偵測到烹飪、熔爐或流水線設施。")}</EmptyState>
-        ) : (
-          <div className="flex flex-col gap-2">
-            {production.craftingStations.map((st) => {
-              const recipeEnt = st.activeRecipeId
-                ? findItem(gameData, itemLowerMap, st.activeRecipeId)
-                : undefined;
-              const recipeLabel = st.activeRecipeId
-                ? recipeEnt
-                  ? displayName(recipeEnt)
-                  : st.activeRecipeId
-                : null;
-              return (
-                <div
-                  key={st.facilityId}
-                  className="rounded-2xl border-2 border-line bg-card-soft/60 p-2.5"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-extrabold">
-                      {localizeFacilityName(st.mapObjectId)}
-                    </span>
-                    {recipeLabel ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-pal/12 px-2 py-0.5 text-[11px] font-extrabold text-pal">
-                        {recipeEnt?.icon && (
-                          <img src={itemIconUrl(recipeEnt.icon)} alt="" className="size-3.5" />
-                        )}
-                        {recipeLabel}
-                        {st.targetCount !== null && (
-                          <span className="font-mono">
-                            ({st.completedCount ?? 0}/{st.targetCount})
-                          </span>
-                        )}
-                      </span>
-                    ) : (
-                      <span className="text-[11px] font-bold text-ink-muted">{t("空閒")}</span>
-                    )}
-                  </div>
-                  {st.progressPct !== null && (
-                    <div className="mt-1.5 flex items-center gap-2">
-                      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
-                        <div
-                          className="h-full rounded-full bg-pal transition-[width]"
-                          style={{ width: `${Math.max(0, Math.min(100, st.progressPct))}%` }}
-                        />
-                      </div>
-                      <span className="font-mono text-[11px] font-bold text-ink-muted">
-                        {Math.round(st.progressPct)}%
-                      </span>
-                    </div>
-                  )}
-                  {st.outputItems.length > 0 && (
-                    <div className="mt-1.5">
-                      <ItemChipList items={st.outputItems} gameData={gameData} itemLowerMap={itemLowerMap} max={4} />
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      {/* 3. Power, Lab Research & Expedition */}
-      <div className={`${card} flex flex-col gap-3`}>
-        <h4 className="inline-flex items-center gap-2 text-sm font-extrabold">
-          <FiZap className="size-4 text-sun" />
-          {t("電力、研究所與遠征")}
-        </h4>
-
-        {/* Power Generator */}
-        <div className="rounded-2xl border-2 border-line bg-card-soft/60 p-3">
-          <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="inline-flex items-center gap-1.5 font-extrabold">
-              <FiBatteryCharging className="size-4 text-sun" />
-              {t("電力系統")}
-              {production.power.generators.length > 0 && (
-                <span className="text-ink-muted">({production.power.generators.length})</span>
-              )}
-            </span>
-            <span
-              className={`font-mono font-extrabold ${
-                production.power.chargePct !== null && production.power.chargePct < 20
-                  ? "text-berry"
-                  : "text-grass"
-              }`}
-            >
-              {production.power.hasGenerator && production.power.chargePct !== null
-                ? `${Math.round(production.power.chargePct)}%`
-                : t("無發電機")}
-            </span>
-          </div>
-          {production.power.hasGenerator && production.power.chargePct !== null && (
-            <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-line">
-              <div
-                className={`h-full rounded-full transition-[width] ${
-                  production.power.chargePct < 20
-                    ? "bg-berry"
-                    : production.power.chargePct < 50
-                      ? "bg-sun"
-                      : "bg-grass"
-                }`}
-                style={{ width: `${Math.max(0, Math.min(100, production.power.chargePct))}%` }}
-              />
-            </div>
-          )}
-        </div>
-
-        {/* Lab Research */}
-        <div
-          className={`rounded-2xl border-2 p-3 ${
-            production.labResearch?.readyToClaim
-              ? "border-grass/60 bg-grass/8"
-              : "border-line bg-card-soft/60"
-          }`}
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="inline-flex items-center gap-1.5 font-extrabold">
-              <GiRoundBottomFlask className="size-4 text-pal" />
-              {t("帕魯工作研究所")}
-            </span>
-            {production.labResearch?.readyToClaim ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-grass px-2 py-0.5 text-[11px] font-extrabold text-white">
-                <FiCheckCircle className="size-3" /> {t("100% 可領取！")}
-              </span>
-            ) : production.labResearch?.hasLab ? (
-              <span className="text-ink-muted font-bold">
-                {t("已完成 {n} 項", { n: production.labResearch.completedCount })}
-              </span>
-            ) : (
-              <span className="text-ink-muted">{t("未建造")}</span>
-            )}
-          </div>
-          {production.labResearch?.hasLab && (
-            <div className="mt-1.5">
-              {production.labResearch.currentResearchId ? (
-                <>
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold">
-                      {(() => {
-                        const r =
-                          gameData?.researchById.get(production.labResearch.currentResearchId!) ??
-                          gameData?.researchById.get(
-                            production.labResearch.currentResearchId!.toLowerCase(),
-                          );
-                        return r ? displayName(r) : production.labResearch.currentResearchId;
-                      })()}
-                    </span>
-                    <span className="font-mono font-extrabold text-pal">
-                      {production.labResearch.progressPct !== null
-                        ? `${Math.round(production.labResearch.progressPct)}%`
-                        : "—"}
-                    </span>
-                  </div>
-                  {production.labResearch.progressPct !== null && (
-                    <div className="mt-1 h-2 overflow-hidden rounded-full bg-line">
-                      <div
-                        className={`h-full rounded-full ${
-                          production.labResearch.readyToClaim ? "bg-grass" : "bg-pal"
-                        }`}
-                        style={{
-                          width: `${Math.max(0, Math.min(100, production.labResearch.progressPct))}%`,
-                        }}
-                      />
-                    </div>
-                  )}
-                </>
-              ) : (
-                <p className="text-xs text-ink-muted">{t("目前沒有進行中的研究項目。")}</p>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Expeditions */}
-        {production.expeditions.length > 0 && (
-          <div className="flex flex-col gap-1.5">
-            {production.expeditions.map((exp) => (
-              <div
-                key={exp.facilityId}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-line bg-card-soft/60 px-3 py-2 text-xs"
-              >
-                <span className="inline-flex items-center gap-1.5 font-extrabold">
-                  <GiCompass className="size-4 text-teal-500" />
-                  {t("帕魯遠征所")}
-                  {exp.expeditionId && (
-                    <span className="font-normal text-ink-muted">· {exp.expeditionId}</span>
-                  )}
-                </span>
-                {exp.status === "completed" ? (
-                  <span className="rounded-full bg-grass/15 px-2 py-0.5 font-extrabold text-grass">
-                    {t("已完成 · 可領取")}
-                  </span>
-                ) : exp.status === "running" ? (
-                  <span className="font-mono font-bold text-pal">
-                    {exp.progressPct !== null ? `${Math.round(exp.progressPct)}% · ` : ""}
-                    {fmtSeconds(exp.remainingSeconds)}
-                  </span>
-                ) : (
-                  <span className="text-ink-muted">{t("待命中")}</span>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* 4. Incubators & Breeding Farms */}
-      <div className={`${card} flex flex-col gap-3`}>
-        <h4 className="inline-flex items-center gap-2 text-sm font-extrabold">
-          <GiEggClutch className="size-4 text-pink-500" />
-          {t("孵化器與配種牧場")}
-        </h4>
-
-        {/* Incubators */}
-        <div className="flex flex-col gap-1.5">
-          <span className="text-xs font-bold text-ink-muted">
-            {t("帕魯蛋孵化器")} ({production.incubators.length})
-          </span>
-          {production.incubators.length === 0 ? (
-            <p className="text-xs text-ink-muted">{t("尚未建造孵化器。")}</p>
-          ) : (
-            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-              {production.incubators.map((inc) => {
-                const eggEnt = inc.eggItemId
-                  ? findItem(gameData, itemLowerMap, inc.eggItemId)
-                  : undefined;
-                return (
-                  <div
-                    key={inc.facilityId}
-                    className={`flex items-center gap-2 rounded-2xl border-2 px-2.5 py-2 text-xs ${
-                      inc.ready
-                        ? "border-grass/55 bg-grass/10"
-                        : "border-line bg-card-soft/60"
-                    }`}
-                  >
-                    <ItemThumb ent={eggEnt} size="size-8" fallback={<GiEggClutch className="size-4 text-pink-400" />} />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-extrabold">
-                        {inc.eggItemId ? (eggEnt ? displayName(eggEnt) : inc.eggItemId) : t("空孵化器")}
-                      </p>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-ink-muted">
-                        {inc.ready ? (
-                          <span className="font-extrabold text-grass">{t("可孵化！")}</span>
-                        ) : inc.eggItemId ? (
-                          <>
-                            <span className="font-mono font-bold text-pal">
-                              {inc.progressPct !== null ? `${Math.round(inc.progressPct)}%` : fmtSeconds(inc.remainingSeconds)}
-                            </span>
-                            {inc.temperatureStatus && (
-                              <span className="inline-flex items-center gap-0.5">
-                                <FiThermometer className="size-3" />{" "}
-                                {localizeTemperatureStatus(inc.temperatureStatus)}
-                              </span>
-                            )}
-                          </>
-                        ) : (
-                          <span>{t("未放置帕魯蛋")}</span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        {/* Breeding Farms */}
-        <div className="flex flex-col gap-1.5 border-t border-line pt-2.5">
-          <span className="text-xs font-bold text-ink-muted">
-            {t("配種牧場")} ({production.breedingFarms.length})
-          </span>
-          {production.breedingFarms.length === 0 ? (
-            <p className="text-xs text-ink-muted">{t("尚未建造配種牧場。")}</p>
-          ) : (
-            <div className="flex flex-col gap-1.5">
-              {production.breedingFarms.map((bf, idx) => (
-                <div
-                  key={bf.facilityId}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-line bg-card-soft/60 px-3 py-2 text-xs"
-                >
-                  <div className="flex items-center gap-2">
-                    <GiCrown className="size-4 text-pink-400" />
-                    <span className="font-extrabold">
-                      {t("配種牧場 #{n}", { n: idx + 1 })}
-                    </span>
-                    <span className="text-ink-muted">
-                      {t("親代 {n}/2", { n: bf.parentInstanceIds.length })}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`rounded-full px-2 py-0.5 font-mono text-[11px] font-extrabold ${
-                        bf.cakeCount === 0 ? "bg-sun/15 text-sun" : "bg-card text-ink"
-                      }`}
-                    >
-                      {t("蛋糕 ×{n}", { n: bf.cakeCount })}
-                    </span>
-                    {bf.eggCount > 0 && (
-                      <span className="rounded-full bg-pink-500/15 px-2 py-0.5 font-mono text-[11px] font-extrabold text-pink-500">
-                        {t("蛋 ×{n}", { n: bf.eggCount })}
-                      </span>
-                    )}
-                    {bf.progressPct !== null && (
-                      <span className="font-mono font-bold text-pal">
-                        {Math.round(bf.progressPct)}%
-                      </span>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* ── Shared Item Thumbnail & Chips ── */
+/* ═══════════════════════════════════════════════════════════════════════════
+   Shared Item Thumbnail & Chips
+   ═══════════════════════════════════════════════════════════════════════════ */
 
 function ItemThumb({
   ent,
@@ -3021,12 +4658,12 @@ function ItemThumb({
 }) {
   return (
     <span
-      className={`grid ${size} shrink-0 place-items-center overflow-hidden rounded-xl border border-line bg-card p-0.5`}
+      className={`grid ${size} shrink-0 place-items-center overflow-hidden rounded-lg border border-line bg-card p-0.5`}
     >
       {ent?.icon ? (
         <img src={itemIconUrl(ent.icon)} alt={displayName(ent)} className="size-full object-contain" />
       ) : (
-        fallback ?? <FiPackage className="size-4 text-ink-muted" />
+        fallback ?? <FiPackage className="size-3.5 text-ink-muted" />
       )}
     </span>
   );
@@ -3048,34 +4685,34 @@ function ItemChipList({
   const shown = items.slice(0, max);
   const rest = items.length - shown.length;
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <div className="flex flex-wrap gap-1">
       {shown.map((st, idx) => {
         const ent = findItem(gameData, itemLowerMap, st.itemId);
         const full = highlightMax !== undefined && st.count >= highlightMax;
         return (
           <span
             key={`${st.itemId}-${idx}`}
-            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold ${
+            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold ${
               full
-                ? "border-sun/60 bg-sun/15 text-sun"
-                : "border-line bg-card text-ink"
+                ? "border-sun/60 bg-sun/15 text-sun-text"
+                : "border-line/85 bg-card text-ink"
             }`}
             title={st.itemId}
           >
             {ent?.icon ? (
-              <img src={itemIconUrl(ent.icon)} alt="" className="size-4 object-contain" />
+              <img src={itemIconUrl(ent.icon)} alt="" className="size-3.5 object-contain" />
             ) : (
               <FiDroplet className="size-3 text-ink-muted" />
             )}
-            <span className="max-w-28 truncate">{ent ? displayName(ent) : st.itemId}</span>
-            <span className="font-mono text-[11px] font-extrabold text-pal tabular-nums">
+            <span className="max-w-24 truncate">{ent ? displayName(ent) : st.itemId}</span>
+            <span className="font-mono text-[10px] font-extrabold text-pal tabular-nums">
               ×{st.count.toLocaleString()}
             </span>
           </span>
         );
       })}
       {rest > 0 && (
-        <span className="rounded-full bg-card-soft px-2 py-0.5 text-xs font-bold text-ink-muted">
+        <span className="rounded-full bg-card px-2 py-0.5 text-[10px] font-bold text-ink-muted">
           +{rest}
         </span>
       )}

@@ -7,6 +7,7 @@ import { parserStream } from "stream-json";
 import type { Token } from "stream-json/parser.js";
 import {
   MONITOR_WORK_SUITABILITIES,
+  estimatePalCraftSpeed,
   savToMap,
   type MonitorAlert,
   type MonitorBaseCamp,
@@ -151,6 +152,7 @@ export function classifyPalAction(raw: string | null | undefined): MonitorPalAct
   if (!raw) return "unknown";
   const s = raw.replace(/^.*::/, "").toLowerCase();
   if (!s || s === "none") return "idle";
+  if (/hibernat/.test(s)) return "hibernated";
   if (/spa|hotspring|onsen/.test(s)) return "spa";
   if (/sleep|bed|nap/.test(s)) return "sleeping";
   if (/eat|food|feed|hungry/.test(s)) return "eating";
@@ -399,6 +401,8 @@ interface RawWorkerPal {
   isLucky: boolean;
   friendshipPoint: number | null;
   passives: string[];
+  craftSpeedBase: number | null;
+  craftSpeedSoulRank: number | null;
   hp: number | null;
   maxHp: number | null;
   san: number | null;
@@ -528,6 +532,8 @@ interface ElemState {
   isLucky?: boolean;
   friendshipPoint?: number;
   passives?: string[];
+  craftSpeedBase?: number;
+  craftSpeedSoulRank?: number;
   hpRaw?: number;
   maxHpRaw?: number;
   sanity?: number;
@@ -538,6 +544,8 @@ interface ElemState {
   physicalHealth?: string;
   pendingSuitability?: WorkSuitabilityType | null;
   craftSpeeds?: Map<WorkSuitabilityType, number>;
+  pendingAddSuitability?: WorkSuitabilityType | null;
+  suitabilityAddRanks?: Map<WorkSuitabilityType, number>;
   disabledSuitabilities?: Set<WorkSuitabilityType>;
   charPosX?: number;
   charPosY?: number;
@@ -788,7 +796,16 @@ class MonitorStreamAnalyzer {
         const list = this.workersByContainer.get(cidNorm) ?? [];
         if (list.length >= MAX_WORKERS_PER_CAMP) break;
         const hp = e.hpRaw != null ? Math.round(e.hpRaw / 1000) : null;
-        const maxHp = e.maxHpRaw != null ? Math.round(e.maxHpRaw / 1000) : null;
+        const maxHp = e.maxHpRaw != null && e.maxHpRaw > 0 ? Math.round(e.maxHpRaw / 1000) : null;
+        const combinedSuitabilities = new Map<WorkSuitabilityType, number>(e.craftSpeeds ?? []);
+        if (e.suitabilityAddRanks) {
+          for (const [suit, add] of e.suitabilityAddRanks) {
+            if (add > 0) {
+              const base = combinedSuitabilities.get(suit) ?? 0;
+              if (base > 0) combinedSuitabilities.set(suit, Math.min(10, base + add));
+            }
+          }
+        }
         list.push({
           instanceId: formatGuid(e.charInstanceId ?? ""),
           containerId: formatGuid(e.charContainerId),
@@ -801,15 +818,17 @@ class MonitorStreamAnalyzer {
           isLucky: e.isLucky ?? false,
           friendshipPoint: e.friendshipPoint ?? null,
           passives: e.passives ?? [],
+          craftSpeedBase: e.craftSpeedBase ?? null,
+          craftSpeedSoulRank: e.craftSpeedSoulRank ?? null,
           hp,
           maxHp,
           san: e.sanity != null ? Math.round(e.sanity * 10) / 10 : 100,
           stomach: e.stomach != null ? Math.round(e.stomach * 10) / 10 : null,
-          maxStomach: e.maxStomach != null ? Math.round(e.maxStomach * 10) / 10 : null,
+          maxStomach: e.maxStomach != null && e.maxStomach > 0 ? Math.round(e.maxStomach * 10) / 10 : null,
           hungerType: normalizeHungerType(e.hungerType),
           sickness: normalizeSickness(e.workerSick) ?? normalizeSickness(e.physicalHealth),
           condition: e.physicalHealth ? e.physicalHealth.replace(/^.*::/, "") : null,
-          craftSpeeds: e.craftSpeeds ?? new Map(),
+          craftSpeeds: combinedSuitabilities,
           disabledSuitabilities: e.disabledSuitabilities ?? new Set(),
           lastPos:
             e.charPosX != null && e.charPosY != null
@@ -1074,6 +1093,23 @@ class MonitorStreamAnalyzer {
           }
           break;
         }
+        // GotWorkSuitabilityAddRankList (Applied Technique Books): [{ WorkSuitability: ..., Rank: { value: 1 } }]
+        if (rel.includes("GotWorkSuitabilityAddRankList")) {
+          if (last === "value" && t.name === "stringValue") {
+            const s = normalizeWorkSuitability(t.value as string);
+            if (s) e.pendingAddSuitability = s;
+          } else if (
+            (prev === "Rank" || (prev2 === "Rank" && prev === "value")) &&
+            last === "value" &&
+            t.name === "numberValue" &&
+            e.pendingAddSuitability
+          ) {
+            const map = (e.suitabilityAddRanks ??= new Map());
+            map.set(e.pendingAddSuitability, (map.get(e.pendingAddSuitability) ?? 0) + Number(t.value));
+            e.pendingAddSuitability = null;
+          }
+          break;
+        }
         // Disabled work suitabilities if serialized in SaveParameter
         if (
           rel.some(
@@ -1087,8 +1123,8 @@ class MonitorStreamAnalyzer {
           if (s) (e.disabledSuitabilities ??= new Set()).add(s);
           break;
         }
-        // HP FixedPoint64: Hp.value.Value.value
-        if (prev === "Value" && last === "value" && t.name === "numberValue") {
+        // HP FixedPoint64: Hp.value.Value.value (or Hp.value.Value)
+        if (((prev === "Value" && last === "value") || last === "Value") && t.name === "numberValue") {
           if (rel.includes("MaxHP") || rel.includes("MaxHp")) {
             e.maxHpRaw = Number(t.value);
             break;
@@ -1128,7 +1164,9 @@ class MonitorStreamAnalyzer {
           } else if (t.name === "numberValue") {
             const n = Number(t.value);
             if (field === "Level") e.levelNum = n;
-            else if (field === "Rank") e.rank = n;
+            else if (field === "Rank" && !rel.includes("GotStatusPointList") && !rel.includes("GotExStatusPointList")) e.rank = n;
+            else if (field === "CraftSpeed") e.craftSpeedBase = n;
+            else if (field === "Rank_CraftSpeed") e.craftSpeedSoulRank = n;
             else if (field === "SanityValue") e.sanity = n;
             else if (field === "FullStomach") e.stomach = n;
             else if (field === "MaxFullStomach") e.maxStomach = n;
@@ -1673,6 +1711,12 @@ function assembleSaveData(raw: ParsedLevelMonitorRaw): LevelMonitorSaveData {
         friendshipRank: estimateFriendshipRank(w.friendshipPoint),
         friendshipPoint: w.friendshipPoint,
         passives: w.passives,
+        craftSpeed: estimatePalCraftSpeed({
+          baseCraftSpeed: w.craftSpeedBase,
+          soulRank: w.craftSpeedSoulRank,
+          passives: w.passives,
+        }),
+        craftSpeedSoulRank: w.craftSpeedSoulRank,
         hp: w.hp,
         maxHp: w.maxHp,
         san: w.san,
@@ -1992,6 +2036,9 @@ export interface LiveMonitorWorker {
   friendshipRank?: number | null;
   friendshipPoint?: number | null;
   passives?: string[];
+  craftSpeed?: number | null;
+  baseCraftSpeed?: number | null;
+  craftSpeedSoulRank?: number | null;
   hp?: number | null;
   maxHp?: number | null;
   san?: number | null;
@@ -2000,6 +2047,7 @@ export interface LiveMonitorWorker {
   hungerType?: string | null;
   sickness?: string | null;
   condition?: string | null;
+  actorSpawned?: boolean;
   actionRaw?: string | null;
   actionCategory?: MonitorPalActionCategory | null;
   workId?: string | null;
@@ -2321,23 +2369,67 @@ export function buildMonitorSnapshot(params: MergeMonitorParams): MonitorSnapsho
         }
         const { suitabilities, disabledSuitabilities } = buildSuitabilitiesList(levelsMap, disabledSet);
 
+        const passives = lw.passives && lw.passives.length > 0 ? lw.passives : (sw?.passives ?? []);
+        const craftSpeedSoulRank =
+          lw.craftSpeedSoulRank !== undefined ? lw.craftSpeedSoulRank : (sw?.craftSpeedSoulRank ?? null);
+        const craftSpeed =
+          lw.craftSpeed != null && lw.craftSpeed > 0
+            ? Math.round(lw.craftSpeed)
+            : lw.baseCraftSpeed != null && lw.baseCraftSpeed > 0
+              ? estimatePalCraftSpeed({
+                  baseCraftSpeed: lw.baseCraftSpeed,
+                  soulRank: craftSpeedSoulRank,
+                  passives,
+                })
+              : sw?.craftSpeed != null && sw.craftSpeed > 0
+                ? sw.craftSpeed
+                : estimatePalCraftSpeed({ soulRank: craftSpeedSoulRank, passives });
+        const hp = lw.hp != null ? Math.round(lw.hp) : (sw?.hp ?? null);
+        const maxHp =
+          lw.maxHp != null && lw.maxHp > 0
+            ? Math.round(lw.maxHp)
+            : (sw?.maxHp != null && sw.maxHp > 0 ? sw.maxHp : null);
+
         const san = lw.san !== undefined ? lw.san : (sw?.san ?? null);
         const stomach = lw.stomach !== undefined ? lw.stomach : (sw?.stomach ?? null);
-        const maxStomach = lw.maxStomach !== undefined ? lw.maxStomach : (sw?.maxStomach ?? null);
+        const maxStomach =
+          lw.maxStomach != null && lw.maxStomach > 0
+            ? lw.maxStomach
+            : (sw?.maxStomach != null && sw.maxStomach > 0 ? sw.maxStomach : null);
         const stomachPct =
           stomach != null && maxStomach != null && maxStomach > 0
             ? Math.min(100, Math.max(0, Math.round((stomach / maxStomach) * 100)))
             : sw?.stomachPct ?? null;
         const sickness = lw.sickness !== undefined ? normalizeSickness(lw.sickness) : (sw?.sickness ?? null);
 
+        const campHibernated = Boolean(lc.workerDirectorState && lc.workerDirectorState !== "Active");
         const targetFac = lw.targetFacilityId ? facilityById.get(normGuid(lw.targetFacilityId)) : undefined;
         const actionRaw = lw.actionRaw ?? sw?.action.raw ?? null;
+        let actionCategory: MonitorPalActionCategory =
+          lw.actionCategory ?? (actionRaw ? classifyPalAction(actionRaw) : sw?.action.category ?? "idle");
+        // When camp is hibernated (WorkerDirector != Active) or the Pal's 3D actor isn't spawned,
+        // classify as "hibernated" rather than falsely flagging healthy workers as slacking ("idle").
+        if (
+          lw.actorSpawned === false ||
+          (campHibernated && (actionCategory === "idle" || actionCategory === "unknown"))
+        ) {
+          actionCategory = "hibernated";
+        }
+        const actionWorkId = lw.workId !== undefined ? lw.workId : (sw?.action.workId ?? null);
+        const actionTargetFacilityId =
+          lw.targetFacilityId !== undefined
+            ? (lw.targetFacilityId ? formatGuid(lw.targetFacilityId) : null)
+            : (sw?.action.targetFacilityId ?? null);
+        const actionTargetFacilityType =
+          lw.targetFacilityType !== undefined
+            ? (lw.targetFacilityType ?? targetFac?.mapObjectId ?? null)
+            : (targetFac?.mapObjectId ?? sw?.action.targetFacilityType ?? null);
         const action: MonitorPalAction = {
-          category: lw.actionCategory ?? (actionRaw ? classifyPalAction(actionRaw) : sw?.action.category ?? "idle"),
-          raw: actionRaw,
-          workId: lw.workId ?? sw?.action.workId ?? null,
-          targetFacilityId: lw.targetFacilityId ? formatGuid(lw.targetFacilityId) : (sw?.action.targetFacilityId ?? null),
-          targetFacilityType: lw.targetFacilityType ?? targetFac?.mapObjectId ?? sw?.action.targetFacilityType ?? null,
+          category: actionCategory,
+          raw: actionRaw ?? (actionCategory === "hibernated" ? "Hibernated" : null),
+          workId: actionWorkId,
+          targetFacilityId: actionTargetFacilityId,
+          targetFacilityType: actionTargetFacilityType,
         };
 
         let fixedAssignment = sw?.fixedAssignment ?? null;
@@ -2376,9 +2468,11 @@ export function buildMonitorSnapshot(params: MergeMonitorParams): MonitorSnapsho
           rank: lw.rank ?? sw?.rank ?? 1,
           friendshipRank: lw.friendshipRank !== undefined ? lw.friendshipRank : (sw?.friendshipRank ?? estimateFriendshipRank(lw.friendshipPoint ?? null)),
           friendshipPoint: lw.friendshipPoint !== undefined ? lw.friendshipPoint : (sw?.friendshipPoint ?? null),
-          passives: lw.passives && lw.passives.length > 0 ? lw.passives : (sw?.passives ?? []),
-          hp: lw.hp !== undefined ? lw.hp : (sw?.hp ?? null),
-          maxHp: lw.maxHp !== undefined ? lw.maxHp : (sw?.maxHp ?? null),
+          passives,
+          craftSpeed,
+          craftSpeedSoulRank,
+          hp,
+          maxHp,
           san,
           maxSan: 100,
           stomach,

@@ -59,7 +59,7 @@ export { MONITOR_BRIDGE_LUA, MONITOR_BRIDGE_LUA_SHA256 };
  *    絕不含作弊回血或恢復 SAN 端點。
  */
 
-export const MONITOR_BRIDGE_VERSION = "1.0.0";
+export const MONITOR_BRIDGE_VERSION = "1.0.1";
 export const MONITOR_STATE_STALE_MS = 15_000;
 const COMMAND_TIMEOUT_MS = 6_000;
 const COMMAND_POLL_MS = 100;
@@ -194,7 +194,7 @@ export function mapLuaActionCategory(
     case "reviving":
       return "resting";
     case "hibernated":
-      return "idle";
+      return "hibernated";
     case "working":
       return workSuitability ? classifyPalAction(workSuitability) : "handcraft";
     default:
@@ -359,6 +359,9 @@ export function parseLiveMonitorPayload(rawText: string): LiveMonitorState | nul
             fixedWorkId = null;
           }
         } else {
+          workId = null;
+          targetFacilityId = null;
+          targetFacilityType = null;
           fixedFacilityId = null;
           fixedFacilityMapObjectId = null;
           fixedWorkId = null;
@@ -371,6 +374,11 @@ export function parseLiveMonitorPayload(rawText: string): LiveMonitorState | nul
       const rawHunger = w.hunger ?? w.hungerType ?? w.hunger_type;
       const rawSick = w.workerSick ?? w.worker_sick ?? w.sickness;
       const rawCond = w.physicalHealth ?? w.physical_health ?? w.condition;
+      const rawMaxHp = numOrUndef(w.maxHp ?? w.max_hp);
+      const rawMaxStomach = numOrUndef(w.maxStomach ?? w.max_stomach ?? w.maxFullStomach ?? w.max_full_stomach);
+      const rawCraftSpeed = numOrUndef(w.craftSpeed ?? w.craft_speed ?? w.workSpeed ?? w.work_speed);
+      const rawBaseCraftSpeed = numOrUndef(w.baseCraftSpeed ?? w.base_craft_speed);
+      const rawCraftSpeedSoulRank = numOrUndef(w.craftSpeedSoulRank ?? w.craft_speed_soul_rank ?? w.rankCraftSpeed);
 
       workers.push({
         instanceId,
@@ -393,14 +401,18 @@ export function parseLiveMonitorPayload(rawText: string): LiveMonitorState | nul
         friendshipRank: numOrUndef(w.friendshipRank ?? w.friendship_rank) ?? undefined,
         friendshipPoint: numOrUndef(rawFriendshipPoint) ?? undefined,
         passives: Array.isArray(w.passives) ? w.passives.map(String) : undefined,
+        craftSpeed: rawCraftSpeed != null && rawCraftSpeed > 0 ? rawCraftSpeed : undefined,
+        baseCraftSpeed: rawBaseCraftSpeed != null && rawBaseCraftSpeed > 0 ? rawBaseCraftSpeed : undefined,
+        craftSpeedSoulRank: rawCraftSpeedSoulRank != null && rawCraftSpeedSoulRank >= 0 ? rawCraftSpeedSoulRank : undefined,
         hp: numOrUndef(w.hp),
-        maxHp: numOrUndef(w.maxHp ?? w.max_hp),
+        maxHp: rawMaxHp != null && rawMaxHp > 0 ? rawMaxHp : undefined,
         san: numOrUndef(w.sanity ?? w.san),
         stomach: numOrUndef(w.stomach ?? w.fullStomach ?? w.full_stomach),
-        maxStomach: numOrUndef(w.maxStomach ?? w.max_stomach ?? w.maxFullStomach ?? w.max_full_stomach),
+        maxStomach: rawMaxStomach != null && rawMaxStomach > 0 ? rawMaxStomach : undefined,
         hungerType: rawHunger !== undefined ? normalizeHungerType(String(rawHunger ?? "")) : undefined,
         sickness: rawSick !== undefined ? normalizeSickness(String(rawSick ?? "")) : undefined,
         condition: strOrNull(rawCond),
+        actorSpawned: typeof w.actorSpawned === "boolean" ? w.actorSpawned : typeof w.actor_spawned === "boolean" ? w.actor_spawned : undefined,
         actionRaw,
         actionCategory,
         workId,

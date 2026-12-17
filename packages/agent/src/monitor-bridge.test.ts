@@ -52,11 +52,15 @@ test("env: default GITHUB_REPO points to deepfry666/palserver-gui with upstream 
 
 test("monitor-bridge: embedded Lua matches verified v1.1 SHA-256 and obeys UE4SS v4.0.0 + pure-vanilla rules", () => {
   const actualHash = crypto.createHash("sha256").update(MONITOR_BRIDGE_LUA, "utf8").digest("hex");
-  assert.equal(actualHash, "a6d4a42eff7963d5737c76f8ca2b0b01e98aa9034637aa6bff7aafa2134a594d");
+  assert.equal(actualHash, "890c63913d0332bd5c7d317749c3e4aa808e4f7fc2faf04518c2eca07bec5f9d");
   assert.equal(actualHash, MONITOR_BRIDGE_LUA_SHA256);
   // UE4SS v4.0.0 rule: GameThread loops only
   assert.ok(MONITOR_BRIDGE_LUA.includes("LoopInGameThreadWithDelay"));
   assert.equal(/\b(LoopAsync|ExecuteAsync|ExecuteWithDelay)\s*\(/.test(MONITOR_BRIDGE_LUA), false);
+  // v1.0.1 telemetry enrichment: pcall-guarded HP/MaxHP/CraftSpeed reads
+  assert.ok(MONITOR_BRIDGE_LUA.includes("param:GetCraftSpeed()"));
+  assert.ok(MONITOR_BRIDGE_LUA.includes("param:GetHP()"));
+  assert.ok(MONITOR_BRIDGE_LUA.includes("param:GetMaxHP()"));
   // Pure vanilla rule: no cheat heal/SAN restore ops
   assert.equal(/heal_pal|restore_san|cheat_heal/i.test(MONITOR_BRIDGE_LUA), false);
 });
@@ -187,8 +191,10 @@ test("monitor-bridge: parseLiveMonitorPayload parses exact verified v1.1 state.j
   assert.equal(w.suitabilities?.Mining?.level, 6);
   assert.equal(w.fixedFacilityMapObjectId, "CopperPit");
   assert.equal(w.fixedWorkId, "041552E4-4AE76688-8D335EAB-D91B92D4");
+  assert.equal(w.actorSpawned, false);
+  assert.equal(w.actionCategory, "hibernated");
 
-  // Verify snapshot merge preserves live facilities even when Level.sav is absent
+  // Verify snapshot merge preserves live facilities, hibernated category, and computes fallback craftSpeed even when v1.0.0 bridge omits craftSpeed
   const snap = buildMonitorSnapshot({
     worldGuid: "W1",
     saveData: null,
@@ -203,7 +209,7 @@ test("monitor-bridge: parseLiveMonitorPayload parses exact verified v1.1 state.j
       installed: true,
       enabled: true,
       running: true,
-      version: "1.0.0",
+      version: "1.0.1",
       stale: false,
       lastHeartbeatAt: parsed.updatedAt,
       lastError: null,
@@ -215,12 +221,58 @@ test("monitor-bridge: parseLiveMonitorPayload parses exact verified v1.1 state.j
   assert.equal(snap.camps[0].workers[0].isBoss, true);
   assert.equal(snap.camps[0].workers[0].sickness, "Fracture");
   assert.equal(snap.camps[0].workers[0].position?.stuckSuspected, false);
+  assert.equal(snap.camps[0].workers[0].action.category, "hibernated");
+  assert.equal(snap.camps[0].workers[0].action.targetFacilityType, "CopperPit");
+  // CraftSpeed_down1 (-10%) on base 70 -> 63
+  assert.equal(snap.camps[0].workers[0].craftSpeed, 63);
 
   assert.equal(mapLuaActionCategory("hot_spring"), "spa");
   assert.equal(mapLuaActionCategory("deforest"), "lumbering");
   assert.equal(mapLuaActionCategory("returning"), "moving");
-  assert.equal(mapLuaActionCategory("hibernated"), "idle");
+  assert.equal(mapLuaActionCategory("hibernated"), "hibernated");
   assert.equal(parseLiveMonitorPayload("{bad"), null);
+
+  // Verify v1.0.1 live fields (hp, maxHp, craftSpeed, craftSpeedSoulRank) and explicit assignment: null
+  const v101Sample = JSON.stringify({
+    schemaVersion: 1,
+    bridgeVersion: "1.0.1",
+    ready: true,
+    updatedAt: nowSec,
+    camps: [
+      {
+        id: "3C4461B1-4A405A6E-B05CAAB4-E7420DA7",
+        workerDirectorState: "Active",
+        workers: [
+          {
+            instanceId: "4392C19D-4D3100F5-2856C084-36571433",
+            characterId: "Anubis",
+            level: 55,
+            hp: 2450,
+            maxHp: 3100,
+            craftSpeed: 161,
+            baseCraftSpeed: 70,
+            craftSpeedSoulRank: 10,
+            sanity: 98,
+            stomach: 480,
+            maxStomach: 540,
+            actorSpawned: true,
+            liveAction: { category: "idle", workSuitability: "None", workingState: "Wait" },
+            assignment: null,
+          },
+        ],
+      },
+    ],
+  });
+  const parsedV101 = parseLiveMonitorPayload(v101Sample)!;
+  const w101 = parsedV101.camps[0].workers[0];
+  assert.equal(w101.hp, 2450);
+  assert.equal(w101.maxHp, 3100);
+  assert.equal(w101.craftSpeed, 161);
+  assert.equal(w101.craftSpeedSoulRank, 10);
+  assert.equal(w101.actorSpawned, true);
+  assert.equal(w101.actionCategory, "idle");
+  assert.equal(w101.targetFacilityId, null);
+  assert.equal(w101.targetFacilityType, null);
 });
 
 test("monitor-bridge: buildBridgeCommandPayload maps all 4 Monitoring Stand endpoints to verified flat ops", () => {

@@ -1,71 +1,76 @@
-# palserver GUI — v2.10.1
+# palserver GUI — v2.10.2
 
-新增原生「監控台」分頁（整合內建 UE4SS v4.0.0 `PalMonitorBridge` 即時橋接器 + `PalDefender` REST + `Level.sav` 唯讀聚合），提供工作帕魯即時狀態、2D 據點地圖、12 項工作適性開關、固定設施指派、卡住帕魯召回、後勤/產線 9999 滿倉警示與據點倉庫箱搜尋；修正地圖座標傳送不再吞錯並支援遠距未載入區塊自動高空預載落地；全面移除贊助者鎖與相關介面元素，並將自我更新來源指向 `deepfry666/palserver-gui`。
+全面最佳化原生「監控台」分頁的資訊密度與視覺版面：預設改為緊湊型高密度帕魯表格（單屏可同覽 12–15 隻帕魯），新增「12 列矩陣」對齊視圖、「精簡卡片」切換與 12 項工種覆蓋統計條；補齊工作速度（工速）與詞條效果 hover 提示；修正據點休眠（`WaitForLoadingAround`）時將工作帕魯誤判為「發呆」的問題，並升級內建 `PalMonitorBridge` Lua 橋接器至 v1.0.1（即時回傳 HP / MaxHP / 工速，與存檔技巧書 `GotWorkSuitabilityAddRankList` 解析）。
 
-Adds a native Monitoring Stand tab (combining the built-in UE4SS v4.0.0 `PalMonitorBridge` + `PalDefender` REST + read-only `Level.sav` aggregation) with live worker Pal actions/positions/SAN/stomach/sickness, a 2D base camp live map, pure-vanilla Monitoring Stand controls (work intensity, 12 work suitability toggles, fixed facility assignment, stuck Pal recall), logistics & 9999-full production alerts, and aggregated base chest search. Fixes map-coordinate teleport to surface real PalDefender RCON errors and auto-preload unloaded distant chunks at sky-safe altitude before landing. Removes all sponsor/early-access UI clutter and gates, and points in-app self-update at `deepfry666/palserver-gui`.
+Redesigns the native Monitoring Stand tab for high information density: defaults to a compact Pal table (fitting 12–15 Pals per desktop screen) with toggles for an aligned 12-column Monitoring Stand matrix and compact cards, an ultra-compact command bar, and a clickable 12-job workforce coverage strip. Adds per-Pal Work Speed (`craftSpeed` + Pal Soul rank) and localized passive skill effect tooltips, distinguishes hibernated base camps (`hibernated`) from genuine in-world idling (`idle`), parses Applied Technique Books (`GotWorkSuitabilityAddRankList`) in `Level.sav`, and updates the built-in `PalMonitorBridge` Lua script to v1.0.1 with live HP/MaxHP/CraftSpeed telemetry.
 
-ネイティブの「監視台」タブを追加（組み込み UE4SS v4.0.0 `PalMonitorBridge` + `PalDefender` REST + 読み取り専用 `Level.sav` 集約）。拠点パルのリアルタイム行動・2D マップ・12 種の作業適性切替・固定アサイン・スタック時の呼び戻し・9999 満杯警告・拠点チェスト検索に対応。マップ座標テレポートのエラー握りつぶしと遠距離未ロードチャンクでの床検出失敗を修正。スポンサー表示・ゲートをすべて撤去し、自動更新先を `deepfry666/palserver-gui` に設定しました。
+ネイティブ「監視台」タブの情報密度とレイアウトを大幅に刷新しました。デフォルトを高密度コンパクトテーブル（1 画面に 12〜15 体のパルを表示）に変更し、12 列マトリクス表示・コンパクトカード切替・クリック絞り込み対応の 12 適性カバレッジバーを追加。パルの作業速度（`craftSpeed`）とパッシブ効果ツールチップを追加し、拠点休止中（`hibernated`）が「サボり / 待機中（`idle`）」と誤判定される不具合を修正、組み込み `PalMonitorBridge` Lua を v1.0.1（リアルタイム HP / MaxHP / 作業速度取得対応）へ更新しました。
 
 <details open>
 <summary><b>🇨🇳 简体中文</b></summary>
 
-### 新功能
-- **原生「监控台」标签页（纯原版监控台操作）**：
-  - 原生注册于「公会」标签页之后，支持「管理标签页」开关、排序与恢复默认，完整适配浅色/深色主题及繁中/简中/英/日四语。
-  - **内置 `PalMonitorBridge`（UE4SS v4.0.0 / Palworld v1.1 兼容）**：支持一键安装、启用/停用、卸载，自动配置无头服务器 `UE4SS-settings.ini`，并更新 UE4SS 下载源至 `Okaetsu/RE-UE4SS@palworld-4.0.0`；未启用桥接器时自动优雅降级为 `PalDefender + Level.sav` 只读模式。
-  - **纯原版监控台控制**：切换据点工作强度（普通 / 努力 / 超残酷）、单项切换帕鲁 12 项工作适性、固定指派/取消指派工作设施（休眠据点返回清晰提示）、一键召回卡住的帕鲁至终端重置（不含任何作弊回血或恢复 SAN 功能）。
-  - **2D 据点实时地图与后勤/产线/仓库总览**：实时展示帕鲁位置与越界/卡点状态；只读解析 `Level.sav` 汇总饲料箱、医药箱（缺药红警）、床位/温泉配比、采矿/伐木/农园 9999 满仓警示、制作配方、发电储能、孵化器、配种牧场、远征、研究所 100% 提示，以及聚合据点所有 `ItemChest*` 储物箱物品搜索。
+### 界面与密度优化
+- **高密度「监控台」紧凑布局**：
+  - **超紧凑顶部控制栏**：将据点切换、工作强度分段开关（普通 / 努力 / 超残酷）、核心 KPI 胶囊（工作帕鲁 / 床位 / 温泉 / 饲料 / 药品 / 电力）、桥接器状态弹出面板与自动刷新整合至精简顶栏，仅在存在告警时展示单行告警胶囊。
+  - **12 项工种覆盖统计条**：在帕鲁列表上方一目了然地展示 12 项工作适性的启用人数与最高等级（完整支持 Palworld 1.0+ Lv1–10 适性等级），点击任意工种即可一键筛选。
+  - **默认高密度表格 +「12 列矩阵」+「精简卡片」三视图**：
+    - 紧凑行高、支持按等级 / 工速 / 状态 / SAN / 饱食度及各工种等级排序；单屏可直观浏览 12–15 只工作帕鲁，浅色 / 深色主题与四语本地化完整适配。
+    - 每行完整呈现帕鲁头像（含首领 / 稀有徽标）、等级、性别、浓缩星级、信赖度、**工作速度（工速）**、按品级着色的词条与效果悬浮提示、体征进度条（SAN / 饱食 / HP 提示）、行内可点击工种开关、带库存/配方状态的固定指派下拉菜单与原版「召回」按钮。
+    - 产线与设施卡片直接显示已指派帕鲁头像与名称，同步紧凑排版后勤、2D 地图与 6 列仓库检索。
 
-### 修复与优化
-- **修复地图描点坐标传送**：不再吞掉 RCON 失败输出或硬编码返回 `OK`，真实透传 PalDefender 报错并在弹窗中清晰显示；针对远距未加载区块触发 `Failed to find floor` 时，自动先传至安全高空（`Z=55000`）触发区块流式加载，再重试落地。
-- **全面清理赞助者界面与权限锁**：移除前端所有赞助者标签、星标、锁定横幅、识别码设置与上游赞助公告弹窗，并清理后端无用 403 赞助拦截检查。
-- **自我更新指向当前 Fork**：默认更新仓库改为 `deepfry666/palserver-gui`（保留 `palsav-tools-v1` 上游兜底下载）。
+### 数据修复与桥接器更新
+- **修复休眠据点误报「发呆中」**：新增独立动作分类 `hibernated`；当据点处于休眠加载状态（`workerDirectorState !== "Active"`，如 0 人在线的 `WaitForLoadingAround`）或 3D 帕鲁实体未生成时，准确显示为「挂机 · 设施名」或「休眠待命」，不再误计入「发呆中」并保留实时活跃据点的真实 `idle` 判定。
+- **补齐工速、生命值与词条效果数据**：
+  - 新增 `craftSpeed`（工作速度）与 `craftSpeedSoulRank`（帕鲁之魂工速强化等级），在 `@palserver/shared` 内置常见工作/据点/战斗/移动词条多语言效果说明；优化 `hp` / `maxHp` / `stomach` / `maxStomach` 三源合并，避免空值或 `0` 覆盖有效数值。
+  - `Level.sav` 解析补全技巧书 `GotWorkSuitabilityAddRankList`（上限 Lv10）并防止其嵌套 `Rank` 覆盖帕鲁浓缩星级。
+- **内置 `PalMonitorBridge` Lua 升级至 v1.0.1**：在原有纯原版 GameThread 轮询架构下新增 `pcall` 保护的实时 `GetHP()` / `GetMaxHP()` / `GetCraftSpeed()` / `CraftSpeed` / `Rank_CraftSpeed` 读取（向后兼容 v1.0.0 协议，零作弊接口）。
 
 </details>
 
 <details>
 <summary><b>🇹🇼 繁體中文</b></summary>
 
-### 新功能
-- **原生「監控台」分頁（純原版監控台操作）**：
-  - 內建 `PalMonitorBridge`（相容 Palworld v1.1 與 UE4SS v4.0.0 `Okaetsu/RE-UE4SS@palworld-4.0.0`），支援一鍵安裝、啟用/停用、移除；未啟用時自動降級為 `PalDefender + Level.sav` 唯讀模式。
-  - 支援工作強度切換（普通 / 努力 / 超殘酷）、12 項工作適性開關、固定設施指派/解除、召回卡住帕魯，並提供 2D 據點即時地圖、飼料/醫藥/床位/溫泉/產線 9999 滿倉警示與據點倉庫箱彙整搜尋。
+### 介面與密度最佳化
+- **高密度「監控台」緊湊版面**：
+  - 合併據點切換、工作強度開關、關鍵 KPI 膠囊（工作數 / 床位 / 溫泉 / 飼料 / 藥品 / 電力）、橋接器狀態彈出選單與自動重新整理為超緊湊頂欄。
+  - 新增 **12 項工種覆蓋統計條**（支援 Palworld 1.0+ Lv1–10 等級，點擊篩選）與三種帕魯檢視模式：**高密度緊湊表格（預設）**、**12 列矩陣**、**精簡卡片**，並支援多欄排序。
+  - 產線與設施卡片直接顯示固定指派的帕魯頭像與名稱，全面強化單屏可用資訊量。
 
-### 修正與最佳化
-- **修正地圖座標傳送**：嚴格檢查 PalDefender RCON 回應並回報真實錯誤；2 參數座標遇遠距未載入區塊 `Failed to find floor` 時自動高空安全點（`Z=55000`）預載並重試落地。
-- **全面移除贊助者介面與 403 閘門**：清除所有贊助者標記、鎖定遮罩、識別碼設定與上游贊助公告。
-- **自我更新指向本 Fork**：預設更新來源改為 `deepfry666/palserver-gui`（`palsav-tools-v1` 保留上游備援）。
+### 資料修正與橋接器更新
+- **修正休眠據點誤判「發呆中」**：新增 `hibernated` 動作分類，區分據點休眠掛機（`掛機 · 設施` / `休眠待命`）與活躍據點真實發呆（`發呆`），不再污染「發呆中」統計。
+- **補齊工速、HP 與詞條提示**：新增 `craftSpeed`、`craftSpeedSoulRank` 與詞條多語效果提示；修正 `Level.sav` 技巧書 `GotWorkSuitabilityAddRankList` 解析並避免覆寫濃縮星級；強化 `hp` / `maxHp` / `stomach` / `maxStomach` 合併回退。
+- **內建 `PalMonitorBridge` Lua 升級至 v1.0.1**：新增 `pcall` 保護之即時 HP / MaxHP / 工速讀取（相容 v1.0.0，純原版唯讀擴充）。
 
 </details>
 
 <details>
 <summary><b>🇺🇸 English</b></summary>
 
-### New
-- **Native Monitoring Stand Tab (Pure Vanilla Operations)**:
-  - Integrated natively after the Guilds tab with full light/dark theme and zh-TW/zh-CN/en/ja localization.
-  - Built-in `PalMonitorBridge` (Palworld v1.1 + UE4SS v4.0.0 via `Okaetsu/RE-UE4SS@palworld-4.0.0`) with one-click install/enable/disable/uninstall, headless `UE4SS-settings.ini` setup, and graceful read-only fallback (`PalDefender + Level.sav`).
-  - Pure vanilla Monitoring Stand controls: base work intensity (`Normal` / `Hard` / `SuperHard`), per-Pal 12 work suitability toggles, fixed facility assign/unassign (with clear hibernated-camp feedback), and stuck Pal recall (no cheat heal/SAN endpoints).
-  - 2D SVG live base camp map, logistics & production overview (feed boxes, medicine box alerts, beds/hot springs ratio, 9999-full gathering site badges, crafting recipes, power, incubators, breeding, expeditions, lab research), and aggregated warehouse search across all base `ItemChest*` containers.
+### UI & Information Density
+- **High-Density Monitoring Stand Redesign**:
+  - **Ultra-compact command bar**: Combines base camp selector, work intensity segmented control, inline KPI pills (workers, beds, hot springs, feed, medicine, power), Bridge status popover, view switcher, and refresh controls into a single compact header with conditional single-line alert chips.
+  - **12-Suitability Workforce Coverage Strip**: Shows active worker counts and max levels (supporting Palworld 1.0+ Lv1–10) across all 12 work types with click-to-filter support.
+  - **Compact Table (default), 12-Column Matrix, & Compact Cards**: Fits 12–15 Pals per desktop viewport with sortable columns, Work Speed (`craftSpeed`) readout, tier-colored passive chips with hover effect tooltips, compact SAN/Food/HP bars, inline suitability toggles, live-stock assignment dropdowns, and assigned Pal badges on production facilities.
 
-### Fixes & Improvements
-- **Map-coordinate teleport fix**: Stops swallowing PalDefender RCON failures or hardcoding `OK`; surfaces real error responses in `TeleportModal`. For 2-arg map coordinates hitting `Failed to find floor` in unloaded distant chunks, automatically preloads at sky-safe `Z=55000` and retries ground landing.
-- **Sponsor UI & gate cleanup**: Removed all sponsor badges, lock overlays, license-key settings, upstream sponsor announcement popups, and unused backend 403 sponsor checks.
-- **Fork self-update pointer**: Default GitHub update repo changed to `deepfry666/palserver-gui` (with `palserver-gui/palserver-gui` fallback for `palsav-tools-v1`).
+### Data Fixes & Bridge v1.0.1
+- **Hibernated camp status fix**: Introduces `"hibernated"` action category distinct from `"idle"` so unloaded camps (`workerDirectorState !== "Active"`) display background assignment (`Hibernated · Facility` / `Standby`) without inflating live idle counts.
+- **Per-Pal telemetry & save parsing**: Adds `craftSpeed`, `craftSpeedSoulRank`, multi-locale passive effect tooltips (`MONITOR_PASSIVE_EFFECTS`), non-clobbering `hp`/`maxHp`/`stomach`/`maxStomach` merging, and `Level.sav` `GotWorkSuitabilityAddRankList` (Applied Technique Books) parsing without clobbering condensation `Rank`.
+- **`PalMonitorBridge` Lua v1.0.1**: Adds `pcall`-guarded live reads for `GetHP()`, `GetMaxHP()`, `GetCraftSpeed()`, `SaveParameter.CraftSpeed`, and `SaveParameter.Rank_CraftSpeed` (strictly additive on schema v1, UE4SS v4.0.0 GameThread-only, pure vanilla).
 
 </details>
 
 <details>
 <summary><b>🇯🇵 日本語</b></summary>
 
-### 新機能
-- **ネイティブ「監視台」タブ（純バニラ操作のみ）**：
-  - 組み込み `PalMonitorBridge`（Palworld v1.1 + UE4SS v4.0.0 `Okaetsu/RE-UE4SS@palworld-4.0.0` 対応）のワンクリック導入・有効/無効切替・削除に対応。未導入時は `PalDefender + Level.sav` の読み取り専用モードへ自動フォールバック。
-  - 作業強度切替、12 種の作業適性 ON/OFF、施設の固定アサイン/解除、スタックしたパルの呼び戻し、2D 拠点マップ、9999 満杯警告、拠点チェスト一括検索を搭載。
+### UI・情報密度の改善
+- **高密度「監視台」レイアウトへ刷新**：
+  - 拠点切替・作業強度スイッチ・主要 KPI・ブリッジ状態ポップオーバー・更新操作をコンパクトなヘッダーに統合。
+  - Palworld 1.0+（Lv1〜10）対応の **12 適性カバレッジバー**（クリック絞り込み対応）と、**高密度テーブル（デフォルト）・12 列マトリクス・コンパクトカード** の 3 表示モードおよびソート機能を追加。
+  - 作業速度（`craftSpeed`）・パッシブ効果ツールチップ・生産施設へのアサイン済みパル表示を追加。
 
-### 修正・改善
-- **マップ座標テレポートの修正**：RCON エラーを握りつぶさず正確に通知し、未ロード遠距離チャンクでの `Failed to find floor` 時は上空 `Z=55000` への事前ロード後に地上へ再テレポートします。
-- **スポンサー表示・ゲートの撤去**：UI のスポンサー表記・ロック表示・認証コード欄・上流スポンサー告知およびバックエンドの不要な 403 チェックを削除。
-- **自動更新先の変更**：デフォルトの更新リポジトリを `deepfry666/palserver-gui` に変更しました（`palsav-tools-v1` の上流フォールバック付き）。
+### データ修正・ブリッジ v1.0.1
+- **休止中拠点の誤判定を修正**：`hibernated` カテゴリを新設し、プレイヤー不在で休止中の拠点パルが「待機中 / サボり（`idle`）」に誤集計されないように改善。
+- **ステータス補強とセーブ解析改善**：`craftSpeed` / `craftSpeedSoulRank` / `hp` / `maxHp` / `stomach` の統合精度を向上し、`Level.sav` の作業適性上昇本（`GotWorkSuitabilityAddRankList`）解析および濃縮ランク上書き防止を実装。
+- **組み込み `PalMonitorBridge` Lua v1.0.1**：`pcall` 保護付きでリアルタイムの HP / MaxHP / 作業速度を取得（純バニラ・スキーマ v1 後方互換）。
 
 </details>

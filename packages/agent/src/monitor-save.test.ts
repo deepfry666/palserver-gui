@@ -114,9 +114,15 @@ function makeWorkerPal(opts: {
   hungerType?: string;
   workerSick?: string;
   passives?: string[];
+  craftSpeedBase?: number;
+  rankCraftSpeed?: number;
   craftSpeeds?: [string, number][];
+  suitabilityAddRanks?: [string, number][];
   disabledSuitabilities?: string[];
   friendshipPoint?: number;
+  rank?: number;
+  hpRaw?: number;
+  maxHpRaw?: number;
 }) {
   return {
     key: {
@@ -133,9 +139,11 @@ function makeWorkerPal(opts: {
                 ...(opts.nickname ? { NickName: { value: opts.nickname } } : {}),
                 Level: { value: { type: "None", value: opts.level } },
                 Gender: { value: { type: "EPalGenderType", value: "EPalGenderType::Male" } },
-                Rank: { value: { type: "None", value: 3 } },
-                Hp: { value: { Value: { value: 2500000 } } },
-                MaxHP: { value: { Value: { value: 3000000 } } },
+                Rank: { value: { type: "None", value: opts.rank ?? 3 } },
+                ...(opts.craftSpeedBase !== undefined ? { CraftSpeed: { value: opts.craftSpeedBase } } : {}),
+                ...(opts.rankCraftSpeed !== undefined ? { Rank_CraftSpeed: { value: opts.rankCraftSpeed } } : {}),
+                Hp: { value: { Value: { value: opts.hpRaw ?? 2500000 } } },
+                MaxHP: { value: { Value: { value: opts.maxHpRaw ?? 3000000 } } },
                 ...(opts.san !== undefined ? { SanityValue: { value: opts.san } } : {}),
                 ...(opts.stomach !== undefined ? { FullStomach: { value: opts.stomach } } : {}),
                 ...(opts.maxStomach !== undefined ? { MaxFullStomach: { value: opts.maxStomach } } : {}),
@@ -151,6 +159,18 @@ function makeWorkerPal(opts: {
                     })),
                   },
                 },
+                ...(opts.suitabilityAddRanks
+                  ? {
+                      GotWorkSuitabilityAddRankList: {
+                        value: {
+                          values: opts.suitabilityAddRanks.map(([suit, rank]) => ({
+                            WorkSuitability: { value: { value: `EPalWorkSuitability::${suit}` } },
+                            Rank: { value: rank },
+                          })),
+                        },
+                      },
+                    }
+                  : {}),
                 ...(opts.disabledSuitabilities
                   ? {
                       DisableWorkSuitabilityTypes: {
@@ -462,6 +482,8 @@ test("monitor-save: helpers normalize suitabilities, work-hard, actions, facilit
   assert.equal(normalizeWorkHardType("SuperHard"), "SuperHard");
   assert.equal(classifyPalAction("BP_AIAction_BaseCampWorker_Mining_C"), "mining");
   assert.equal(classifyPalAction("Action_HotSpring"), "spa");
+  assert.equal(classifyPalAction("Hibernated (Mining)"), "hibernated");
+  assert.equal(classifyPalAction("Hibernated"), "hibernated");
 
   // Verified live v1.1 MapObjectIds
   for (const miningId of ["StonePit", "CopperPit", "CopperPit2", "CoalPit", "SulfurPit", "QuartzPit", "CrystalPit", "SkyIslandOrePit"]) {
@@ -816,4 +838,186 @@ test("createLevelMonitorLoader: caches by mtime+size and always removes temp dir
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+test("monitor-save: suitability books (GotWorkSuitabilityAddRankList), Lv1-10 cap, craftSpeed & HP/stomach preservation", async () => {
+  const palId = "aaaa1111-0000-0000-0000-000000000001";
+  const doc = {
+    properties: {
+      worldSaveData: {
+        value: {
+          BaseCampSaveData: {
+            value: [
+              {
+                key: BASE_ID,
+                value: {
+                  RawData: {
+                    value: {
+                      id: BASE_ID,
+                      name: "主据点",
+                      state: 0,
+                      area_range: 3500,
+                      group_id_belong_to: GUILD_ID,
+                      transform: { translation: { x: 0, y: 0, z: 0 } },
+                    },
+                  },
+                  WorkerDirector: {
+                    value: { RawData: { value: { container_id: WORKER_CONT_ID } } },
+                  },
+                },
+              },
+            ],
+          },
+          CharacterSaveParameterMap: {
+            value: [
+              makeWorkerPal({
+                instanceId: palId,
+                characterId: "BOSS_Anubis",
+                level: 55,
+                slotIndex: 0,
+                rank: 5, // 4-star condensed
+                craftSpeedBase: 70,
+                rankCraftSpeed: 10, // +30% souls
+                passives: ["CraftSpeed_up3", "CraftSpeed_up2"], // +75% + 50% = +125%; total mult 2.55 -> 179
+                hpRaw: 2400000,
+                maxHpRaw: 3200000,
+                stomach: 510,
+                maxStomach: 540,
+                // Palworld v1.1 Anubis base levels: 6/6/4 + books (+2 Handcraft, +5 Mining capped at 10)
+                craftSpeeds: [
+                  ["Handcraft", 6],
+                  ["Mining", 6],
+                  ["Transport", 4],
+                ],
+                suitabilityAddRanks: [
+                  ["Handcraft", 2],
+                  ["Mining", 5],
+                ],
+              }),
+            ],
+          },
+        },
+      },
+    },
+  };
+
+  const parsed = await parseMonitorLevelJsonStream(Readable.from([JSON.stringify(doc)]));
+  const w = parsed.camps[0].workers[0];
+  // GotWorkSuitabilityAddRankList nested Rank must NOT clobber Pal condensation Rank=5
+  assert.equal(w.rank, 5);
+  assert.equal(w.suitabilities.find((s) => s.type === "Handcraft")?.level, 8);
+  assert.equal(w.suitabilities.find((s) => s.type === "Mining")?.level, 10); // capped at Palworld 1.0+ max 10
+  assert.equal(w.suitabilities.find((s) => s.type === "Transport")?.level, 4);
+  assert.equal(w.craftSpeed, 179); // 70 * (1 + 0.30 + 0.75 + 0.50) = 178.5 -> 179
+  assert.equal(w.craftSpeedSoulRank, 10);
+  assert.equal(w.hp, 2400);
+  assert.equal(w.maxHp, 3200);
+  assert.equal(w.stomach, 510);
+  assert.equal(w.maxStomach, 540);
+  assert.equal(w.stomachPct, 94);
+
+  // Merge with live bridge: verify live suitabilities overwrite (never double-add) and live HP/craftSpeed fallback to save when omitted
+  const activeBridge: MonitorBridgeStatus = {
+    supported: true,
+    ue4ssInstalled: true,
+    ue4ssVersion: "palworld-4.0.0",
+    installed: true,
+    enabled: true,
+    running: true,
+    version: "1.0.1",
+    stale: false,
+    lastHeartbeatAt: "2026-12-17T00:05:00.000Z",
+    lastError: null,
+  };
+  const merged = buildMonitorSnapshot({
+    worldGuid: "W1",
+    saveData: parsed,
+    saveMeta: { available: true, levelSavMtime: null, parsedAt: null, cached: false, error: null },
+    pdGuilds: null,
+    pdGuildDetails: new Map(),
+    liveState: {
+      updatedAt: "2026-12-17T00:05:00.000Z",
+      camps: [
+        {
+          id: BASE_ID,
+          workerDirectorState: "WaitForLoadingAround",
+          workers: [
+            {
+              instanceId: palId,
+              characterId: "BOSS_Anubis",
+              actorSpawned: false,
+              actionCategory: "idle", // even if older bridge reports idle while hibernated
+              targetFacilityId: "dddd0000-0000-0000-0000-000000000001",
+              targetFacilityType: "CopperPit",
+              fixedFacilityId: "dddd0000-0000-0000-0000-000000000001",
+              fixedFacilityMapObjectId: "CopperPit",
+              suitabilities: {
+                Handcraft: { level: 6, enabled: false },
+                Mining: { level: 6, enabled: true },
+                Transport: { level: 4, enabled: true },
+              },
+            },
+          ],
+        },
+      ],
+    },
+    bridgeStatus: activeBridge,
+  });
+
+  const mw = merged.camps[0].workers[0];
+  // Live suitabilities overwrite save cleanly without double-counting
+  assert.equal(mw.suitabilities.find((s) => s.type === "Handcraft")?.level, 6);
+  assert.equal(mw.suitabilities.find((s) => s.type === "Handcraft")?.enabled, false);
+  assert.equal(mw.suitabilities.find((s) => s.type === "Mining")?.level, 6);
+  assert.equal(mw.suitabilities.find((s) => s.type === "Transport")?.level, 4);
+  // Hibernated camp MUST classify unspawned worker as "hibernated" (not "idle") while keeping target facility
+  assert.equal(mw.action.category, "hibernated");
+  assert.equal(mw.action.targetFacilityType, "CopperPit");
+  assert.equal(mw.fixedAssignment?.facilityMapObjectId, "CopperPit");
+  // Save hp/maxHp/craftSpeed/stomach/maxStomach preserved when live omits them
+  assert.equal(mw.hp, 2400);
+  assert.equal(mw.maxHp, 3200);
+  assert.equal(mw.craftSpeed, 179);
+  assert.equal(mw.stomach, 510);
+  assert.equal(mw.maxStomach, 540);
+
+  // Active camp with spawned actor truly idling MUST remain "idle" (not "hibernated")
+  const activeSnap = buildMonitorSnapshot({
+    worldGuid: "W1",
+    saveData: parsed,
+    saveMeta: { available: true, levelSavMtime: null, parsedAt: null, cached: false, error: null },
+    pdGuilds: null,
+    pdGuildDetails: new Map(),
+    liveState: {
+      updatedAt: "2026-12-17T00:06:00.000Z",
+      camps: [
+        {
+          id: BASE_ID,
+          workerDirectorState: "Active",
+          workers: [
+            {
+              instanceId: palId,
+              characterId: "BOSS_Anubis",
+              actorSpawned: true,
+              actionCategory: "idle",
+              hp: 2100,
+              maxHp: 3200,
+              craftSpeed: 215,
+              targetFacilityId: null,
+              targetFacilityType: null,
+              fixedFacilityId: null,
+            },
+          ],
+        },
+      ],
+    },
+    bridgeStatus: activeBridge,
+  });
+  const aw = activeSnap.camps[0].workers[0];
+  assert.equal(aw.action.category, "idle");
+  assert.equal(aw.action.targetFacilityId, null);
+  assert.equal(aw.action.targetFacilityType, null);
+  assert.equal(aw.fixedAssignment, null);
+  assert.equal(aw.hp, 2100);
+  assert.equal(aw.craftSpeed, 215);
 });

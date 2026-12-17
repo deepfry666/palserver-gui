@@ -56,6 +56,7 @@ export type MonitorPalActionCategory =
   | "resting"
   | "moving"
   | "combat"
+  | "hibernated"
   | "idle"
   | "unknown";
 
@@ -85,7 +86,7 @@ export interface MonitorItemStack {
 
 export interface MonitorWorkSuitabilityEntry {
   type: WorkSuitabilityType;
-  /** 適性等級（0 = 此帕魯不具備此適性；1–5 = 具備，可在監控台切換開關）。 */
+  /** 適性等級（0 = 此帕魯不具備此適性；1–10 = 具備，Palworld 1.0+ 上限為 Lv10，可在監控台切換開關）。 */
   level: number;
   /** 是否允許執行此工作（level === 0 時為 false）。 */
   enabled: boolean;
@@ -135,6 +136,10 @@ export interface MonitorWorkerPal {
   friendshipRank: number | null;
   friendshipPoint: number | null;
   passives: string[];
+  /** 工作速度（工速；已含詞條與帕魯之魂加成，優先取 UE4SS 即時值，缺省時由存檔推算）。 */
+  craftSpeed: number | null;
+  /** 帕魯之魂工作速度強化等級（Rank_CraftSpeed，0–20，每級 +3%）。 */
+  craftSpeedSoulRank?: number | null;
   hp: number | null;
   maxHp: number | null;
   /** 即時 SAN 值（0–100）。 */
@@ -492,3 +497,155 @@ export interface MonitorActionResult {
   updatedAt: string;
   applied?: Record<string, unknown>;
 }
+
+/* ── Passive work-speed modifiers & concise tooltip metadata ── */
+
+/** 帕魯工作速度基礎預設值（Palworld 遊戲內帕魯無詞條/靈魂時為 70）。 */
+export const DEFAULT_PAL_BASE_CRAFT_SPEED = 70;
+
+/** 影響帕魯工作速度（CraftSpeed）的詞條加成倍率（小數，例如 0.5 = +50%）。 */
+export const PASSIVE_WORK_SPEED_MODIFIERS: Readonly<Record<string, number>> = {
+  WorldTree_CraftSpeed: 0.9,
+  CraftSpeed_up3: 0.75,
+  CraftSpeed_up2: 0.5,
+  PAL_CorporateSlave: 0.3,
+  CraftSpeed_up1: 0.2,
+  Rare: 0.15,
+  PAL_conceited: 0.1,
+  CraftSpeed_down1: -0.1,
+  PAL_rude: -0.1,
+  CraftSpeed_down2: -0.3,
+  Noukin: -0.5,
+};
+
+/** 依基礎工速、帕魯之魂等級（每級 +3%）與詞條清單估算帕魯工作速度。 */
+export function estimatePalCraftSpeed(opts: {
+  baseCraftSpeed?: number | null;
+  soulRank?: number | null;
+  passives?: readonly string[];
+}): number {
+  const base =
+    opts.baseCraftSpeed != null && Number.isFinite(opts.baseCraftSpeed) && opts.baseCraftSpeed > 0
+      ? opts.baseCraftSpeed
+      : DEFAULT_PAL_BASE_CRAFT_SPEED;
+  const soulRank =
+    opts.soulRank != null && Number.isFinite(opts.soulRank) && opts.soulRank > 0
+      ? Math.min(20, Math.floor(opts.soulRank))
+      : 0;
+  let passiveBonus = 0;
+  if (opts.passives) {
+    for (const p of opts.passives) {
+      const mod = PASSIVE_WORK_SPEED_MODIFIERS[p];
+      if (mod) passiveBonus += mod;
+    }
+  }
+  const mult = Math.max(0.1, 1 + soulRank * 0.03 + passiveBonus);
+  return Math.max(1, Math.round(base * mult));
+}
+
+export interface MonitorPassiveEffect {
+  zhTW: string;
+  zhCN: string;
+  en: string;
+  ja: string;
+}
+
+/** 常見工作 / 據點 / 戰鬥 / 移動詞條精簡效果說明（供監控台詞條 hover 提示）。 */
+export const MONITOR_PASSIVE_EFFECTS: Readonly<Record<string, MonitorPassiveEffect>> = {
+  // Work speed
+  WorldTree_CraftSpeed: { zhTW: "工速 +90%，SAN 消耗 +15%", zhCN: "工速 +90%，SAN 消耗 +15%", en: "Work Speed +90%, SAN drain +15%", ja: "作業速度 +90%、SAN 減少 +15%" },
+  CraftSpeed_up3: { zhTW: "工速 +75%", zhCN: "工速 +75%", en: "Work Speed +75%", ja: "作業速度 +75%" },
+  CraftSpeed_up2: { zhTW: "工速 +50%", zhCN: "工速 +50%", en: "Work Speed +50%", ja: "作業速度 +50%" },
+  PAL_CorporateSlave: { zhTW: "工速 +30%，攻擊 -30%", zhCN: "工速 +30%，攻击 -30%", en: "Work Speed +30%, Attack -30%", ja: "作業速度 +30%、攻撃 -30%" },
+  CraftSpeed_up1: { zhTW: "工速 +20%", zhCN: "工速 +20%", en: "Work Speed +20%", ja: "作業速度 +20%" },
+  Rare: { zhTW: "工速 +15%，攻擊 +15%", zhCN: "工速 +15%，攻击 +15%", en: "Work Speed +15%, Attack +15%", ja: "作業速度 +15%、攻撃 +15%" },
+  PAL_conceited: { zhTW: "工速 +10%，防禦 -10%", zhCN: "工速 +10%，防御 -10%", en: "Work Speed +10%, Defense -10%", ja: "作業速度 +10%、防御 -10%" },
+  CraftSpeed_down1: { zhTW: "工速 -10%", zhCN: "工速 -10%", en: "Work Speed -10%", ja: "作業速度 -10%" },
+  CraftSpeed_down2: { zhTW: "工速 -30%", zhCN: "工速 -30%", en: "Work Speed -30%", ja: "作業速度 -30%" },
+  Noukin: { zhTW: "攻擊 +30%，工速 -50%", zhCN: "攻击 +30%，工速 -50%", en: "Attack +30%, Work Speed -50%", ja: "攻撃 +30%、作業速度 -50%" },
+  PAL_rude: { zhTW: "攻擊 +15%，工速 -10%", zhCN: "攻击 +15%，工速 -10%", en: "Attack +15%, Work Speed -10%", ja: "攻撃 +15%、作業速度 -10%" },
+  // SAN
+  PAL_Sanity_Down_3: { zhTW: "SAN 下降 -20%", zhCN: "SAN 下降 -20%", en: "SAN drops 20% slower", ja: "SAN 減少 -20%" },
+  PAL_Sanity_Down_2: { zhTW: "SAN 下降 -15%", zhCN: "SAN 下降 -15%", en: "SAN drops 15% slower", ja: "SAN 減少 -15%" },
+  PAL_Sanity_Down_1: { zhTW: "SAN 下降 -10%", zhCN: "SAN 下降 -10%", en: "SAN drops 10% slower", ja: "SAN 減少 -10%" },
+  PAL_Sanity_Up_1: { zhTW: "SAN 下降 +10%", zhCN: "SAN 下降 +10%", en: "SAN drops 10% faster", ja: "SAN 減少 +10%" },
+  PAL_Sanity_Up_2: { zhTW: "SAN 下降 +15%", zhCN: "SAN 下降 +15%", en: "SAN drops 15% faster", ja: "SAN 減少 +15%" },
+  // Hunger
+  PAL_FullStomach_Down_3: { zhTW: "飽食度下降 -20%", zhCN: "饱食度下降 -20%", en: "Hunger drops 20% slower", ja: "満腹度減少 -20%" },
+  PAL_FullStomach_Down_2: { zhTW: "飽食度下降 -15%", zhCN: "饱食度下降 -15%", en: "Hunger drops 15% slower", ja: "満腹度減少 -15%" },
+  PAL_FullStomach_Down_1: { zhTW: "飽食度下降 -10%", zhCN: "饱食度下降 -10%", en: "Hunger drops 10% slower", ja: "満腹度減少 -10%" },
+  PAL_FullStomach_Up_1: { zhTW: "飽食度下降 +10%", zhCN: "饱食度下降 +10%", en: "Hunger drops 10% faster", ja: "満腹度減少 +10%" },
+  PAL_FullStomach_Up_2: { zhTW: "飽食度下降 +15%", zhCN: "饱食度下降 +15%", en: "Hunger drops 15% faster", ja: "満腹度減少 +15%" },
+  // Schedule & Base utility
+  Nocturnal: { zhTW: "夜間不睡持續工作", zhCN: "夜间不睡持续工作", en: "Works through the night without sleeping", ja: "夜も眠らず作業を続ける" },
+  Vampire: { zhTW: "吸血回復；夜間不睡持續工作", zhCN: "吸血回复；夜间不睡持续工作", en: "Lifesteal; works through the night", ja: "HP吸収・夜も眠らず作業" },
+  NightOwl: { zhTW: "白天易打盹、夜間活動", zhCN: "白天易打盹、夜间活动", en: "Sleeps during the day, active at night", ja: "昼に眠り夜に活動する" },
+  Test_PalEgg_HatchingSpeed_Up: { zhTW: "配種產蛋速度 +100%", zhCN: "配种产蛋速度 +100%", en: "Breeding speed +100%", ja: "配合の産卵速度 +100%" },
+  WorkSuitabilityAddRank_MonsterFarm_1: { zhTW: "牧場適性 +1", zhCN: "牧场适性 +1", en: "Farming suitability +1", ja: "牧場適性 +1" },
+  WorkSuitabilityAddRank_MonsterFarm_2: { zhTW: "牧場適性 +2", zhCN: "牧场适性 +2", en: "Farming suitability +2", ja: "牧場適性 +2" },
+  TrainerWorkSpeed_UP_1: { zhTW: "玩家工速 +25%", zhCN: "玩家工速 +25%", en: "Player Work Speed +25%", ja: "プレイヤー作業速度 +25%" },
+  TrainerLogging_up1: { zhTW: "玩家伐木效率 +25%", zhCN: "玩家伐木效率 +25%", en: "Player Logging +25%", ja: "プレイヤー伐採効率 +25%" },
+  TrainerMining_up1: { zhTW: "玩家採礦效率 +25%", zhCN: "玩家采矿效率 +25%", en: "Player Mining +25%", ja: "プレイヤー採掘効率 +25%" },
+  // Movement
+  MoveSpeed_up_3: { zhTW: "移動速度 +30%", zhCN: "移动速度 +30%", en: "Movement Speed +30%", ja: "移動速度 +30%" },
+  MoveSpeed_up_2: { zhTW: "移動速度 +20%", zhCN: "移动速度 +20%", en: "Movement Speed +20%", ja: "移動速度 +20%" },
+  MoveSpeed_up_1: { zhTW: "移動速度 +10%", zhCN: "移动速度 +10%", en: "Movement Speed +10%", ja: "移動速度 +10%" },
+  Legend: { zhTW: "攻擊 +20%，防禦 +20%，移速 +15%", zhCN: "攻击 +20%，防御 +20%，移速 +15%", en: "Attack +20%, Defense +20%, Move Speed +15%", ja: "攻撃 +20%、防御 +20%、移動速度 +15%" },
+  // Combat & Defense
+  PAL_ALLAttack_up3: { zhTW: "攻擊 +30%，防禦 +5%", zhCN: "攻击 +30%，防御 +5%", en: "Attack +30%, Defense +5%", ja: "攻撃 +30%、防御 +5%" },
+  PAL_ALLAttack_up2: { zhTW: "攻擊 +20%", zhCN: "攻击 +20%", en: "Attack +20%", ja: "攻撃 +20%" },
+  PAL_ALLAttack_up1: { zhTW: "攻擊 +10%", zhCN: "攻击 +10%", en: "Attack +10%", ja: "攻撃 +10%" },
+  PAL_ALLAttack_down1: { zhTW: "攻擊 -10%", zhCN: "攻击 -10%", en: "Attack -10%", ja: "攻撃 -10%" },
+  PAL_ALLAttack_down2: { zhTW: "攻擊 -20%", zhCN: "攻击 -20%", en: "Attack -20%", ja: "攻撃 -20%" },
+  PAL_oraora: { zhTW: "攻擊 +10%，防禦 -10%", zhCN: "攻击 +10%，防御 -10%", en: "Attack +10%, Defense -10%", ja: "攻撃 +10%、防御 -10%" },
+  PAL_sadist: { zhTW: "攻擊 +15%，防禦 -15%", zhCN: "攻击 +15%，防御 -15%", en: "Attack +15%, Defense -15%", ja: "攻撃 +15%、防御 -15%" },
+  PAL_masochist: { zhTW: "防禦 +15%，攻擊 -15%", zhCN: "防御 +15%，攻击 -15%", en: "Defense +15%, Attack -15%", ja: "防御 +15%、攻撃 -15%" },
+  Deffence_up3: { zhTW: "防禦 +30%", zhCN: "防御 +30%", en: "Defense +30%", ja: "防御 +30%" },
+  Deffence_up2: { zhTW: "防禦 +20%", zhCN: "防御 +20%", en: "Defense +20%", ja: "防御 +20%" },
+  Deffence_up1: { zhTW: "防禦 +10%", zhCN: "防御 +10%", en: "Defense +10%", ja: "防御 +10%" },
+  Deffence_down1: { zhTW: "防禦 -10%", zhCN: "防御 -10%", en: "Defense -10%", ja: "防御 -10%" },
+  Deffence_down2: { zhTW: "防禦 -20%", zhCN: "防御 -20%", en: "Defense -20%", ja: "防御 -20%" },
+  CoolTimeReduction_Up_1: { zhTW: "主動技冷卻 -30%，攻擊 +10%", zhCN: "主动技冷却 -30%，攻击 +10%", en: "Skill Cooldown -30%, Attack +10%", ja: "CT短縮 +30%、攻撃 +10%" },
+  CoolTimeReduction_Up_2: { zhTW: "主動技冷卻 -15%", zhCN: "主动技冷却 -15%", en: "Skill Cooldown -15%", ja: "CT短縮 +15%" },
+  CoolTimeReduction_Down_1: { zhTW: "主動技冷卻 +15%", zhCN: "主动技冷却 +15%", en: "Skill Cooldown +15%", ja: "CT延長 +15%" },
+  Stamina_Up_3: { zhTW: "最大體力 +75%", zhCN: "最大体力 +75%", en: "Max Stamina +75%", ja: "最大スタミナ +75%" },
+  Stamina_Up_1: { zhTW: "最大體力 +50%", zhCN: "最大体力 +50%", en: "Max Stamina +50%", ja: "最大スタミナ +50%" },
+  Stamina_Up_2: { zhTW: "最大體力 +25%", zhCN: "最大体力 +25%", en: "Max Stamina +25%", ja: "最大スタミナ +25%" },
+  Stamina_Down_1: { zhTW: "最大體力 -25%", zhCN: "最大体力 -25%", en: "Max Stamina -25%", ja: "最大スタミナ -25%" },
+  // Elemental attack boosts (+20% / +10% / +30%)
+  ElementBoost_Earth_2_PAL: { zhTW: "地屬性攻擊 +20%", zhCN: "地属性攻击 +20%", en: "Earth Attack +20%", ja: "地属性攻撃 +20%" },
+  ElementBoost_Fire_2_PAL: { zhTW: "火屬性攻擊 +20%", zhCN: "火属性攻击 +20%", en: "Fire Attack +20%", ja: "炎属性攻撃 +20%" },
+  ElementBoost_Aqua_2_PAL: { zhTW: "水屬性攻擊 +20%", zhCN: "水属性攻击 +20%", en: "Water Attack +20%", ja: "水属性攻撃 +20%" },
+  ElementBoost_Leaf_2_PAL: { zhTW: "草屬性攻擊 +20%", zhCN: "草属性攻击 +20%", en: "Grass Attack +20%", ja: "草属性攻撃 +20%" },
+  ElementBoost_Thunder_2_PAL: { zhTW: "雷屬性攻擊 +20%", zhCN: "雷属性攻击 +20%", en: "Electric Attack +20%", ja: "雷属性攻撃 +20%" },
+  ElementBoost_Ice_2_PAL: { zhTW: "冰屬性攻擊 +20%", zhCN: "冰属性攻击 +20%", en: "Ice Attack +20%", ja: "氷属性攻撃 +20%" },
+  ElementBoost_Dark_2_PAL: { zhTW: "暗屬性攻擊 +20%", zhCN: "暗属性攻击 +20%", en: "Dark Attack +20%", ja: "闇属性攻撃 +20%" },
+  ElementBoost_Dragon_2_PAL: { zhTW: "龍屬性攻擊 +20%", zhCN: "龙属性攻击 +20%", en: "Dragon Attack +20%", ja: "竜属性攻撃 +20%" },
+  ElementBoost_Normal_2_PAL: { zhTW: "無屬性攻擊 +20%", zhCN: "无属性攻击 +20%", en: "Neutral Attack +20%", ja: "無属性攻撃 +20%" },
+  ElementBoost_Earth_1_PAL: { zhTW: "地屬性攻擊 +10%", zhCN: "地属性攻击 +10%", en: "Earth Attack +10%", ja: "地属性攻撃 +10%" },
+  ElementBoost_Fire_1_PAL: { zhTW: "火屬性攻擊 +10%", zhCN: "火属性攻击 +10%", en: "Fire Attack +10%", ja: "炎属性攻撃 +10%" },
+  ElementBoost_Aqua_1_PAL: { zhTW: "水屬性攻擊 +10%", zhCN: "水属性攻击 +10%", en: "Water Attack +10%", ja: "水属性攻撃 +10%" },
+  ElementBoost_Leaf_1_PAL: { zhTW: "草屬性攻擊 +10%", zhCN: "草属性攻击 +10%", en: "Grass Attack +10%", ja: "草属性攻撃 +10%" },
+  ElementBoost_Thunder_1_PAL: { zhTW: "雷屬性攻擊 +10%", zhCN: "雷属性攻击 +10%", en: "Electric Attack +10%", ja: "雷属性攻撃 +10%" },
+  ElementBoost_Ice_1_PAL: { zhTW: "冰屬性攻擊 +10%", zhCN: "冰属性攻击 +10%", en: "Ice Attack +10%", ja: "氷属性攻撃 +10%" },
+  ElementBoost_Dark_1_PAL: { zhTW: "暗屬性攻擊 +10%", zhCN: "暗属性攻击 +10%", en: "Dark Attack +10%", ja: "闇属性攻撃 +10%" },
+  ElementBoost_Dragon_1_PAL: { zhTW: "龍屬性攻擊 +10%", zhCN: "龙属性攻击 +10%", en: "Dragon Attack +10%", ja: "竜属性攻撃 +10%" },
+  ElementBoost_Normal_1_PAL: { zhTW: "無屬性攻擊 +10%", zhCN: "无属性攻击 +10%", en: "Neutral Attack +10%", ja: "無属性攻撃 +10%" },
+  EternalFlame: { zhTW: "火、雷屬性攻擊 +30%", zhCN: "火、雷属性攻击 +30%", en: "Fire & Electric Attack +30%", ja: "炎・雷属性攻撃 +30%" },
+  Invader: { zhTW: "暗、龍屬性攻擊 +30%", zhCN: "暗、龙属性攻击 +30%", en: "Dark & Dragon Attack +30%", ja: "闇・竜属性攻撃 +30%" },
+  Witch: { zhTW: "暗、冰屬性攻擊 +30%", zhCN: "暗、冰属性攻击 +30%", en: "Dark & Ice Attack +30%", ja: "闇・氷属性攻撃 +30%" },
+  // Elemental resistances (-10% incoming damage)
+  ElementResist_Normal_1_PAL: { zhTW: "無屬性減傷 10%", zhCN: "无属性减伤 10%", en: "Neutral damage taken -10%", ja: "無属性被ダメ -10%" },
+  ElementResist_Fire_1_PAL: { zhTW: "火屬性減傷 10%", zhCN: "火属性减伤 10%", en: "Fire damage taken -10%", ja: "炎属性被ダメ -10%" },
+  ElementResist_Aqua_1_PAL: { zhTW: "水屬性減傷 10%", zhCN: "水属性减伤 10%", en: "Water damage taken -10%", ja: "水属性被ダメ -10%" },
+  ElementResist_Leaf_1_PAL: { zhTW: "草屬性減傷 10%", zhCN: "草属性减伤 10%", en: "Grass damage taken -10%", ja: "草属性被ダメ -10%" },
+  ElementResist_Thunder_1_PAL: { zhTW: "雷屬性減傷 10%", zhCN: "雷属性减伤 10%", en: "Electric damage taken -10%", ja: "雷属性被ダメ -10%" },
+  ElementResist_Ice_1_PAL: { zhTW: "冰屬性減傷 10%", zhCN: "冰属性减伤 10%", en: "Ice damage taken -10%", ja: "氷属性被ダメ -10%" },
+  ElementResist_Earth_1_PAL: { zhTW: "地屬性減傷 10%", zhCN: "地属性减伤 10%", en: "Earth damage taken -10%", ja: "地属性被ダメ -10%" },
+  ElementResist_Dark_1_PAL: { zhTW: "暗屬性減傷 10%", zhCN: "暗属性减伤 10%", en: "Dark damage taken -10%", ja: "闇属性被ダメ -10%" },
+  ElementResist_Dragon_1_PAL: { zhTW: "龍屬性減傷 10%", zhCN: "龙属性减伤 10%", en: "Dragon damage taken -10%", ja: "竜属性被ダメ -10%" },
+  NonKilling: { zhTW: "攻擊敵人必定留下 1 HP", zhCN: "攻击敌人必定留下 1 HP", en: "Leaves targets at 1 HP", ja: "敵のHPを必ず1残す" },
+  SalePrice_Up_1: { zhTW: "交易價格 +5%", zhCN: "交易价格 +5%", en: "Trade price +5%", ja: "売買価格 +5%" },
+  SalePrice_Up_2: { zhTW: "交易價格 +3%", zhCN: "交易价格 +3%", en: "Trade price +3%", ja: "売買価格 +3%" },
+  SalePrice_Down_1: { zhTW: "交易價格 -10%", zhCN: "交易价格 -10%", en: "Trade price -10%", ja: "売買価格 -10%" },
+};
