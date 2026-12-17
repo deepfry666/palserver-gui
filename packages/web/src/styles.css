@@ -1,47 +1,52 @@
 @import "tailwindcss";
 
-/* palserver GUI design tokens — Modern Industrial Console (Linear / Vercel aesthetic).
-   High information density, crisp 1px borders, low visual noise, Light + Dark dual-theme. */
+/* palserver GUI design tokens — Palworld Warm Organic (Scheme C).
+   Warm cream canvas, crisp warm borders, forest-green accent, capsule controls, Light + Dark dual-theme. */
 @theme {
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", sans-serif;
+  --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC",
+    -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", sans-serif;
   --font-mono: "JetBrains Mono", "SFMono-Regular", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* Light theme — pure white & neutral slate hierarchy */
-  --color-sky-soft: #f8fafc;       /* app canvas */
-  --color-card: #ffffff;           /* primary elevated surface */
-  --color-card-soft: #f1f5f9;      /* recessed / hover / subtle control surface */
-  --color-ink: #0f172a;            /* high-contrast graphite ink */
-  --color-ink-muted: #475569;      /* accessible muted slate (contrast >= 4.5:1 on white) */
-  --color-pal: #2563eb;            /* restrained industrial blue/indigo accent */
-  --color-pal-strong: #1d4ed8;     /* hover accent */
-  --color-grass: #16a34a;          /* success / online */
-  --color-berry: #dc2626;          /* danger / critical */
-  --color-sun: #d97706;            /* warning / amber */
-  --color-sun-text: #b45309;       /* high-contrast amber text on light cards */
-  --color-hibernated: #0d9488;     /* calm teal for hibernated background production */
-  --color-line: #e2e8f0;           /* crisp 1px neutral border */
+  /* Light theme — warm cream & organic parchment hierarchy */
+  --color-sky-soft: #f6f1e7;       /* warm cream app canvas */
+  --color-card: #fffdf8;           /* primary elevated warm white card */
+  --color-card-soft: #efe7d6;      /* recessed / secondary button / subtle control surface */
+  --color-ink: #3b3226;            /* warm espresso body ink */
+  --color-ink-muted: #736652;      /* accessible warm muted brown (contrast >= 4.5:1 on cream/card) */
+  --color-pal: #3f8f5a;            /* Palworld meadow grass green accent */
+  --color-pal-strong: #327549;     /* deeper grass green hover accent */
+  --color-grass: #3f8f5a;          /* success / online */
+  --color-berry: #c9483b;          /* danger / critical */
+  --color-sun: #d98a1c;            /* warning / amber */
+  --color-sun-text: #b06a0e;       /* high-contrast amber text on warm light cards */
+  --color-hibernated: #2f8a7e;     /* warm calm teal for hibernated background production */
+  --color-line: #e8dfcc;           /* warm sand 1px border / dashed divider */
 
-  --radius-cute: 10px;
-  --shadow-cute: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 1px rgb(15 23 42 / 0.02);
-  --shadow-cute-hover: 0 6px 18px rgb(15 23 42 / 0.08), 0 1px 3px rgb(15 23 42 / 0.04);
+  --radius-cute: 16px;
+  --radius-inner: 12px;
+  --shadow-cute: 0 1px 0 var(--color-line);
+  --shadow-cute-hover: 0 6px 18px rgb(59 50 38 / 0.08), 0 1px 2px rgb(59 50 38 / 0.04);
+  --color-map-inner: #e6efd9;
+  --color-map-mid: #dfe8cf;
+  --color-map-outer: #d5dfc3;
 }
 
-/* CJK locale font stacks paired with crisp geometric Latin numerals */
+/* CJK locale font stacks */
 html:lang(zh-CN) {
-  --font-sans: "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+  --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
     "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC",
     system-ui, -apple-system, "Segoe UI", sans-serif;
   font-family: var(--font-sans);
 }
 
 html:lang(zh-TW) {
-  --font-sans: "Inter", "PingFang TC", "Noto Sans CJK TC", "Noto Sans TC",
-    "Microsoft JhengHei", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", "Noto Sans TC",
+    system-ui, -apple-system, "Segoe UI", sans-serif;
   font-family: var(--font-sans);
 }
 
 html:lang(ja) {
-  --font-sans: "Inter", "Hiragino Sans", "Yu Gothic", "Meiryo",
+  --font-sans: "Hiragino Sans", "Yu Gothic", "Meiryo",
     "Noto Sans CJK JP", "Noto Sans JP", system-ui, -apple-system,
     "Segoe UI", sans-serif;
   font-family: var(--font-sans);
@@ -53,45 +58,51 @@ html:lang(ja) {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Dark theme — deep charcoal / graphite console hierarchy (Linear / Vercel dark) */
+/* Dark theme — warm espresso / roasted umber hierarchy */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     color-scheme: dark;
-    --color-sky-soft: #09090b;
-    --color-card: #111114;
-    --color-card-soft: #18181b;
-    --color-ink: #f4f4f5;
-    --color-ink-muted: #a1a1aa;
-    --color-pal: #3b82f6;
-    --color-pal-strong: #60a5fa;
-    --color-grass: #22c55e;
-    --color-berry: #ef4444;
-    --color-sun: #f59e0b;
-    --color-sun-text: #fbbf24;
-    --color-hibernated: #2dd4bf;
-    --color-line: #27272a;
-    --shadow-cute: 0 1px 2px rgb(0 0 0 / 0.45);
-    --shadow-cute-hover: 0 8px 24px rgb(0 0 0 / 0.55);
+    --color-sky-soft: #1c1813;
+    --color-card: #26211a;
+    --color-card-soft: #312a21;
+    --color-ink: #f3ece1;
+    --color-ink-muted: #b2a48e;
+    --color-pal: #5cb87a;
+    --color-pal-strong: #72cc90;
+    --color-grass: #5cb87a;
+    --color-berry: #e26b5e;
+    --color-sun: #e8a33a;
+    --color-sun-text: #f5be62;
+    --color-hibernated: #4eb5a8;
+    --color-line: #3a3228;
+    --shadow-cute: 0 1px 0 var(--color-line);
+    --shadow-cute-hover: 0 8px 24px rgb(0 0 0 / 0.45);
+    --color-map-inner: #273021;
+    --color-map-mid: #21281c;
+    --color-map-outer: #1a1f16;
   }
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --color-sky-soft: #09090b;
-  --color-card: #111114;
-  --color-card-soft: #18181b;
-  --color-ink: #f4f4f5;
-  --color-ink-muted: #a1a1aa;
-  --color-pal: #3b82f6;
-  --color-pal-strong: #60a5fa;
-  --color-grass: #22c55e;
-  --color-berry: #ef4444;
-  --color-sun: #f59e0b;
-  --color-sun-text: #fbbf24;
-  --color-hibernated: #2dd4bf;
-  --color-line: #27272a;
-  --shadow-cute: 0 1px 2px rgb(0 0 0 / 0.45);
-  --shadow-cute-hover: 0 8px 24px rgb(0 0 0 / 0.55);
+  --color-sky-soft: #1c1813;
+  --color-card: #26211a;
+  --color-card-soft: #312a21;
+  --color-ink: #f3ece1;
+  --color-ink-muted: #b2a48e;
+  --color-pal: #5cb87a;
+  --color-pal-strong: #72cc90;
+  --color-grass: #5cb87a;
+  --color-berry: #e26b5e;
+  --color-sun: #e8a33a;
+  --color-sun-text: #f5be62;
+  --color-hibernated: #4eb5a8;
+  --color-line: #3a3228;
+  --shadow-cute: 0 1px 0 var(--color-line);
+  --shadow-cute-hover: 0 8px 24px rgb(0 0 0 / 0.45);
+  --color-map-inner: #273021;
+  --color-map-mid: #21281c;
+  --color-map-outer: #1a1f16;
 }
 
 /* ══ Optional Theme Families (refined for crisp 1px industrial contrast) ══ */
@@ -275,7 +286,7 @@ html:lang(ja) {
 body {
   background-color: var(--color-sky-soft);
   color: var(--color-ink);
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  font-variant-numeric: tabular-nums;
 }
 
 /* Browser surfaces: selection, caret, focus rings, scrollbars */

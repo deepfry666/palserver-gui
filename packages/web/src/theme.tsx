@@ -135,7 +135,7 @@ export function ThemeToggle() {
   return (
     <button
       type="button"
-      className="inline-flex size-8 items-center justify-center rounded-lg border border-line bg-card text-ink-muted transition hover:border-pal/60 hover:bg-card-soft hover:text-ink active:scale-95"
+      className="inline-flex size-8 items-center justify-center rounded-full border border-line/80 bg-card-soft text-ink-muted transition hover:border-pal/50 hover:text-ink active:scale-95"
       onClick={toggle}
       title={t("外觀:{label}(點擊切換)", { label })}
       aria-label={t("外觀:{label}(點擊切換)", { label })}

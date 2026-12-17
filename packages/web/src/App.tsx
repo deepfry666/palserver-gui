@@ -26,6 +26,7 @@ import { MonitorTab } from "./MonitorTab";
 import { DEV_MONITOR_SNAPSHOT } from "./devMonitorFixture";
 import { ConnectFlow } from "./ConnectFlow";
 import { SettingsModal } from "./SettingsModal";
+import { ThemePicker } from "./ThemePicker";
 import { SystemReviewCard } from "./SystemReviewCard";
 import { InstanceDetailPage } from "./InstanceDetail";
 import { DirectoryPicker } from "./DirectoryPicker";
@@ -97,27 +98,42 @@ function MapPage() {
 
 /** Dev-only preview harness for MonitorTab fixture verification (not exposed in production). */
 function DevMonitorPreview() {
-  const client = useRef(new AgentClient({ url: "", token: "" }, () => {})).current;
-  useEffect(() => {
-    try {
+  const client = useRef(new AgentClient({ url: "http://127.0.0.1:1", token: "" }, () => {})).current;
+  const params = new URLSearchParams(window.location.search);
+  const initialView = params.get("view");
+  const initialModal = params.get("modal");
+  const [showSettings, setShowSettings] = useState(initialModal === "settings");
+  const [showThemes, setShowThemes] = useState(initialModal === "themes");
+  try {
+    if (initialView === "pals" || initialView === "ops" || initialView === "warehouse") {
+      localStorage.setItem("palserver.monitor.sectionView", initialView);
+    } else if (!localStorage.getItem("palserver.monitor.sectionView")) {
       localStorage.setItem("palserver.monitor.sectionView", "ops");
-    } catch {
-      /* ignore */
     }
-  }, []);
+  } catch {
+    /* ignore */
+  }
   return (
     <div className="min-h-screen bg-sky-soft text-ink">
+      {showSettings && (
+        <SettingsModal
+          client={client}
+          conn={{ url: "http://127.0.0.1:8250", token: "dev-preview-token" }}
+          onClose={() => setShowSettings(false)}
+        />
+      )}
+      {showThemes && <ThemePicker onClose={() => setShowThemes(false)} />}
       <header className="sticky top-0 z-30 flex h-12 shrink-0 items-center justify-between gap-2 border-b border-line bg-card/95 px-4 backdrop-blur-xs">
         <div className="flex items-center gap-2 text-sm font-bold">
           <span>palserver GUI</span>
-          <span className="rounded bg-card-soft px-1.5 py-0.5 text-[10px] text-ink-muted">DEV FIXTURE</span>
+          <span className="rounded-full bg-card-soft px-2 py-0.5 text-[10px] text-ink-muted">DEV FIXTURE</span>
         </div>
         <div className="flex items-center gap-2">
           <LangSelect />
           <ThemeToggle />
         </div>
       </header>
-      <div className="mx-auto max-w-[1600px] px-4 py-4 sm:px-6">
+      <div className="mx-auto max-w-[1600px] px-4 py-5 sm:px-6">
         <MonitorTab client={client} instanceId="dev-fixture" running devSnapshot={DEV_MONITOR_SNAPSHOT} />
       </div>
     </div>

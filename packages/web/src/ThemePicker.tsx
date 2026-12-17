@@ -29,11 +29,11 @@ interface ThemeDef {
 const THEMES: ThemeDef[] = [
   {
     family: "pal",
-    name: "帕魯原色",
-    blurb: "工業白 / 深炭灰",
+    name: "帕魯暖色",
+    blurb: "暖米草綠 / 焙棕夜",
     preview: {
-      light: { bg: "#f8fafc", card: "#ffffff", accent: "#2563eb", ink: "#0f172a", accentText: "#ffffff" },
-      dark: { bg: "#09090b", card: "#111114", accent: "#3b82f6", ink: "#f4f4f5", accentText: "#ffffff" },
+      light: { bg: "#f6f1e7", card: "#fffdf8", accent: "#3f8f5a", ink: "#3b3226", accentText: "#ffffff" },
+      dark: { bg: "#1c1813", card: "#26211a", accent: "#5cb87a", ink: "#f3ece1", accentText: "#1c1813" },
     },
   },
   {

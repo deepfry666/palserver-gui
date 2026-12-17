@@ -619,6 +619,81 @@ function facilityPatternKey(mapObjectId: string): string {
   return clean.replace(/_/g, " ") || mapObjectId;
 }
 
+const FACILITY_ICON_PATTERNS: [RegExp, string][] = [
+  [/StonePit/i, "technologies/T_icon_buildObject_StonePit.webp"],
+  [/StationDeforest.*3/i, "technologies/T_icon_buildObject_StationDeforest3.webp"],
+  [/StationDeforest|WoodStorage|WoodBench|LoggingSite|LumberSite|TreeFarm/i, "technologies/T_icon_buildObject_StationDeforest2.webp"],
+  [/CopperPit_?2|OreMiningSite2|CopperMine2/i, "technologies/T_icon_buildObject_CopperPit_2.webp"],
+  [/CopperPit|OreMiningSite|CopperMine/i, "technologies/T_icon_buildObject_CopperPit.webp"],
+  [/CoalPit|CoalMine/i, "technologies/T_icon_buildObject_CoalPit.webp"],
+  [/SulfurPit|SulfurMine/i, "technologies/T_icon_buildObject_SulfurPit.webp"],
+  [/QuartzPit|PureQuartzMine|QuartzMine/i, "technologies/T_icon_buildObject_QuartzPit.webp"],
+  [/FarmBlockV2_Berries|BerryFarm/i, "technologies/T_icon_buildObject_FarmBlockV2_Berries.webp"],
+  [/FarmBlockV2_Wheat|WheatFarm/i, "technologies/T_icon_buildObject_FarmBlockV2_wheet.webp"],
+  [/FarmBlockV2_Tomato|TomatoFarm/i, "technologies/T_icon_buildObject_FarmBlockV2_tomato.webp"],
+  [/FarmBlockV2_Lettuce|LettuceFarm/i, "technologies/T_icon_buildObject_FarmBlockV2_Lettuce.webp"],
+  [/FarmBlockV2_Carrot|CarrotFarm/i, "technologies/T_icon_buildObject_FarmBlockV2_Carrot.webp"],
+  [/FarmBlockV2_Onion|OnionFarm/i, "technologies/T_icon_buildObject_FarmBlockV2_Onion.webp"],
+  [/FarmBlockV2_Potato|PotatoFarm/i, "technologies/T_icon_buildObject_FarmBlockV2_Potato.webp"],
+  [/MonsterFarm|Ranch/i, "technologies/T_icon_buildObject_MonsterFarm.webp"],
+  [/ElectricKitchen/i, "technologies/T_icon_buildObject_ElectricKitchen.webp"],
+  [/CookingStove/i, "technologies/T_icon_buildObject_CookingStove.webp"],
+  [/Campfire/i, "technologies/T_icon_buildObject_CampFire.webp"],
+  [/AncientBlastFurnace/i, "technologies/T_icon_buildObject_AncientBlastFurnace.webp"],
+  [/BlastFurnace.*3|ElectricFurnace/i, "technologies/T_icon_buildObject_BlastFurnace3.webp"],
+  [/BlastFurnace.*2|ImprovedFurnace/i, "technologies/T_icon_buildObject_BlastFurnace_2.webp"],
+  [/BlastFurnace|Furnace/i, "technologies/T_icon_buildObject_BlastFurnace.webp"],
+  [/WeaponFactory.*0?3/i, "technologies/T_icon_buildObject_WeaponFactory_Dirty_03.webp"],
+  [/WeaponFactory.*0?2/i, "technologies/T_icon_buildObject_WeaponFactory_Dirty_02.webp"],
+  [/WeaponFactory/i, "technologies/T_icon_buildObject_WeaponFactory_Dirty_01.webp"],
+  [/SphereFactory.*0?4/i, "technologies/T_icon_buildObject_SphereFactory_Black_04.webp"],
+  [/SphereFactory.*0?3/i, "technologies/T_icon_buildObject_SphereFactory_Black_03.webp"],
+  [/SphereFactory.*0?2/i, "technologies/T_icon_buildObject_SphereFactory_Black_02.webp"],
+  [/SphereFactory|SphereWorkbench/i, "technologies/T_icon_buildObject_SphereFactory_Black_01.webp"],
+  [/Factory_Hard.*0?4/i, "technologies/T_icon_buildObject_Factory_Hard_04.webp"],
+  [/Factory_Hard.*0?3|Factory.*3/i, "technologies/T_icon_buildObject_Factory_Hard_03.webp"],
+  [/Factory_Hard.*0?2|Factory.*2/i, "technologies/T_icon_buildObject_Factory_Hard_02.webp"],
+  [/Factory|WorkBench_02|HighQualityWorkBench/i, "technologies/T_icon_buildObject_Factory_Hard_01.webp"],
+  [/AncientWorkBench/i, "technologies/T_icon_buildObject_AncientWorkBench.webp"],
+  [/WorkBench/i, "technologies/T_icon_buildObject_WorkBench.webp"],
+  [/MedicineFacility.*0?3/i, "technologies/T_icon_buildObject_MedicineFacility_03.webp"],
+  [/MedicineFacility.*0?2|MedicineBench.*0?3|ElectricMedicine/i, "technologies/T_icon_buildObject_MedicineFacility_02.webp"],
+  [/MedicineFacility|MedicineBench/i, "technologies/T_icon_buildObject_MedicineFacility_01.webp"],
+  [/IceCrusher|Crusher.*0?2|RefrigeratedCrusher/i, "technologies/T_icon_buildObject_IceCrusher.webp"],
+  [/Crusher/i, "technologies/T_icon_buildObject_Crusher.webp"],
+  [/FlourMill/i, "technologies/T_icon_buildObject_FlourMill.webp"],
+  [/ElectricGenerator.*Large|LargeElectricGenerator|PowerGenerator.*0?2/i, "technologies/T_icon_buildObject_ElectricGenerator_Large.webp"],
+  [/ManualElectricGenerator/i, "technologies/T_icon_buildObject_ManualElectricGenerator.webp"],
+  [/ElectricGenerator|PowerGenerator/i, "technologies/T_icon_buildObject_EnergyGenerator_Electric.webp"],
+  [/MultiElectricHatchingPalEggWithBreed/i, "technologies/T_icon_buildObject_MultiElectricHatchingPalEggWithBreed.webp"],
+  [/MultiElectricHatchingPalEgg/i, "technologies/T_icon_buildObject_MultiElectricHatchingPalEgg.webp"],
+  [/MultiHatchingPalEgg/i, "technologies/T_icon_buildObject_MultiHatchingPalEgg.webp"],
+  [/ElectricHatchingPalEgg|EggIncubator.*0?2|ElectricIncubator/i, "technologies/T_icon_buildObject_ElectricHatchingPalEgg.webp"],
+  [/HatchingPalEgg|EggIncubator/i, "technologies/T_icon_buildObject_HatchingPalEgg.webp"],
+  [/BreedingFarm|BreedFarm/i, "technologies/T_icon_buildObject_BreedFarm.webp"],
+  [/Expedition|PalDispatch/i, "technologies/T_icon_buildObject_Expedition.webp"],
+  [/LabResearch|(?:^|_)Lab(?:$|_)|ResearchLab|PalLab|LaborResearch/i, "technologies/T_icon_buildObject_Lab.webp"],
+  [/CoolerPalFoodBox/i, "technologies/T_icon_buildObject_CoolerPalFoodBox.webp"],
+  [/PalFoodBox|FoodBox|FeedBox/i, "technologies/T_icon_buildObject_PalFoodBox.webp"],
+  [/PalMedicineBox|MedicineRack|MedicineBox|MedicalBox/i, "technologies/T_icon_buildObject_PalMedicineBox.webp"],
+  [/Ancient_?Spa/i, "technologies/T_icon_buildObject_Ancient_Spa.webp"],
+  [/Spa3/i, "technologies/T_icon_buildObject_Spa3.webp"],
+  [/Spa2|HighGradeSpa|HotSpring2/i, "technologies/T_icon_buildObject_Spa_2.webp"],
+  [/(?:^|_)Spa(?:$|_|\d)|HotSpring/i, "technologies/T_icon_buildObject_Spa.webp"],
+  [/MedicalPalBed.*0?4|PalBed.*3|LargePalBed|FluffyPalBed/i, "technologies/T_icon_buildObject_MedicalPalBed_03.webp"],
+  [/MedicalPalBed|PalBed/i, "technologies/T_icon_buildObject_MedicalPalBed_02.webp"],
+  [/PalBox/i, "technologies/T_icon_buildObject_PalBoxV2.webp"],
+  [/ItemChest/i, "technologies/T_icon_buildObject_ItemChest_03.webp"],
+];
+
+function resolveFacilityIconUrl(mapObjectId: string, fallbackItem?: GameEntity): string | undefined {
+  for (const [re, relPath] of FACILITY_ICON_PATTERNS) {
+    if (re.test(mapObjectId)) return `/game-data/${relPath}`;
+  }
+  if (fallbackItem?.icon) return itemIconUrl(fallbackItem.icon);
+  return undefined;
+}
+
 function localizeFacilityName(mapObjectId: string): string {
   return t(facilityPatternKey(mapObjectId));
 }
@@ -666,7 +741,7 @@ const FACILITY_CATEGORY_LABEL: Record<MonitorFacilityCategory, string> = {
 /* ── 道具、時間與樣式 helper ── */
 
 const surfaceCard =
-  "rounded-(--radius-cute) border border-line bg-card shadow-(--shadow-cute)";
+  "rounded-(--radius-cute) border border-line/80 bg-card shadow-(--shadow-cute)";
 
 function buildItemLowerMap(gameData: GameData | null): Map<string, GameEntity> {
   const m = new Map<string, GameEntity>();
@@ -856,7 +931,7 @@ export function MonitorTab({
   }, [scrollToAnchor, setSectionView]);
 
   const jumpToOpsTarget = useCallback(
-    (anchor: "gathering" | "feed" | "med" | "beds" | "springs" | "power" | "lab") => {
+    (anchor: "gathering" | "crafting" | "feed" | "med" | "beds" | "springs" | "power" | "lab") => {
       setSectionView("ops");
       scrollToAnchor(anchor, "center");
     },
@@ -1607,9 +1682,27 @@ export function MonitorTab({
   const feedLow = !!camp && !feedEmpty && camp.logistics.totalFoodCount < 100;
   const medEmpty = !!camp && (!camp.logistics.hasMedicineBox || camp.logistics.medicineTotalCount === 0);
   const powerPct = camp?.production.power.hasGenerator ? camp.production.power.chargePct : null;
+  const producingCount = camp
+    ? camp.production.craftingStations.filter(
+        (st) =>
+          classifyCraftingStation(
+            st,
+            resolveFacilityWorkers(st.facilityId, st.assignedWorkers, workers, workerById),
+          ) === "producing",
+      ).length
+    : 0;
+  const fullGatheringCount = camp
+    ? camp.production.gatheringSites.filter((s) => s.isFull9999).length
+    : 0;
+  const topFoodEnt = camp?.logistics.foodBreakdown[0]
+    ? findItem(gameData, itemLowerMap, camp.logistics.foodBreakdown[0].itemId)
+    : undefined;
+  const topMedEnt = camp?.logistics.medicineItems[0]
+    ? findItem(gameData, itemLowerMap, camp.logistics.medicineItems[0].itemId)
+    : undefined;
 
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-col gap-4">
       {error && (
         <div role="alert" className={`${errorCls} flex items-start gap-2 border border-berry/30`}>
           <FiAlertTriangle className="mt-0.5 size-4 shrink-0" />
@@ -1635,20 +1728,30 @@ export function MonitorTab({
       )}
 
       {/* ════════════════════════════════════════════════════════════════
-          Section A: Flattened 2-Layer Console Command Header
-          Layer 1: Camp Selector + Work Intensity + Bridge + Refresh
-          Layer 2: Left-Aligned Primary View Switcher + Interactive Clickable KPIs + Alerts
+          Section A: Warm Organic Command Header + Capsule Tabs + 6 KPI Cards
          ════════════════════════════════════════════════════════════════ */}
-      <section className={`${surfaceCard} relative flex flex-col divide-y divide-line`}>
-        {/* Layer 1: Primary Control Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-pal/12 text-pal">
-              <FiMonitor className="size-4" />
+      <div className="flex flex-col gap-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-pal text-sm font-bold text-white shadow-xs">
+              <FiMonitor className="size-4.5" />
             </span>
-            <h2 className="text-sm font-bold tracking-tight text-ink">{t("監控台")}</h2>
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+              <h2 className="truncate text-lg font-bold tracking-tight text-ink">
+                {camp?.guildName || t("監控台")}
+              </h2>
+              {camp && (
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted tabular-nums">
+                  {camp.level !== null && <span>Lv.{camp.level}</span>}
+                  <span>·</span>
+                  <span>
+                    {Math.round(camp.mapCoord.x)}, {Math.round(camp.mapCoord.y)}
+                  </span>
+                </span>
+              )}
+            </div>
 
-            {camps.length > 1 ? (
+            {camps.length > 1 && (
               <div className="relative inline-flex items-center">
                 <select
                   aria-label={t("切換據點")}
@@ -1657,7 +1760,7 @@ export function MonitorTab({
                     setSelectedCampId(e.target.value);
                     setSelectedMapPalId(null);
                   }}
-                  className="h-7 max-w-[240px] cursor-pointer appearance-none rounded-lg border border-line bg-card-soft py-0 pr-7 pl-2.5 text-xs font-semibold text-ink outline-none transition hover:border-pal/60 focus-visible:border-pal"
+                  className="h-8 max-w-[220px] cursor-pointer appearance-none rounded-full border border-line bg-card py-0 pr-8 pl-3 text-xs font-semibold text-ink outline-none transition hover:border-pal/60 focus-visible:border-pal"
                 >
                   {camps.map((c, idx) => (
                     <option key={c.id} value={c.id}>
@@ -1665,32 +1768,13 @@ export function MonitorTab({
                     </option>
                   ))}
                 </select>
-                <FiChevronDown className="pointer-events-none absolute top-1/2 right-2 size-3.5 -translate-y-1/2 text-ink-muted" />
+                <FiChevronDown className="pointer-events-none absolute top-1/2 right-2.5 size-3.5 -translate-y-1/2 text-ink-muted" />
               </div>
-            ) : null}
-
-            {camp && (
-              <span className="hidden items-center gap-1 rounded-md border border-line bg-card-soft px-2 py-0.5 text-[11px] font-medium text-ink-muted md:inline-flex">
-                <span className="max-w-28 truncate font-semibold text-ink">{camp.guildName}</span>
-                {camp.level !== null && (
-                  <span className="font-mono text-[10px] tabular-nums">Lv.{camp.level}</span>
-                )}
-              </span>
-            )}
-
-            {camp && (
-              <span
-                className="hidden items-center gap-1 rounded-md bg-card-soft px-2 py-0.5 font-mono text-[11px] font-medium text-ink-muted tabular-nums sm:inline-flex"
-                title={t("快照更新於 {time}", { time: fmtTimeShort(snapshot?.generatedAt ?? null) })}
-              >
-                <FiMapPin className="size-3 text-pal" />
-                {Math.round(camp.mapCoord.x)}, {Math.round(camp.mapCoord.y)}
-              </span>
             )}
 
             {campHibernated && (
               <span
-                className="inline-flex items-center gap-1 rounded-md border border-hibernated/35 bg-hibernated/10 px-2 py-0.5 text-[11px] font-semibold text-hibernated"
+                className="inline-flex items-center gap-1 rounded-full bg-hibernated/14 px-2.5 py-0.5 text-xs font-semibold text-hibernated"
                 title={t(
                   "據點目前處於休眠狀態（尚無玩家在附近載入區塊）：工作強度、工作適性開關、取消指派與召回皆可正常操作；「固定指派至設施」需等有玩家靠近據點後才能生效。",
                 )}
@@ -1699,18 +1783,76 @@ export function MonitorTab({
                 {t("據點休眠中")}
               </span>
             )}
+
+            {/* Capsule Segmented View Switcher (.tabs) */}
+            {camp && (
+              <div
+                className="inline-flex flex-wrap items-center gap-0.5 rounded-full bg-card-soft p-1"
+                role="tablist"
+                aria-label={t("檢視區塊")}
+              >
+                {(
+                  [
+                    {
+                      id: "pals",
+                      label: t("帕魯監控"),
+                      count: camp.workerCount,
+                    },
+                    {
+                      id: "ops",
+                      label: t("產線與後勤"),
+                      count: null,
+                    },
+                    {
+                      id: "warehouse",
+                      label: t("倉庫檢索"),
+                      count: camp.warehouse.uniqueItemKinds,
+                    },
+                  ] as const
+                ).map((item) => {
+                  const active = sectionView === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => setSectionView(item.id)}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-pal ${
+                        active
+                          ? "bg-card text-ink shadow-xs"
+                          : "text-ink-muted hover:text-ink"
+                      }`}
+                    >
+                      <span>{item.label}</span>
+                      {item.count !== null && (
+                        <span
+                          className={`rounded-full px-1.5 py-0.5 text-[10px] leading-none font-semibold tabular-nums ${
+                            active
+                              ? "bg-pal/14 text-pal"
+                              : "bg-card/60 text-ink-muted"
+                          }`}
+                        >
+                          {item.count.toLocaleString()}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            {/* Work Intensity Segmented Switch */}
+            {/* Work Intensity Segmented Pill Switch */}
             {camp && (
               <div
-                className="inline-flex items-center rounded-lg border border-line bg-card-soft p-0.5"
+                className="inline-flex items-center rounded-full bg-card-soft p-0.5"
                 role="group"
                 aria-label={t("工作強度")}
               >
                 <span
-                  className="hidden items-center px-1.5 text-[11px] font-semibold text-ink-muted md:inline-flex"
+                  className="hidden items-center px-2 text-[11px] font-semibold text-ink-muted md:inline-flex"
                   title={t("工作強度")}
                 >
                   <FiSliders className="size-3 text-pal" />
@@ -1730,7 +1872,7 @@ export function MonitorTab({
                           : t("需啟用並連線 PalMonitorBridge 才能切換工作強度")
                       }
                       onClick={() => onSetWorkHard(mode)}
-                      className={`rounded-md px-2.5 py-0.5 text-[11px] font-semibold transition focus-visible:outline-2 focus-visible:outline-pal ${
+                      className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition focus-visible:outline-2 focus-visible:outline-pal ${
                         active
                           ? meta.activeCls
                           : "text-ink-muted hover:text-ink disabled:hover:text-ink-muted"
@@ -1743,7 +1885,7 @@ export function MonitorTab({
               </div>
             )}
 
-            {/* Bridge Status Dot + Compact Popover */}
+            {/* Bridge Status Pill + Compact Popover */}
             {bridge && (
               <div ref={bridgePopoverRef} className="relative">
                 <button
@@ -1751,12 +1893,12 @@ export function MonitorTab({
                   onClick={() => setBridgeOpen((v) => !v)}
                   aria-expanded={bridgeOpen}
                   title={t("檢視與管理 PalMonitorBridge 即時橋接狀態")}
-                  className={`inline-flex h-7 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-semibold transition focus-visible:outline-2 focus-visible:outline-pal ${
+                  className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-pal ${
                     bridge.running && !bridge.stale
-                      ? "border-grass/40 bg-grass/10 text-grass hover:bg-grass/15"
+                      ? "bg-grass/14 text-grass hover:bg-grass/20"
                       : bridge.installed && !bridge.enabled
-                        ? "border-line bg-card-soft text-ink-muted hover:border-pal/60"
-                        : "border-sun/45 bg-sun/10 text-sun-text hover:bg-sun/15"
+                        ? "bg-card-soft text-ink-muted hover:text-ink"
+                        : "bg-sun/16 text-sun-text hover:bg-sun/24"
                   }`}
                 >
                   <span
@@ -1777,13 +1919,13 @@ export function MonitorTab({
                 </button>
 
                 {bridgeOpen && (
-                  <div className="absolute top-full right-0 z-40 mt-1.5 w-80 max-w-[calc(100vw-2rem)] rounded-(--radius-cute) border border-line bg-card p-3 shadow-(--shadow-cute-hover)">
+                  <div className="absolute top-full right-0 z-40 mt-1.5 w-80 max-w-[calc(100vw-2rem)] rounded-(--radius-cute) border border-line bg-card p-3.5 shadow-(--shadow-cute-hover)">
                     <div className="flex items-center justify-between gap-2">
                       <BridgeStatusBadge bridge={bridge} />
                       <button
                         type="button"
                         onClick={() => setBridgeOpen(false)}
-                        className="rounded-md p-1 text-ink-muted transition hover:bg-card-soft hover:text-ink"
+                        className="rounded-full p-1 text-ink-muted transition hover:bg-card-soft hover:text-ink"
                         aria-label={t("關閉")}
                       >
                         <FiX className="size-3.5" />
@@ -1806,13 +1948,13 @@ export function MonitorTab({
                                 : t("等待遊戲端橋接心跳中（目前顯示唯讀資料；剛安裝請重啟伺服器）。")}
                     </p>
                     {bridge.lastError && (
-                      <p className="mt-1.5 rounded-lg bg-berry/10 px-2 py-1 text-[11px] font-semibold text-berry">
+                      <p className="mt-1.5 rounded-xl bg-berry/10 px-2.5 py-1.5 text-[11px] font-semibold text-berry">
                         {bridge.lastError}
                       </p>
                     )}
 
                     {/* Data source metadata */}
-                    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line pt-2 text-[11px] text-ink-muted tabular-nums">
+                    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-dashed border-line pt-2 text-[11px] text-ink-muted tabular-nums">
                       <span>
                         {t("快照更新於 {time}", {
                           time: fmtTimeShort(snapshot?.generatedAt ?? null),
@@ -1830,7 +1972,7 @@ export function MonitorTab({
                     </div>
 
                     {bridge.supported && (
-                      <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-line pt-2.5">
+                      <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-dashed border-line pt-2.5">
                         {!bridge.installed ? (
                           <button
                             type="button"
@@ -1883,19 +2025,19 @@ export function MonitorTab({
               </div>
             )}
 
-            {/* Compact Refresh Controls */}
+            {/* Compact Refresh Pill Controls */}
             <button
               type="button"
               onClick={() => setAutoRefresh((v) => !v)}
               title={autoRefresh ? t("每 5 秒自動重新整理監控台資料") : t("自動更新已暫停")}
-              className={`inline-flex h-7 items-center gap-1 rounded-lg border px-2 text-[11px] font-semibold transition focus-visible:outline-2 focus-visible:outline-pal ${
+              className={`inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-semibold tabular-nums transition focus-visible:outline-2 focus-visible:outline-pal ${
                 autoRefresh
-                  ? "border-pal/40 bg-pal/10 text-pal"
-                  : "border-line bg-card-soft text-ink-muted hover:text-ink"
+                  ? "bg-pal/14 text-pal"
+                  : "bg-card-soft text-ink-muted hover:text-ink"
               }`}
             >
               {autoRefresh ? <FiPlay className="size-3" /> : <FiPause className="size-3" />}
-              <span className="font-mono tabular-nums">5s</span>
+              <span>5s</span>
             </button>
             <button
               type="button"
@@ -1903,7 +2045,7 @@ export function MonitorTab({
               disabled={refreshing}
               title={t("重新整理")}
               aria-label={t("重新整理")}
-              className="grid size-7 place-items-center rounded-lg border border-line bg-card text-ink-muted transition hover:border-pal/60 hover:bg-card-soft hover:text-pal disabled:opacity-50"
+              className="grid size-8 place-items-center rounded-full bg-card-soft text-ink-muted transition hover:bg-line hover:text-pal disabled:opacity-50"
             >
               <FiRefreshCw className={`size-3.5 ${refreshing ? "animate-spin" : ""}`} />
             </button>
@@ -1913,211 +2055,135 @@ export function MonitorTab({
               disabled={refreshing}
               title={t("強制重新解析 Level.sav 存檔以更新儲物箱與設施資料")}
               aria-label={t("重讀存檔")}
-              className="grid size-7 place-items-center rounded-lg border border-line bg-card text-ink-muted transition hover:border-pal/60 hover:bg-card-soft hover:text-pal disabled:opacity-50"
+              className="grid size-8 place-items-center rounded-full bg-card-soft text-ink-muted transition hover:bg-line hover:text-pal disabled:opacity-50"
             >
               <FiLayers className="size-3.5" />
             </button>
           </div>
         </div>
 
-        {/* Layer 2: Left-Aligned Primary View Navigation + Clickable Interactive KPI Bar */}
+        {/* 6 Independent KPI Stat Cards (.stats) */}
         {camp && (
-          <div className="flex flex-col gap-2.5 px-3.5 py-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2.5">
-              {/* Left-Aligned Large Segmented View Switcher */}
-              <div
-                className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-line bg-card-soft p-1"
-                role="tablist"
-                aria-label={t("檢視區塊")}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            <button
+              type="button"
+              onClick={jumpToWorkers}
+              className="flex flex-col items-start rounded-[14px] border border-line/80 bg-card px-4 py-3 text-left shadow-(--shadow-cute) transition hover:border-pal/50 active:scale-[0.99]"
+              title={t("點擊切換至帕魯監控視圖")}
+            >
+              <span className="text-xs font-medium text-ink-muted">{t("工作帕魯")}</span>
+              <span className="mt-1 text-[22px] leading-tight font-bold text-ink tabular-nums">
+                {camp.workerCount}
+                {camp.maxWorkers !== null && (
+                  <span className="ml-1 text-sm font-medium text-ink-muted">/ {camp.maxWorkers}</span>
+                )}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => jumpToOpsTarget("crafting")}
+              className="flex flex-col items-start rounded-[14px] border border-line/80 bg-card px-4 py-3 text-left shadow-(--shadow-cute) transition hover:border-pal/50 active:scale-[0.99]"
+            >
+              <span className="text-xs font-medium text-ink-muted">{t("生產中")}</span>
+              <span className="mt-1 text-[22px] leading-tight font-bold text-grass tabular-nums">
+                {producingCount}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => jumpToOpsTarget("gathering")}
+              className="flex flex-col items-start rounded-[14px] border border-line/80 bg-card px-4 py-3 text-left shadow-(--shadow-cute) transition hover:border-sun/60 active:scale-[0.99]"
+            >
+              <span className="text-xs font-medium text-ink-muted">{t("滿倉")}</span>
+              <span
+                className={`mt-1 text-[22px] leading-tight font-bold tabular-nums ${
+                  fullGatheringCount > 0 ? "text-sun-text" : "text-ink"
+                }`}
               >
-                {(
-                  [
-                    {
-                      id: "pals",
-                      label: t("帕魯監控"),
-                      icon: <FiUsers className="size-3.5" />,
-                      count: camp.workerCount,
-                    },
-                    {
-                      id: "ops",
-                      label: t("產線與後勤"),
-                      icon: <FiTool className="size-3.5" />,
-                      count:
-                        camp.production.gatheringSites.length +
-                        camp.production.craftingStations.length,
-                    },
-                    {
-                      id: "warehouse",
-                      label: t("倉庫檢索"),
-                      icon: <FiBox className="size-3.5" />,
-                      count: camp.warehouse.totalItems,
-                    },
-                  ] as const
-                ).map((item) => {
-                  const active = sectionView === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      onClick={() => setSectionView(item.id)}
-                      className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-pal ${
-                        active
-                          ? "bg-card text-ink shadow-xs ring-1 ring-line"
-                          : "text-ink-muted hover:bg-card/60 hover:text-ink"
-                      }`}
-                    >
-                      <span className={active ? "text-pal" : "text-ink-muted"}>{item.icon}</span>
-                      <span>{item.label}</span>
-                      {item.count !== null && (
-                        <span
-                          className={`rounded px-1.5 py-0.5 font-mono text-[10px] leading-none font-semibold tabular-nums ${
-                            active
-                              ? "bg-pal/12 text-pal"
-                              : "bg-card text-ink-muted"
-                          }`}
-                        >
-                          {item.count.toLocaleString()}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
+                {fullGatheringCount}
+              </span>
+            </button>
 
-              {/* Interactive Clickable KPI Metric Buttons */}
-              <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold tabular-nums">
-                <button
-                  type="button"
-                  onClick={jumpToWorkers}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1 text-ink transition hover:border-pal/60 hover:bg-pal/8 hover:text-pal active:scale-[0.98]"
-                  title={t("點擊切換至帕魯監控視圖")}
-                >
-                  <FiUsers className="size-3.5 text-pal" />
-                  <span className="text-ink-muted">{t("工作")}</span>
-                  <span className="font-mono font-bold">
-                    {camp.workerCount}
-                    {camp.maxWorkers !== null ? `/${camp.maxWorkers}` : ""}
-                  </span>
-                </button>
+            <button
+              type="button"
+              onClick={() => jumpToOpsTarget("feed")}
+              className="flex flex-col items-start rounded-[14px] border border-line/80 bg-card px-4 py-3 text-left shadow-(--shadow-cute) transition hover:border-pal/50 active:scale-[0.99]"
+              title={`${t("飼料箱")} (${camp.logistics.feedBoxes.length})`}
+            >
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted">
+                <ItemThumb ent={topFoodEnt} label={t("飼料")} size="size-4.5" />
+                {t("飼料")}
+              </span>
+              <span
+                className={`mt-1 text-[22px] leading-tight font-bold tabular-nums ${
+                  feedEmpty ? "text-berry" : feedLow ? "text-sun-text" : "text-ink"
+                }`}
+              >
+                {camp.logistics.totalFoodCount.toLocaleString()}
+              </span>
+            </button>
 
-                <button
-                  type="button"
-                  onClick={() => jumpToOpsTarget("beds")}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 transition active:scale-[0.98] ${
-                    camp.logistics.beds.deficit > 0
-                      ? "border-berry/40 bg-berry/8 text-berry hover:bg-berry/15"
-                      : "border-line bg-card text-ink hover:border-pal/60 hover:bg-pal/8"
-                  }`}
-                  title={`${t("床位 / 帕魯")}: ${camp.logistics.beds.total} / ${camp.logistics.beds.workers}`}
-                >
-                  <GiBed className={`size-3.5 ${camp.logistics.beds.deficit > 0 ? "text-berry" : "text-pal"}`} />
-                  <span className={camp.logistics.beds.deficit > 0 ? "" : "text-ink-muted"}>{t("床")}</span>
-                  <span className="font-mono font-bold">
-                    {camp.logistics.beds.total}
-                    {camp.logistics.beds.deficit > 0 ? ` (-${camp.logistics.beds.deficit})` : ""}
-                  </span>
-                </button>
+            <button
+              type="button"
+              onClick={() => jumpToOpsTarget("med")}
+              className="flex flex-col items-start rounded-[14px] border border-line/80 bg-card px-4 py-3 text-left shadow-(--shadow-cute) transition hover:border-pal/50 active:scale-[0.99]"
+              title={
+                camp.logistics.hasMedicineBox
+                  ? `${t("醫藥箱")}：${camp.logistics.medicineTotalCount}`
+                  : t("據點尚未建造醫藥箱")
+              }
+            >
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted">
+                <ItemThumb ent={topMedEnt} label={t("藥品")} size="size-4.5" />
+                {t("藥品")}
+              </span>
+              <span
+                className={`mt-1 text-[22px] leading-tight font-bold tabular-nums ${
+                  medEmpty ? "text-berry" : "text-ink"
+                }`}
+              >
+                {camp.logistics.medicineTotalCount.toLocaleString()}
+              </span>
+            </button>
 
-                <button
-                  type="button"
-                  onClick={() => jumpToOpsTarget("springs")}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1 text-ink transition hover:border-pal/60 hover:bg-pal/8 active:scale-[0.98]"
-                  title={
-                    camp.logistics.hotSprings.workersPerSpring !== null
-                      ? `${t("溫泉配置")} 1:${camp.logistics.hotSprings.workersPerSpring.toFixed(1)}`
-                      : t("溫泉配置")
-                  }
-                >
-                  <GiHotSurface className="size-3.5 text-cyan-500" />
-                  <span className="text-ink-muted">{t("溫泉")}</span>
-                  <span className="font-mono font-bold">{camp.logistics.hotSprings.total}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => jumpToOpsTarget("feed")}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 transition active:scale-[0.98] ${
-                    feedEmpty
-                      ? "border-berry/40 bg-berry/8 text-berry hover:bg-berry/15"
-                      : feedLow
-                        ? "border-sun/45 bg-sun/10 text-sun-text hover:bg-sun/18"
-                        : "border-line bg-card text-ink hover:border-pal/60 hover:bg-pal/8"
-                  }`}
-                  title={`${t("飼料箱")} (${camp.logistics.feedBoxes.length})`}
-                >
-                  <GiMeal className={`size-3.5 ${feedEmpty ? "text-berry" : feedLow ? "text-sun" : "text-grass"}`} />
-                  <span className={feedEmpty || feedLow ? "" : "text-ink-muted"}>{t("糧")}</span>
-                  <span className="font-mono font-bold">{camp.logistics.totalFoodCount.toLocaleString()}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => jumpToOpsTarget("med")}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 transition active:scale-[0.98] ${
-                    medEmpty
-                      ? "border-berry/40 bg-berry/8 text-berry hover:bg-berry/15"
-                      : "border-line bg-card text-ink hover:border-pal/60 hover:bg-pal/8"
-                  }`}
-                  title={
-                    camp.logistics.hasMedicineBox
-                      ? `${t("醫藥箱")}：${camp.logistics.medicineTotalCount}`
-                      : t("據點尚未建造醫藥箱")
-                  }
-                >
-                  <GiMedicines className={`size-3.5 ${medEmpty ? "text-berry" : "text-teal-500"}`} />
-                  <span className={medEmpty ? "" : "text-ink-muted"}>{t("藥")}</span>
-                  <span className="font-mono font-bold">{camp.logistics.medicineTotalCount.toLocaleString()}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => jumpToOpsTarget("power")}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 transition active:scale-[0.98] ${
-                    powerPct === null
-                      ? "border-line bg-card text-ink-muted hover:border-pal/60 hover:text-ink"
-                      : powerPct < 20
-                        ? "border-berry/40 bg-berry/8 text-berry hover:bg-berry/15"
-                        : powerPct < 50
-                          ? "border-sun/45 bg-sun/10 text-sun-text hover:bg-sun/18"
-                          : "border-line bg-card text-ink hover:border-pal/60 hover:bg-pal/8"
-                  }`}
-                  title={t("電力系統")}
-                >
-                  <FiBatteryCharging
-                    className={`size-3.5 ${
-                      powerPct === null
-                        ? "text-ink-muted"
-                        : powerPct < 20
-                          ? "text-berry"
-                          : powerPct < 50
-                            ? "text-sun"
-                            : "text-grass"
-                    }`}
-                  />
-                  <span className={powerPct !== null && powerPct < 50 ? "" : "text-ink-muted"}>{t("電")}</span>
-                  <span className="font-mono font-bold">
-                    {powerPct !== null ? `${Math.round(powerPct)}%` : "—"}
-                  </span>
-                </button>
-              </div>
-            </div>
-
-            {/* Conditional Single-Line Alert Chips */}
-            {visibleAlerts.length > 0 && (
-              <AlertStrip
-                alerts={visibleAlerts}
-                onAlertClick={handleAlertClick}
-                stuckCount={workerCounts.stuck}
-                canWrite={canWrite}
-                recallingAll={actionBusy === "recall-all-stuck"}
-                onRecallAllStuck={() => void onRecallAllStuck()}
-              />
-            )}
+            <button
+              type="button"
+              onClick={() => jumpToOpsTarget("power")}
+              className="flex flex-col items-start rounded-[14px] border border-line/80 bg-card px-4 py-3 text-left shadow-(--shadow-cute) transition hover:border-pal/50 active:scale-[0.99]"
+              title={t("電力系統")}
+            >
+              <span className="text-xs font-medium text-ink-muted">{t("電力")}</span>
+              <span
+                className={`mt-1 text-[22px] leading-tight font-bold tabular-nums ${
+                  powerPct === null
+                    ? "text-ink-muted"
+                    : powerPct < 20
+                      ? "text-berry"
+                      : powerPct < 50
+                        ? "text-sun-text"
+                        : "text-grass"
+                }`}
+              >
+                {powerPct !== null ? `${Math.round(powerPct)}%` : "—"}
+              </span>
+            </button>
           </div>
         )}
-      </section>
+
+        {/* Conditional Single-Line Alert Capsule Chips */}
+        {camp && visibleAlerts.length > 0 && (
+          <AlertStrip
+            alerts={visibleAlerts}
+            onAlertClick={handleAlertClick}
+            stuckCount={workerCounts.stuck}
+            canWrite={canWrite}
+            recallingAll={actionBusy === "recall-all-stuck"}
+            onRecallAllStuck={() => void onRecallAllStuck()}
+          />
+        )}
+      </div>
 
       {/* 空據點狀態 */}
       {!camp && (
@@ -2140,17 +2206,17 @@ export function MonitorTab({
               className={`${surfaceCard} overflow-hidden ${highlightAnchor === "workers" ? "console-flash" : ""}`}
             >
               {/* Tight Toolbar */}
-              <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <h3 className="inline-flex items-center gap-1.5 text-[13px] font-bold text-ink">
-                    <FiUsers className="size-3.5 text-pal" />
+              <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="inline-flex items-center gap-2 text-sm font-bold text-ink">
+                    <FiUsers className="size-4 text-pal" />
                     {t("據點工作帕魯")}
-                    <span className="rounded-md bg-card-soft px-1.5 py-0.5 font-mono text-[11px] font-semibold text-ink-muted tabular-nums">
+                    <span className="rounded-full bg-card-soft px-2 py-0.5 text-[11px] font-semibold text-ink-muted tabular-nums">
                       {filteredWorkers.length}/{workerCounts.total}
                     </span>
                   </h3>
 
-                  <div className="flex flex-wrap items-center gap-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     {(
                       [
                         { id: "all", label: "全部", count: workerCounts.total },
@@ -2166,16 +2232,16 @@ export function MonitorTab({
                           key={f.id}
                           type="button"
                           onClick={() => setWorkerFilter(f.id)}
-                          className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold transition focus-visible:outline-2 focus-visible:outline-pal ${
+                          className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-pal ${
                             active
-                              ? "border-pal bg-pal text-white"
-                              : "border-line bg-card-soft/70 text-ink-muted hover:border-pal/60 hover:text-ink"
+                              ? "bg-pal text-white"
+                              : "bg-card-soft text-ink-muted hover:bg-line hover:text-ink"
                           }`}
                         >
                           {t(f.label)}
                           {f.count > 0 && (
                             <span
-                              className={`rounded px-1 font-mono text-[10px] tabular-nums ${
+                              className={`rounded-full px-1.5 text-[10px] tabular-nums ${
                                 active
                                   ? "bg-white/25 text-white"
                                   : warnCount
@@ -2328,7 +2394,7 @@ export function MonitorTab({
 
                   {/* 3-Mode Layout Toggle: Compact Table (Default) / 12-Col Matrix / Compact 3-Col Cards */}
                   <div
-                    className="inline-flex rounded-lg border border-line bg-card-soft p-0.5 text-[11px] font-semibold"
+                    className="inline-flex rounded-full bg-card-soft p-0.5 text-xs font-semibold"
                     role="group"
                     aria-label={t("顯示模式")}
                   >
@@ -2343,9 +2409,9 @@ export function MonitorTab({
                         key={m.id}
                         type="button"
                         onClick={() => setViewMode(m.id)}
-                        className={`inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 transition focus-visible:outline-2 focus-visible:outline-pal ${
+                        className={`inline-flex items-center gap-1 rounded-full px-3 py-1 transition focus-visible:outline-2 focus-visible:outline-pal ${
                           viewMode === m.id
-                            ? "bg-card text-ink shadow-xs ring-1 ring-line"
+                            ? "bg-card text-ink shadow-xs"
                             : "text-ink-muted hover:text-ink"
                         }`}
                       >
@@ -2519,9 +2585,10 @@ export function MonitorTab({
               />
 
               {/* Bottom 2-Column Layout: Left Compact Logistics & Systems, Right Dedicated 2D Map */}
-              <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)]">
+              <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)]">
                 <CompactLogisticsAndFacilitiesCard
                   camp={camp}
+                  workerById={workerById}
                   gameData={gameData}
                   itemLowerMap={itemLowerMap}
                   highlightAnchor={highlightAnchor}
@@ -2552,14 +2619,14 @@ export function MonitorTab({
               Section E: Compact Warehouse Chest Search
              ════════════════════════════════════════════════════════════════ */}
           {showWarehouse && (
-            <section ref={warehouseRef} className={`${surfaceCard} flex scroll-mt-16 flex-col gap-3 p-3.5`}>
+            <section ref={warehouseRef} className={`${surfaceCard} flex scroll-mt-16 flex-col gap-3.5 p-5`}>
               <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                  <h3 className="inline-flex shrink-0 items-center gap-1.5 text-[13px] font-extrabold">
-                    <FiBox className="size-3.5 text-pal" />
+                  <h3 className="inline-flex shrink-0 items-center gap-2 text-sm font-bold text-ink">
+                    <FiBox className="size-4 text-pal" />
                     {t("據點倉庫檢索")}
                   </h3>
-                  <span className="text-[11px] font-bold text-ink-muted tabular-nums">
+                  <span className="text-xs font-medium text-ink-muted tabular-nums">
                     {t("{chests} 個儲物箱 · {kinds} 種物品 · 共 {items} 件 · 格位 {used}/{total}", {
                       chests: camp.warehouse.chestCount,
                       kinds: camp.warehouse.uniqueItemKinds,
@@ -2570,7 +2637,7 @@ export function MonitorTab({
                   </span>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     disabled={!canWrite}
@@ -2580,25 +2647,25 @@ export function MonitorTab({
                         ? t("開啟線上玩家背包並一鍵 Quick Stack 歸檔至此據點倉庫")
                         : t("需啟用 PalMonitorBridge v1.1.0 才能操作玩家背包")
                     }
-                    className="inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-pal/45 bg-pal/10 px-2.5 text-[11px] font-bold text-pal transition hover:bg-pal hover:text-white disabled:opacity-45"
+                    className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-pal px-3.5 text-xs font-semibold text-white transition hover:bg-pal-strong disabled:opacity-45"
                   >
                     <FiLayers className="size-3.5 shrink-0" />
                     {t("從背包存庫 / Quick Stack")}
                     {onlinePlayers.length > 0 && (
-                      <span className="rounded bg-card/80 px-1 font-mono text-[10px] text-ink tabular-nums">
+                      <span className="rounded-full bg-white/25 px-1.5 text-[10px] text-white tabular-nums">
                         {onlinePlayers.length}
                       </span>
                     )}
                   </button>
 
                   {camp.warehouse.guildChest && (
-                    <div className="inline-flex h-7 shrink-0 items-center rounded-full border border-line bg-card-soft p-0.5 text-[11px] font-extrabold">
+                    <div className="inline-flex h-8 shrink-0 items-center rounded-full bg-card-soft p-0.5 text-xs font-semibold">
                       <button
                         type="button"
                         onClick={() => setWarehouseScope("chests")}
-                        className={`h-full whitespace-nowrap rounded-full px-2.5 transition ${
+                        className={`h-full whitespace-nowrap rounded-full px-3 transition ${
                           warehouseScope === "chests"
-                            ? "bg-pal text-white"
+                            ? "bg-card text-ink shadow-xs"
                             : "text-ink-muted hover:text-ink"
                         }`}
                       >
@@ -2607,9 +2674,9 @@ export function MonitorTab({
                       <button
                         type="button"
                         onClick={() => setWarehouseScope("guild")}
-                        className={`h-full whitespace-nowrap rounded-full px-2.5 transition ${
+                        className={`h-full whitespace-nowrap rounded-full px-3 transition ${
                           warehouseScope === "guild"
-                            ? "bg-pal text-white"
+                            ? "bg-card text-ink shadow-xs"
                             : "text-ink-muted hover:text-ink"
                         }`}
                       >
@@ -2618,19 +2685,19 @@ export function MonitorTab({
                     </div>
                   )}
 
-                  <div className="relative w-44 max-w-full shrink-0">
-                    <FiSearch className="pointer-events-none absolute top-1/2 left-2.5 size-3 -translate-y-1/2 text-ink-muted" />
+                  <div className="relative w-48 max-w-full shrink-0">
+                    <FiSearch className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-ink-muted" />
                     <input
-                      className="h-7 w-full rounded-full border border-line bg-card-soft pr-3 pl-7 text-xs text-ink outline-none transition placeholder:text-ink-muted/75 focus:border-pal"
+                      className="h-8 w-full rounded-full border border-line bg-card-soft/70 pr-3 pl-8 text-xs text-ink outline-none transition placeholder:text-ink-muted/75 focus:border-pal focus:bg-card"
                       value={warehouseSearch}
                       onChange={(e) => setWarehouseSearch(e.target.value)}
                       placeholder={t("搜尋倉庫物品名稱或 ID…")}
                     />
                   </div>
 
-                  <div className="w-32 shrink-0">
+                  <div className="w-36 shrink-0">
                     <Select
-                      className="!h-7 !py-0 !text-xs"
+                      className="!h-8 !rounded-full !py-0 !text-xs"
                       value={warehouseSort}
                       onChange={(e) => setWarehouseSort(e.target.value as WarehouseSort)}
                     >
@@ -2649,7 +2716,7 @@ export function MonitorTab({
                     : t("目前儲物箱內沒有物品資料。")}
                 </EmptyState>
               ) : (
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                   {warehouseItems.map((it) => {
                     const ent = findItem(gameData, itemLowerMap, it.itemId);
                     const label = ent ? displayName(ent) : it.itemId;
@@ -2657,22 +2724,22 @@ export function MonitorTab({
                       <div
                         key={it.itemId}
                         title={`${label} (${it.itemId})`}
-                        className="group flex items-center gap-2 rounded-xl border border-line/85 bg-card-soft/55 px-2.5 py-2 transition hover:border-pal/50"
+                        className="group flex items-center gap-2.5 rounded-xl border border-line/80 bg-card-soft/35 px-3 py-2.5 transition hover:border-pal/50 hover:bg-card-soft/60"
                       >
-                        <ItemThumb ent={ent} size="size-8" />
+                        <ItemThumb ent={ent} label={label} size="size-9" />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-1.5">
-                            <p className="min-w-0 flex-1 truncate text-xs font-extrabold leading-tight">
+                            <p className="min-w-0 flex-1 truncate text-[13px] font-semibold leading-tight text-ink">
                               {label}
                             </p>
                             {warehouseScope === "chests" && (
-                              <span className="shrink-0 whitespace-nowrap rounded bg-card px-1.5 py-0.5 text-[9px] font-bold text-ink-muted tabular-nums">
+                              <span className="shrink-0 whitespace-nowrap rounded-full bg-card px-2 py-0.5 text-[10px] font-semibold text-ink-muted tabular-nums">
                                 {t("{n} 箱", { n: it.chestCount })}
                               </span>
                             )}
                           </div>
-                          <div className="mt-1 flex items-center justify-between gap-1.5">
-                            <span className="truncate font-mono text-xs font-extrabold text-pal tabular-nums">
+                          <div className="mt-1.5 flex items-center justify-between gap-1.5">
+                            <span className="truncate text-xs font-bold text-pal tabular-nums">
                               ×{it.totalCount.toLocaleString()}
                             </span>
                             <button
@@ -2684,7 +2751,7 @@ export function MonitorTab({
                                   ? t("拿進在線玩家背包（原子搬運）")
                                   : t("需啟用 PalMonitorBridge 才能取物")
                               }
-                              className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-md border border-pal/40 bg-pal/10 px-1.5 py-0.5 text-[10px] font-bold text-pal transition hover:bg-pal hover:text-white disabled:opacity-40"
+                              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-card-soft px-2.5 py-0.5 text-[11px] font-semibold text-ink transition hover:bg-pal hover:text-white disabled:opacity-40"
                             >
                               <FiArrowDown className="size-2.5 shrink-0" />
                               {t("拿進背包")}
@@ -2902,7 +2969,7 @@ function WorkerCompactTable({
             </th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-line/65">
+        <tbody className="divide-y divide-dashed divide-line">
           {workers.map((pal) => (
             <WorkerTableRow
               key={pal.instanceId}
@@ -2985,14 +3052,7 @@ function WorkerTableRow({
     ? "bg-pal/10"
     : pal.sickness || isStuck || isCriticalSan
       ? "bg-berry/[0.045] hover:bg-berry/[0.08]"
-      : "odd:bg-card even:bg-card-soft/25 hover:bg-pal/[0.055]";
-
-  const avatarRing =
-    pal.sickness || isStuck
-      ? "border-berry"
-      : isLowSan
-        ? "border-sun"
-        : "border-line";
+      : "bg-card hover:bg-card-soft/35";
 
   return (
     <>
@@ -3004,16 +3064,23 @@ function WorkerTableRow({
               type="button"
               onClick={onLocateOnMap}
               title={t("在 2D 據點地圖中標示此帕魯")}
-              className={`relative grid size-[34px] shrink-0 place-items-center overflow-hidden rounded-xl border-2 bg-card-soft transition hover:scale-105 ${avatarRing}`}
+              className="relative shrink-0 rounded-full transition hover:scale-105"
             >
-              {hit?.iconUrl ? (
-                <img src={hit.iconUrl} alt={speciesName} className="size-full object-cover" />
-              ) : (
-                <GiEggClutch className="size-4 text-ink-muted" />
-              )}
+              <PalAvatar
+                iconUrl={hit?.iconUrl}
+                name={speciesName}
+                size="size-7"
+                className={
+                  pal.sickness || isStuck
+                    ? "ring-berry"
+                    : isLowSan
+                      ? "ring-sun"
+                      : "ring-card"
+                }
+              />
               {pal.isBoss && (
                 <span
-                  className="absolute right-0 bottom-0 rounded-tl bg-berry px-1 text-[7px] font-black leading-tight text-white"
+                  className="absolute -right-0.5 -bottom-0.5 rounded-full bg-berry px-1 text-[7px] font-black leading-tight text-white"
                   title="BOSS"
                 >
                   B
@@ -3021,7 +3088,7 @@ function WorkerTableRow({
               )}
               {!pal.isBoss && pal.isLucky && (
                 <span
-                  className="absolute right-0 bottom-0 rounded-tl bg-sun px-1 text-[8px] font-black leading-tight text-white"
+                  className="absolute -right-0.5 -bottom-0.5 rounded-full bg-sun px-1 text-[8px] font-black leading-tight text-white"
                   title={t("幸運")}
                 >
                   ★
@@ -3397,7 +3464,7 @@ function WorkerMatrixTable({
             </th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-line/65">
+        <tbody className="divide-y divide-dashed divide-line">
           {workers.map((pal) => {
             const hit = findCharacter(gameData, pal.characterId);
             const speciesName = hit ? displayName(hit.entity) : pal.characterId;
@@ -3526,15 +3593,16 @@ function MatrixRowFragment({
             <button
               type="button"
               onClick={onLocateOnMap}
-              className={`relative grid size-[30px] shrink-0 place-items-center overflow-hidden rounded-lg border-2 bg-card-soft ${
-                pal.sickness || isStuck ? "border-berry" : isLowSan ? "border-sun" : "border-line"
-              }`}
+              className="relative shrink-0 rounded-full transition hover:scale-105"
             >
-              {hit?.iconUrl ? (
-                <img src={hit.iconUrl} alt={speciesName} className="size-full object-cover" />
-              ) : (
-                <GiEggClutch className="size-3.5 text-ink-muted" />
-              )}
+              <PalAvatar
+                iconUrl={hit?.iconUrl}
+                name={speciesName}
+                size="size-7"
+                className={
+                  pal.sickness || isStuck ? "ring-berry" : isLowSan ? "ring-sun" : "ring-card"
+                }
+              />
             </button>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1 leading-tight">
@@ -3767,17 +3835,18 @@ function CompactWorkerCard({
           type="button"
           onClick={onLocateOnMap}
           title={t("在 2D 據點地圖中標示此帕魯")}
-          className={`relative grid size-9 shrink-0 place-items-center overflow-hidden rounded-xl border-2 bg-card ${
-            pal.sickness || isStuck ? "border-berry" : isLowSan ? "border-sun" : "border-line"
-          }`}
+          className="relative shrink-0 rounded-full transition hover:scale-105"
         >
-          {hit?.iconUrl ? (
-            <img src={hit.iconUrl} alt={speciesName} className="size-full object-cover" />
-          ) : (
-            <GiEggClutch className="size-4 text-ink-muted" />
-          )}
+          <PalAvatar
+            iconUrl={hit?.iconUrl}
+            name={speciesName}
+            size="size-8"
+            className={
+              pal.sickness || isStuck ? "ring-berry" : isLowSan ? "ring-sun" : "ring-card"
+            }
+          />
           {pal.isBoss && (
-            <span className="absolute right-0 bottom-0 rounded-tl bg-berry px-1 text-[7px] font-black text-white">
+            <span className="absolute -right-0.5 -bottom-0.5 rounded-full bg-berry px-1 text-[7px] font-black text-white">
               B
             </span>
           )}
@@ -4154,10 +4223,10 @@ function AlertStrip({
       {sorted.map((a) => {
         const cls =
           a.severity === "critical"
-            ? "border-berry/45 bg-berry/10 text-berry hover:bg-berry/18"
+            ? "bg-berry/12 text-berry hover:bg-berry/18"
             : a.severity === "warning"
-              ? "border-sun/55 bg-sun/14 text-sun-text hover:bg-sun/22"
-              : "border-grass/45 bg-grass/10 text-grass hover:bg-grass/18";
+              ? "bg-sun/16 text-sun-text hover:bg-sun/24"
+              : "bg-grass/14 text-grass hover:bg-grass/20";
         const Icon =
           a.severity === "critical"
             ? FiAlertCircle
@@ -4177,7 +4246,7 @@ function AlertStrip({
             key={a.id}
             type="button"
             onClick={() => onAlertClick(a)}
-            className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-semibold transition active:scale-[0.98] ${cls}`}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition active:scale-[0.98] ${cls}`}
             title={detailText || undefined}
           >
             <Icon className="size-3 shrink-0" />
@@ -4207,45 +4276,119 @@ function AlertStrip({
    Section D (Part 1): Production Facilities & Crafting Stations — Compact Lists
    ═══════════════════════════════════════════════════════════════════════════ */
 
+function initialChar(label?: string): string {
+  const s = (label || "").trim();
+  if (!s) return "?";
+  return Array.from(s)[0]!.toUpperCase();
+}
+
+function PalAvatar({
+  iconUrl,
+  name,
+  size = "size-6",
+  className = "",
+}: {
+  iconUrl?: string;
+  name: string;
+  size?: string;
+  className?: string;
+}) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <span
+      className={`inline-grid ${size} shrink-0 place-items-center overflow-hidden rounded-full bg-card-soft text-[11px] font-bold text-ink-muted ring-2 ring-card ${className}`}
+      title={name}
+    >
+      {iconUrl && !failed ? (
+        <img
+          src={iconUrl}
+          alt={name}
+          className="size-full object-cover"
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        <span>{initialChar(name)}</span>
+      )}
+    </span>
+  );
+}
+
+function FacilityIcon({
+  mapObjectId,
+  label,
+  fallbackItem,
+  size = "size-[26px]",
+}: {
+  mapObjectId: string;
+  label: string;
+  fallbackItem?: GameEntity;
+  size?: string;
+}) {
+  const [failed, setFailed] = useState(false);
+  const src = resolveFacilityIconUrl(mapObjectId, fallbackItem);
+  return (
+    <span
+      className={`inline-grid ${size} shrink-0 place-items-center overflow-hidden rounded-[8px] bg-card-soft p-0.5 text-[11px] font-bold text-ink-muted`}
+      title={label}
+    >
+      {src && !failed ? (
+        <img
+          src={src}
+          alt={label}
+          className="size-full object-contain"
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        <span className="grid size-full place-items-center rounded-full bg-line/70 text-[10px] font-bold text-ink">
+          {initialChar(label)}
+        </span>
+      )}
+    </span>
+  );
+}
+
 function AssignedPalChips({
   pals,
   gameData,
-  max = 2,
+  max = 3,
 }: {
   pals: MonitorWorkerPal[];
   gameData: GameData | null;
   max?: number;
 }) {
   if (pals.length === 0) {
-    return <span className="text-xs text-ink-muted/55">—</span>;
+    return <span className="text-xs text-ink-muted/60">—</span>;
   }
   const shown = pals.slice(0, max);
-  const overflow = pals.length - shown.length;
+  const allNames = pals.map((pal) => {
+    const hit = findCharacter(gameData, pal.characterId);
+    return pal.nickname || (hit ? displayName(hit.entity) : pal.characterId);
+  });
+  const firstName = allNames[0]!;
+  const extraCount = pals.length - 1;
   return (
-    <div className="flex flex-wrap items-center gap-1">
-      {shown.map((pal) => {
-        const hit = findCharacter(gameData, pal.characterId);
-        const name = pal.nickname || (hit ? displayName(hit.entity) : pal.characterId);
-        return (
-          <span
-            key={pal.instanceId}
-            className="inline-flex items-center gap-1 rounded-full border border-line/90 bg-card-soft/75 py-0.5 pl-0.5 pr-1.5 text-[11px] font-medium text-ink"
-            title={`${name} Lv.${pal.level}`}
-          >
-            <span className="grid size-4 shrink-0 place-items-center overflow-hidden rounded-full bg-card">
-              {hit?.iconUrl ? (
-                <img src={hit.iconUrl} alt="" className="size-full object-cover" />
-              ) : (
-                <GiEggClutch className="size-2.5 text-ink-muted" />
-              )}
-            </span>
-            <span className="max-w-20 truncate">{name}</span>
-          </span>
-        );
-      })}
-      {overflow > 0 && (
-        <span className="rounded-full bg-card-soft px-1.5 py-0.5 text-[10px] font-semibold text-ink-muted tabular-nums">
-          +{overflow}
+    <div
+      className="flex min-w-0 items-center gap-2"
+      title={allNames.join("、")}
+    >
+      <div className="flex shrink-0 items-center -space-x-1.5">
+        {shown.map((pal, idx) => {
+          const hit = findCharacter(gameData, pal.characterId);
+          const name = allNames[idx]!;
+          return (
+            <PalAvatar
+              key={pal.instanceId}
+              iconUrl={hit?.iconUrl}
+              name={`${name} Lv.${pal.level}`}
+              size="size-6"
+            />
+          );
+        })}
+      </div>
+      <span className="min-w-0 truncate text-xs font-medium text-ink">{firstName}</span>
+      {extraCount > 0 && (
+        <span className="shrink-0 rounded-full bg-card-soft px-1.5 py-0.5 text-[11px] font-semibold text-ink-muted tabular-nums">
+          +{extraCount}
         </span>
       )}
     </div>
@@ -4329,7 +4472,7 @@ function classifyCraftingStation(
 function CraftingStatusPill({ status }: { status: CraftingStationStatus }) {
   if (status === "producing") {
     return (
-      <span className="inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold bg-grass/12 text-grass">
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-grass/14 px-2.5 py-0.5 text-[11px] font-semibold text-grass">
         <span className="size-1.5 rounded-full bg-grass" />
         {t("生產中")}
       </span>
@@ -4337,7 +4480,7 @@ function CraftingStatusPill({ status }: { status: CraftingStationStatus }) {
   }
   if (status === "missing_materials") {
     return (
-      <span className="inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold bg-berry/12 text-berry">
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-berry/12 px-2.5 py-0.5 text-[11px] font-semibold text-berry">
         <span className="size-1.5 rounded-full bg-berry" />
         {t("缺材料")}
       </span>
@@ -4345,7 +4488,7 @@ function CraftingStatusPill({ status }: { status: CraftingStationStatus }) {
   }
   if (status === "no_pal") {
     return (
-      <span className="inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold bg-sun/12 text-sun-text">
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-sun/16 px-2.5 py-0.5 text-[11px] font-semibold text-sun-text">
         <span className="size-1.5 rounded-full bg-sun" />
         {t("無帕魯")}
       </span>
@@ -4353,13 +4496,13 @@ function CraftingStatusPill({ status }: { status: CraftingStationStatus }) {
   }
   if (status === "done_stock") {
     return (
-      <span className="inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold bg-pal/12 text-pal">
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-pal/14 px-2.5 py-0.5 text-[11px] font-semibold text-pal">
         {t("待收取")}
       </span>
     );
   }
   return (
-    <span className="inline-flex shrink-0 items-center rounded px-1.5 py-0.5 text-[10px] font-medium bg-card-soft text-ink-muted">
+    <span className="inline-flex shrink-0 items-center rounded-full bg-card-soft px-2.5 py-0.5 text-[11px] font-medium text-ink-muted">
       {t("空閒")}
     </span>
   );
@@ -4385,19 +4528,15 @@ function CraftingProgressCell({
   } else if (isLoop) {
     detailLabel = t("循環生產");
   } else if (targetCount !== null && targetCount > 0) {
-    detailLabel = t("已產 {done} / {total}", {
-      done: (completedCount ?? 0).toLocaleString(),
-      total: targetCount.toLocaleString(),
-    });
+    detailLabel = `${(completedCount ?? 0).toLocaleString()} / ${targetCount.toLocaleString()}`;
   }
 
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
       <CraftingStatusPill status={status} />
-      {detailLabel && <span className="whitespace-nowrap text-[11px] text-ink-muted">{detailLabel}</span>}
       {showBar && (
         <div className="flex items-center gap-1.5">
-          <div className="h-1.5 w-14 overflow-hidden rounded-full bg-line">
+          <div className="h-2 w-20 overflow-hidden rounded-full bg-card-soft">
             <div
               className="h-full rounded-full bg-pal transition-[width]"
               style={{ width: `${Math.max(0, Math.min(100, progressPct!))}%` }}
@@ -4408,12 +4547,13 @@ function CraftingProgressCell({
           </span>
         </div>
       )}
+      {detailLabel && <span className="whitespace-nowrap text-xs text-ink-muted">{detailLabel}</span>}
     </div>
   );
 }
 
 const compactActionBtnCls =
-  "inline-flex h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-line bg-card px-2 text-[11px] font-medium text-ink transition hover:border-pal/60 hover:text-pal disabled:opacity-40";
+  "inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-card-soft px-3 text-xs font-medium text-ink transition hover:bg-line hover:text-pal disabled:opacity-40";
 
 function ProductionFacilitiesPair({
   camp,
@@ -4607,24 +4747,24 @@ function ProductionFacilitiesPair({
   const idleStationsSummary = formatGroupedNames(idleStations.map((x) => t(x.facilityKey)));
 
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-col gap-4">
       {/* 1. Resource Gathering Sites — Compact List */}
       <section
         data-monitor-anchor="gathering"
         className={`${surfaceCard} scroll-mt-16 overflow-hidden ${highlightAnchor === "gathering" ? "console-flash" : ""}`}
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3.5 py-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
           <div className="flex items-center gap-2">
-            <h4 className="inline-flex items-center gap-1.5 text-[13px] font-bold text-ink">
+            <h4 className="inline-flex items-center gap-2 text-sm font-bold text-ink">
               <GiOre className="size-4 text-pal" />
               {t("資源採集與農牧設施")}
             </h4>
-            <span className="rounded bg-card-soft px-1.5 py-0.5 text-[11px] font-semibold text-ink-muted tabular-nums">
+            <span className="rounded-full bg-card-soft px-2 py-0.5 text-[11px] font-semibold text-ink-muted tabular-nums">
               {production.gatheringSites.length}
             </span>
           </div>
           {fullSitesCount > 0 && (
-            <span className="inline-flex items-center gap-1 rounded border border-sun/40 bg-sun/12 px-2 py-0.5 text-[11px] font-semibold text-sun-text tabular-nums">
+            <span className="inline-flex items-center gap-1 rounded-full bg-sun/16 px-2.5 py-0.5 text-xs font-semibold text-sun-text tabular-nums">
               <FiAlertTriangle className="size-3" />
               {t("滿倉 {n}", { n: fullSitesCount })}
             </span>
@@ -4632,144 +4772,161 @@ function ProductionFacilitiesPair({
         </div>
 
         {production.gatheringSites.length === 0 ? (
-          <div className="p-3">
+          <div className="border-t border-dashed border-line p-4">
             <EmptyState compact>{t("尚未偵測到採礦、伐木或農牧設施。")}</EmptyState>
           </div>
         ) : (
-          <div className="divide-y divide-line/75">
+          <div>
             {/* Column Header (Desktop) */}
             {activeSites.length > 0 && (
-              <div className="hidden items-center gap-3 bg-card-soft/55 px-3.5 py-1.5 text-[11px] font-semibold text-ink-muted md:grid md:grid-cols-[minmax(130px,1.15fr)_minmax(110px,0.95fr)_minmax(140px,1.25fr)_minmax(100px,0.8fr)_auto]">
+              <div className="hidden items-center gap-3 border-t border-dashed border-line bg-card-soft/45 px-5 py-2 text-[11px] font-semibold text-ink-muted md:grid md:grid-cols-[minmax(155px,1.2fr)_minmax(130px,1fr)_minmax(145px,1.2fr)_minmax(105px,0.8fr)_auto]">
                 <span>{t("設施名")}</span>
                 <span>{t("工作帕魯")}</span>
                 <span>{t("產出")}</span>
                 <span className="text-right">{t("庫存")}</span>
-                <span className="w-[152px] text-right">{t("操作")}</span>
+                <span className="w-[158px] text-right">{t("操作")}</span>
               </div>
             )}
 
             {/* Active Gathering Rows */}
-            {activeSites.map(({ site, assignedPals }) => (
-              <div
-                key={site.facilityId}
-                className="flex flex-col gap-1.5 px-3.5 py-1 transition-colors hover:bg-card-soft/45 md:grid md:min-h-[34px] md:grid-cols-[minmax(130px,1.15fr)_minmax(110px,0.95fr)_minmax(140px,1.25fr)_minmax(100px,0.8fr)_auto] md:items-center md:gap-3"
-              >
-                {/* Line 1 on mobile: Facility + Stock */}
-                <div className="flex min-w-0 items-center justify-between gap-2 md:block">
-                  <span className="truncate text-xs font-semibold text-ink">
-                    {localizeFacilityName(site.mapObjectId)}
-                  </span>
-                  <div className="flex shrink-0 items-center gap-1.5 md:hidden">
+            {activeSites.map(({ site, assignedPals }) => {
+              const facLabel = localizeFacilityName(site.mapObjectId);
+              const firstOutEnt = site.items[0]
+                ? findItem(gameData, itemLowerMap, site.items[0].itemId)
+                : undefined;
+              return (
+                <div
+                  key={site.facilityId}
+                  className="flex flex-col gap-2 border-t border-dashed border-line px-5 py-2.5 transition-colors hover:bg-card-soft/40 md:grid md:grid-cols-[minmax(155px,1.2fr)_minmax(130px,1fr)_minmax(145px,1.2fr)_minmax(105px,0.8fr)_auto] md:items-center md:gap-3"
+                >
+                  {/* Line 1 on mobile: Facility + Stock */}
+                  <div className="flex min-w-0 items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <FacilityIcon
+                        mapObjectId={site.mapObjectId}
+                        label={facLabel}
+                        fallbackItem={firstOutEnt}
+                      />
+                      <span className="truncate text-[13px] font-semibold text-ink">
+                        {facLabel}
+                      </span>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5 md:hidden">
+                      {site.isFull9999 && (
+                        <span className="rounded-full bg-sun/16 px-2 py-0.5 text-[11px] font-semibold text-sun-text">
+                          {t("滿倉")}
+                        </span>
+                      )}
+                      <span className="text-[13px] font-semibold text-ink tabular-nums">
+                        {site.totalCount.toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Assigned Pals */}
+                  <div className="min-w-0">
+                    <AssignedPalChips pals={assignedPals} gameData={gameData} max={3} />
+                  </div>
+
+                  {/* Output Items */}
+                  <div className="min-w-0">
+                    {site.items.length > 0 ? (
+                      <ItemChipList
+                        items={site.items}
+                        gameData={gameData}
+                        itemLowerMap={itemLowerMap}
+                        max={3}
+                        compact
+                      />
+                    ) : (
+                      <span className="text-xs text-ink-muted/60">—</span>
+                    )}
+                  </div>
+
+                  {/* Stock (Desktop) */}
+                  <div className="hidden items-center justify-end gap-2 md:flex">
                     {site.isFull9999 && (
-                      <span className="rounded border border-sun/45 bg-sun/12 px-1.5 py-0.5 text-[10px] font-semibold text-sun-text">
+                      <span className="rounded-full bg-sun/16 px-2.5 py-0.5 text-[11px] font-semibold text-sun-text">
                         {t("滿倉")}
                       </span>
                     )}
-                    <span className="text-xs font-semibold text-ink tabular-nums">
+                    <span className="text-[13px] font-semibold text-ink tabular-nums">
                       {site.totalCount.toLocaleString()}
                     </span>
                   </div>
-                </div>
 
-                {/* Assigned Pals */}
-                <div className="min-w-0">
-                  <AssignedPalChips pals={assignedPals} gameData={gameData} max={2} />
+                  {/* Actions */}
+                  <div className="flex shrink-0 items-center justify-end gap-1.5 md:w-[158px]">
+                    <button
+                      type="button"
+                      disabled={!canWrite || actionBusy !== null}
+                      onClick={() => onCollectToWarehouse(site)}
+                      title={t("將此採集設施產出原子搬運至據點儲物箱")}
+                      className={compactActionBtnCls}
+                    >
+                      <FiBox className="size-3 shrink-0 text-ink-muted" />
+                      {actionBusy === `collect:wh:${site.facilityId}` ? "…" : t("入庫")}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!canWrite || actionBusy !== null}
+                      onClick={() => onCollectToPlayer(site)}
+                      title={
+                        onlinePlayerCount > 0
+                          ? t("將產出直接收進在線玩家背包")
+                          : t("需要至少一名在線玩家才可收進背包")
+                      }
+                      className={compactActionBtnCls}
+                    >
+                      <FiArrowDown className="size-3 shrink-0 text-ink-muted" />
+                      {actionBusy === `collect:pl:${site.facilityId}` ? "…" : t("背包")}
+                    </button>
+                  </div>
                 </div>
-
-                {/* Output Items */}
-                <div className="min-w-0">
-                  {site.items.length > 0 ? (
-                    <ItemChipList
-                      items={site.items}
-                      gameData={gameData}
-                      itemLowerMap={itemLowerMap}
-                      max={3}
-                      compact
-                    />
-                  ) : (
-                    <span className="text-xs text-ink-muted/55">—</span>
-                  )}
-                </div>
-
-                {/* Stock (Desktop) */}
-                <div className="hidden items-center justify-end gap-1.5 md:flex">
-                  {site.isFull9999 && (
-                    <span className="rounded border border-sun/45 bg-sun/12 px-1.5 py-0.5 text-[10px] font-semibold text-sun-text">
-                      {t("滿倉")}
-                    </span>
-                  )}
-                  <span className="text-xs font-semibold text-ink tabular-nums">
-                    {site.totalCount.toLocaleString()}
-                  </span>
-                </div>
-
-                {/* Actions */}
-                <div className="flex shrink-0 items-center justify-end gap-1.5 md:w-[152px]">
-                  <button
-                    type="button"
-                    disabled={!canWrite || actionBusy !== null}
-                    onClick={() => onCollectToWarehouse(site)}
-                    title={t("將此採集設施產出原子搬運至據點儲物箱")}
-                    className={compactActionBtnCls}
-                  >
-                    <FiBox className="size-3 shrink-0 text-ink-muted" />
-                    {actionBusy === `collect:wh:${site.facilityId}` ? "…" : t("收菜入庫")}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={!canWrite || actionBusy !== null}
-                    onClick={() => onCollectToPlayer(site)}
-                    title={
-                      onlinePlayerCount > 0
-                        ? t("將產出直接收進在線玩家背包")
-                        : t("需要至少一名在線玩家才可收進背包")
-                    }
-                    className={compactActionBtnCls}
-                  >
-                    <FiArrowDown className="size-3 shrink-0 text-ink-muted" />
-                    {actionBusy === `collect:pl:${site.facilityId}` ? "…" : t("收進背包")}
-                  </button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
 
             {/* Collapsed Idle Gathering Summary Row */}
             {idleSites.length > 0 && (
-              <div>
+              <div className="border-t border-dashed border-line">
                 <button
                   type="button"
                   onClick={() => setShowIdleGathering((v) => !v)}
-                  className="flex min-h-9 w-full items-center justify-between gap-2 bg-card-soft/30 px-3.5 py-1.5 text-left text-xs text-ink-muted transition-colors hover:bg-card-soft/60 hover:text-ink"
+                  className="flex w-full items-center justify-between gap-2 px-5 py-2.5 text-left text-[13px] text-ink-muted transition-colors hover:bg-card-soft/45 hover:text-ink"
                 >
                   <span className="min-w-0 truncate">
-                    <span className="font-semibold text-ink-muted">{t("空閒")}：</span>
+                    <span className="font-semibold text-ink-muted">{t("空閒")} {idleSites.length}：</span>
                     <span>{idleGatheringSummary}</span>
                   </span>
-                  <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-ink-muted tabular-nums">
-                    <span>{t("{n} 座", { n: idleSites.length })}</span>
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-card-soft px-2.5 py-0.5 text-[11px] font-medium text-ink-muted tabular-nums">
+                    <span>{showIdleGathering ? t("收起") : t("展開")}</span>
                     <FiChevronDown
                       className={`size-3.5 transition-transform ${showIdleGathering ? "rotate-180" : ""}`}
                     />
                   </span>
                 </button>
                 {showIdleGathering && (
-                  <div className="divide-y divide-line/60 border-t border-line/70 bg-card-soft/20">
-                    {idleSites.map(({ site, assignedPals }) => (
-                      <div
-                        key={site.facilityId}
-                        className="flex min-h-8 items-center justify-between gap-3 px-3.5 py-1 pl-6 text-xs text-ink-muted md:grid md:grid-cols-[minmax(130px,1.15fr)_minmax(110px,0.95fr)_minmax(140px,1.25fr)_minmax(100px,0.8fr)_auto]"
-                      >
-                        <span className="truncate font-medium text-ink/80">
-                          {localizeFacilityName(site.mapObjectId)}
-                        </span>
-                        <div className="min-w-0">
-                          <AssignedPalChips pals={assignedPals} gameData={gameData} max={2} />
+                  <div className="bg-card-soft/25">
+                    {idleSites.map(({ site, assignedPals }) => {
+                      const facLabel = localizeFacilityName(site.mapObjectId);
+                      return (
+                        <div
+                          key={site.facilityId}
+                          className="flex items-center justify-between gap-3 border-t border-dashed border-line/70 px-5 py-2 pl-8 text-xs text-ink-muted md:grid md:grid-cols-[minmax(155px,1.2fr)_minmax(130px,1fr)_minmax(145px,1.2fr)_minmax(105px,0.8fr)_auto]"
+                        >
+                          <div className="flex min-w-0 items-center gap-2">
+                            <FacilityIcon mapObjectId={site.mapObjectId} label={facLabel} size="size-5" />
+                            <span className="truncate font-medium text-ink/85">{facLabel}</span>
+                          </div>
+                          <div className="min-w-0">
+                            <AssignedPalChips pals={assignedPals} gameData={gameData} max={3} />
+                          </div>
+                          <span className="hidden text-ink-muted/60 md:inline">—</span>
+                          <span className="text-right tabular-nums">0</span>
+                          <span className="hidden w-[158px] text-right text-ink-muted/60 md:inline">—</span>
                         </div>
-                        <span className="hidden text-ink-muted/55 md:inline">—</span>
-                        <span className="text-right tabular-nums">0</span>
-                        <span className="hidden w-[152px] text-right text-ink-muted/55 md:inline">—</span>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -4779,39 +4936,42 @@ function ProductionFacilitiesPair({
       </section>
 
       {/* 2. Crafting, Smelting & Cooking Stations — Compact Grouped List */}
-      <section className={`${surfaceCard} scroll-mt-16 overflow-hidden`}>
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3.5 py-1.5">
+      <section
+        data-monitor-anchor="crafting"
+        className={`${surfaceCard} scroll-mt-16 overflow-hidden ${highlightAnchor === "crafting" ? "console-flash" : ""}`}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
           <div className="flex flex-wrap items-center gap-2">
-            <h4 className="inline-flex items-center gap-1.5 text-[13px] font-bold text-ink">
+            <h4 className="inline-flex items-center gap-2 text-sm font-bold text-ink">
               <GiAnvil className="size-4 text-pal" />
               {t("烹飪、冶煉與製造產線")}
             </h4>
-            <span className="rounded bg-card-soft px-1.5 py-0.5 text-[11px] font-semibold text-ink-muted tabular-nums">
+            <span className="rounded-full bg-card-soft px-2 py-0.5 text-[11px] font-semibold text-ink-muted tabular-nums">
               {production.craftingStations.length}
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold tabular-nums">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold tabular-nums">
             {statusCounts.producing > 0 && (
-              <span className="inline-flex items-center gap-1 rounded bg-grass/12 px-2 py-0.5 text-grass">
+              <span className="inline-flex items-center gap-1 rounded-full bg-grass/14 px-2.5 py-0.5 text-grass">
                 <span className="size-1.5 rounded-full bg-grass" />
                 {t("生產中 {n}", { n: statusCounts.producing })}
               </span>
             )}
             {statusCounts.no_pal > 0 && (
-              <span className="inline-flex items-center gap-1 rounded bg-sun/12 px-2 py-0.5 text-sun-text">
+              <span className="inline-flex items-center gap-1 rounded-full bg-sun/16 px-2.5 py-0.5 text-sun-text">
                 <span className="size-1.5 rounded-full bg-sun" />
                 {t("無帕魯 {n}", { n: statusCounts.no_pal })}
               </span>
             )}
             {statusCounts.missing_materials > 0 && (
-              <span className="inline-flex items-center gap-1 rounded bg-berry/12 px-2 py-0.5 text-berry">
+              <span className="inline-flex items-center gap-1 rounded-full bg-berry/12 px-2.5 py-0.5 text-berry">
                 <span className="size-1.5 rounded-full bg-berry" />
                 {t("缺材料 {n}", { n: statusCounts.missing_materials })}
               </span>
             )}
             {statusCounts.idle > 0 && (
-              <span className="rounded bg-card-soft px-2 py-0.5 text-ink-muted">
+              <span className="rounded-full bg-card-soft px-2.5 py-0.5 text-ink-muted">
                 {t("空閒 {n}", { n: statusCounts.idle })}
               </span>
             )}
@@ -4819,14 +4979,14 @@ function ProductionFacilitiesPair({
         </div>
 
         {production.craftingStations.length === 0 ? (
-          <div className="p-3">
+          <div className="border-t border-dashed border-line p-4">
             <EmptyState compact>{t("尚未偵測到烹飪、熔爐或流水線設施。")}</EmptyState>
           </div>
         ) : (
-          <div className="divide-y divide-line/75">
+          <div>
             {/* Column Header (Desktop) */}
             {stationGroups.length > 0 && (
-              <div className="hidden items-center gap-3 bg-card-soft/55 px-3.5 py-1.5 text-[11px] font-semibold text-ink-muted md:grid md:grid-cols-[minmax(130px,1.15fr)_minmax(115px,1fr)_minmax(120px,1.05fr)_minmax(175px,1.45fr)_minmax(95px,0.85fr)_64px]">
+              <div className="hidden items-center gap-3 border-t border-dashed border-line bg-card-soft/45 px-5 py-2 text-[11px] font-semibold text-ink-muted md:grid md:grid-cols-[minmax(155px,1.2fr)_minmax(130px,1fr)_minmax(135px,1.1fr)_minmax(195px,1.45fr)_minmax(105px,0.85fr)_68px]">
                 <span>{t("設施名")}</span>
                 <span>{t("工作帕魯")}</span>
                 <span>{t("配方 / 產出")}</span>
@@ -4841,6 +5001,7 @@ function ProductionFacilitiesPair({
               const isMulti = group.entries.length > 1;
               const isExpanded = Boolean(expandedGroups[group.key]);
               const facilityName = t(group.facilityKey);
+              const sampleMapObjId = group.entries[0]!.station.mapObjectId;
               const recipeEnt = group.activeRecipeId
                 ? findItem(gameData, itemLowerMap, group.activeRecipeId)
                 : undefined;
@@ -4851,34 +5012,32 @@ function ProductionFacilitiesPair({
                 : null;
 
               return (
-                <div key={group.key}>
+                <div key={group.key} className="border-t border-dashed border-line">
                   <div
                     onClick={isMulti ? () => toggleGroup(group.key) : undefined}
-                    className={`flex flex-col gap-1.5 px-3.5 py-1 transition-colors hover:bg-card-soft/45 md:grid md:min-h-[34px] md:grid-cols-[minmax(130px,1.15fr)_minmax(115px,1fr)_minmax(120px,1.05fr)_minmax(175px,1.45fr)_minmax(95px,0.85fr)_64px] md:items-center md:gap-3 ${
+                    className={`flex flex-col gap-2 px-5 py-2.5 transition-colors hover:bg-card-soft/40 md:grid md:grid-cols-[minmax(155px,1.2fr)_minmax(130px,1fr)_minmax(135px,1.1fr)_minmax(195px,1.45fr)_minmax(105px,0.85fr)_68px] md:items-center md:gap-3 ${
                       isMulti ? "cursor-pointer" : ""
                     }`}
                   >
-                    {/* Col 1: Facility Name (+ count if grouped) */}
+                    {/* Col 1: Facility Icon + Name (+ count if grouped) */}
                     <div className="flex min-w-0 items-center justify-between gap-2 md:justify-start">
-                      <div className="flex min-w-0 items-center gap-1.5">
-                        {isMulti && (
-                          <FiChevronDown
-                            className={`size-3.5 shrink-0 text-ink-muted transition-transform ${
-                              isExpanded ? "rotate-0" : "-rotate-90"
-                            }`}
-                          />
-                        )}
-                        <span className="truncate text-xs font-semibold text-ink">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <FacilityIcon
+                          mapObjectId={sampleMapObjId}
+                          label={facilityName}
+                          fallbackItem={recipeEnt}
+                        />
+                        <span className="truncate text-[13px] font-semibold text-ink">
                           {facilityName}
                         </span>
                         {isMulti && (
-                          <span className="shrink-0 rounded bg-pal/10 px-1.5 py-0.5 text-[10px] font-semibold text-pal tabular-nums">
+                          <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-pal/14 px-2 py-0.5 text-[11px] font-semibold text-pal tabular-nums">
                             ×{group.entries.length}
-                          </span>
-                        )}
-                        {isMulti && recipeLabel && (
-                          <span className="hidden truncate text-[11px] text-ink-muted sm:inline md:hidden">
-                            · {recipeLabel}
+                            <FiChevronDown
+                              className={`size-3 transition-transform ${
+                                isExpanded ? "rotate-180" : ""
+                              }`}
+                            />
                           </span>
                         )}
                       </div>
@@ -4891,24 +5050,18 @@ function ProductionFacilitiesPair({
 
                     {/* Col 2: Assigned Pals */}
                     <div className="min-w-0">
-                      <AssignedPalChips pals={group.allPals} gameData={gameData} max={2} />
+                      <AssignedPalChips pals={group.allPals} gameData={gameData} max={3} />
                     </div>
 
                     {/* Col 3: Recipe */}
-                    <div className="flex min-w-0 items-center gap-1.5">
+                    <div className="flex min-w-0 items-center gap-2">
                       {recipeLabel ? (
                         <>
-                          {recipeEnt?.icon && (
-                            <img
-                              src={itemIconUrl(recipeEnt.icon)}
-                              alt=""
-                              className="size-4 shrink-0 object-contain"
-                            />
-                          )}
-                          <span className="truncate text-xs font-medium text-ink">{recipeLabel}</span>
+                          <ItemThumb ent={recipeEnt} label={recipeLabel} size="size-5" />
+                          <span className="truncate text-[13px] font-medium text-ink">{recipeLabel}</span>
                         </>
                       ) : (
-                        <span className="text-xs text-ink-muted/55">—</span>
+                        <span className="text-xs text-ink-muted/60">—</span>
                       )}
                     </div>
 
@@ -4934,7 +5087,7 @@ function ProductionFacilitiesPair({
                           compact
                         />
                       ) : (
-                        <span className="text-xs text-ink-muted/55">—</span>
+                        <span className="text-xs text-ink-muted/60">—</span>
                       )}
                     </div>
 
@@ -4947,33 +5100,40 @@ function ProductionFacilitiesPair({
                             e.stopPropagation();
                             toggleGroup(group.key);
                           }}
-                          className="inline-flex h-6 items-center gap-0.5 rounded-md border border-line bg-card px-2 text-[11px] font-medium text-ink-muted transition hover:border-pal/60 hover:text-pal"
+                          className="inline-flex h-7 items-center gap-0.5 rounded-full bg-card-soft px-3 text-xs font-medium text-ink-muted transition hover:bg-line hover:text-pal"
                         >
                           {isExpanded ? t("收起") : t("明細")}
                         </button>
                       ) : (
-                        <span className="text-xs text-ink-muted/40">—</span>
+                        <span className="text-xs text-ink-muted/45">—</span>
                       )}
                     </div>
                   </div>
 
                   {/* Expanded Per-Unit Detail Rows */}
                   {isMulti && isExpanded && (
-                    <div className="divide-y divide-line/60 border-t border-line/70 bg-card-soft/30">
+                    <div className="bg-card-soft/25">
                       {group.entries.map(({ station: st, assignedPals, status }, idx) => (
                         <div
                           key={st.facilityId}
-                          className="flex flex-col gap-1 px-3.5 py-1.5 pl-8 text-xs md:grid md:min-h-8 md:grid-cols-[minmax(130px,1.15fr)_minmax(115px,1fr)_minmax(120px,1.05fr)_minmax(175px,1.45fr)_minmax(95px,0.85fr)_64px] md:items-center md:gap-3"
+                          className="flex flex-col gap-1 border-t border-dashed border-line/70 px-5 py-2 pl-10 text-xs md:grid md:grid-cols-[minmax(155px,1.2fr)_minmax(130px,1fr)_minmax(135px,1.1fr)_minmax(195px,1.45fr)_minmax(105px,0.85fr)_68px] md:items-center md:gap-3"
                         >
                           <span className="truncate font-medium text-ink-muted tabular-nums">
                             {facilityName} #{idx + 1}
                           </span>
                           <div className="min-w-0">
-                            <AssignedPalChips pals={assignedPals} gameData={gameData} max={2} />
+                            <AssignedPalChips pals={assignedPals} gameData={gameData} max={3} />
                           </div>
-                          <span className="truncate text-[11px] text-ink-muted">
-                            {recipeLabel ?? "—"}
-                          </span>
+                          <div className="flex min-w-0 items-center gap-1.5">
+                            {recipeLabel ? (
+                              <>
+                                <ItemThumb ent={recipeEnt} label={recipeLabel} size="size-5" />
+                                <span className="truncate text-xs text-ink-muted">{recipeLabel}</span>
+                              </>
+                            ) : (
+                              <span className="text-ink-muted/60">—</span>
+                            )}
+                          </div>
                           <div className="min-w-0">
                             <CraftingProgressCell
                               status={status}
@@ -4993,10 +5153,10 @@ function ProductionFacilitiesPair({
                                 compact
                               />
                             ) : (
-                              <span className="text-xs text-ink-muted/55">—</span>
+                              <span className="text-xs text-ink-muted/60">—</span>
                             )}
                           </div>
-                          <span className="hidden text-right text-ink-muted/40 md:inline">—</span>
+                          <span className="hidden text-right text-ink-muted/45 md:inline">—</span>
                         </div>
                       ))}
                     </div>
@@ -5007,34 +5167,40 @@ function ProductionFacilitiesPair({
 
             {/* Collapsed Idle Crafting Stations Summary Row */}
             {idleStations.length > 0 && (
-              <div>
+              <div className="border-t border-dashed border-line">
                 <button
                   type="button"
                   onClick={() => setShowIdleStations((v) => !v)}
-                  className="flex min-h-9 w-full items-center justify-between gap-2 bg-card-soft/30 px-3.5 py-1.5 text-left text-xs text-ink-muted transition-colors hover:bg-card-soft/60 hover:text-ink"
+                  className="flex w-full items-center justify-between gap-2 px-5 py-2.5 text-left text-[13px] text-ink-muted transition-colors hover:bg-card-soft/45 hover:text-ink"
                 >
                   <span className="min-w-0 truncate">
-                    <span className="font-semibold text-ink-muted">{t("空閒")}：</span>
+                    <span className="font-semibold text-ink-muted">{t("空閒")} {idleStations.length}：</span>
                     <span>{idleStationsSummary}</span>
                   </span>
-                  <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-ink-muted tabular-nums">
-                    <span>{t("{n} 座", { n: idleStations.length })}</span>
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-card-soft px-2.5 py-0.5 text-[11px] font-medium text-ink-muted tabular-nums">
+                    <span>{showIdleStations ? t("收起") : t("展開")}</span>
                     <FiChevronDown
                       className={`size-3.5 transition-transform ${showIdleStations ? "rotate-180" : ""}`}
                     />
                   </span>
                 </button>
                 {showIdleStations && (
-                  <div className="divide-y divide-line/60 border-t border-line/70 bg-card-soft/20">
-                    {idleStations.map(({ station: st, facilityKey }) => (
-                      <div
-                        key={st.facilityId}
-                        className="flex min-h-8 items-center justify-between gap-3 px-3.5 py-1 pl-6 text-xs text-ink-muted"
-                      >
-                        <span className="truncate font-medium text-ink/80">{t(facilityKey)}</span>
-                        <CraftingStatusPill status="idle" />
-                      </div>
-                    ))}
+                  <div className="bg-card-soft/25">
+                    {idleStations.map(({ station: st, facilityKey }) => {
+                      const label = t(facilityKey);
+                      return (
+                        <div
+                          key={st.facilityId}
+                          className="flex items-center justify-between gap-3 border-t border-dashed border-line/70 px-5 py-2 pl-8 text-xs text-ink-muted"
+                        >
+                          <div className="flex min-w-0 items-center gap-2">
+                            <FacilityIcon mapObjectId={st.mapObjectId} label={label} size="size-5" />
+                            <span className="truncate font-medium text-ink/85">{label}</span>
+                          </div>
+                          <CraftingStatusPill status="idle" />
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -5052,6 +5218,7 @@ function ProductionFacilitiesPair({
 
 function CompactLogisticsAndFacilitiesCard({
   camp,
+  workerById,
   gameData,
   itemLowerMap,
   highlightAnchor,
@@ -5059,6 +5226,7 @@ function CompactLogisticsAndFacilitiesCard({
   onOpenRestock,
 }: {
   camp: MonitorBaseCamp;
+  workerById: Map<string, MonitorWorkerPal>;
   gameData: GameData | null;
   itemLowerMap: Map<string, GameEntity>;
   highlightAnchor: string | null;
@@ -5094,18 +5262,19 @@ function CompactLogisticsAndFacilitiesCard({
       : powerPct !== null && powerPct < 50
         ? { text: "text-sun-text", bar: "bg-sun" }
         : { text: "text-grass", bar: "bg-grass" };
+  const cakeEnt = findItem(gameData, itemLowerMap, "Cake");
 
   return (
     <section className={`${surfaceCard} overflow-hidden`}>
-      <div className="flex items-center justify-between gap-2 border-b border-line px-3.5 py-2">
-        <h3 className="inline-flex items-center gap-1.5 text-[13px] font-bold text-ink">
-          <FiHome className="size-3.5 text-pal" />
+      <div className="flex items-center justify-between gap-2 px-5 py-3">
+        <h3 className="inline-flex items-center gap-2 text-sm font-bold text-ink">
+          <FiHome className="size-4 text-pal" />
           {t("後勤與基礎設施")}
         </h3>
         <span
-          className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
             logistics.monitoringStandPresent
-              ? "bg-grass/12 text-grass"
+              ? "bg-grass/14 text-grass"
               : "bg-card-soft text-ink-muted"
           }`}
         >
@@ -5119,31 +5288,31 @@ function CompactLogisticsAndFacilitiesCard({
         </span>
       </div>
 
-      <div className="divide-y divide-line/75 text-xs">
+      <div className="text-[13px]">
         {/* 1. Feed Box */}
         <div
           data-monitor-anchor="feed"
-          className={`flex scroll-mt-16 flex-col gap-1.5 px-3.5 py-2.5 ${highlightAnchor === "feed" ? "console-flash" : ""}`}
+          className={`flex scroll-mt-16 flex-col gap-2 border-t border-dashed border-line px-5 py-2.5 ${highlightAnchor === "feed" ? "console-flash" : ""}`}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
-              <GiMeal className="size-3.5 shrink-0 text-pal" />
+            <div className="flex items-center gap-2">
+              <FacilityIcon mapObjectId="FeedBox" label={t("飼料箱")} size="size-6" />
               <span className="font-semibold text-ink">{t("飼料箱")}</span>
-              <span className="text-[11px] text-ink-muted tabular-nums">
-                ({t("{n} 座", { n: logistics.feedBoxes.length })})
+              <span className="text-xs text-ink-muted tabular-nums">
+                ×{logistics.feedBoxes.length}
               </span>
             </div>
             <div className="flex items-center gap-2">
               <span
-                className={`rounded px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${
+                className={`rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums ${
                   feedEmpty
                     ? "bg-berry/12 text-berry"
                     : feedLow
-                      ? "bg-sun/12 text-sun-text"
-                      : "bg-grass/12 text-grass"
+                      ? "bg-sun/16 text-sun-text"
+                      : "bg-grass/14 text-grass"
                 }`}
               >
-                {t("共 {n} 份", { n: logistics.totalFoodCount.toLocaleString() })}
+                {t("{n} 份", { n: logistics.totalFoodCount.toLocaleString() })}
               </span>
               {logistics.feedBoxes.length > 0 && (
                 <button
@@ -5161,21 +5330,23 @@ function CompactLogisticsAndFacilitiesCard({
                   className={compactActionBtnCls}
                 >
                   <FiArrowUp className="size-3 text-ink-muted" />
-                  {t("從倉庫補貨")}
+                  {t("補貨")}
                 </button>
               )}
             </div>
           </div>
           {logistics.foodBreakdown.length > 0 ? (
-            <ItemChipList
-              items={logistics.foodBreakdown}
-              gameData={gameData}
-              itemLowerMap={itemLowerMap}
-              max={6}
-              compact
-            />
+            <div className="pl-8">
+              <ItemChipList
+                items={logistics.foodBreakdown}
+                gameData={gameData}
+                itemLowerMap={itemLowerMap}
+                max={6}
+                compact
+              />
+            </div>
           ) : (
-            <p className="text-[11px] font-medium text-berry">
+            <p className="pl-8 text-xs font-medium text-berry">
               {t("飼料箱目前沒有食物！請儘快補充以免帕魯飢餓掉 SAN。")}
             </p>
           )}
@@ -5184,22 +5355,22 @@ function CompactLogisticsAndFacilitiesCard({
         {/* 2. Medicine Box */}
         <div
           data-monitor-anchor="med"
-          className={`flex scroll-mt-16 flex-col gap-1.5 px-3.5 py-2.5 ${highlightAnchor === "med" ? "console-flash" : ""}`}
+          className={`flex scroll-mt-16 flex-col gap-2 border-t border-dashed border-line px-5 py-2.5 ${highlightAnchor === "med" ? "console-flash" : ""}`}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
-              <GiMedicines className={`size-3.5 shrink-0 ${medEmpty ? "text-berry" : "text-pal"}`} />
+            <div className="flex items-center gap-2">
+              <FacilityIcon mapObjectId="MedicineBox" label={t("醫藥箱")} size="size-6" />
               <span className="font-semibold text-ink">{t("醫藥箱")}</span>
             </div>
             <div className="flex items-center gap-2">
               {medEmpty ? (
-                <span className="inline-flex items-center gap-1 rounded bg-berry/12 px-1.5 py-0.5 text-[11px] font-semibold text-berry">
+                <span className="inline-flex items-center gap-1 rounded-full bg-berry/12 px-2.5 py-0.5 text-xs font-semibold text-berry">
                   <FiAlertCircle className="size-3" />
                   {logistics.hasMedicineBox ? t("已空 · 請補藥") : t("未建造")}
                 </span>
               ) : (
-                <span className="rounded bg-grass/12 px-1.5 py-0.5 text-[11px] font-semibold text-grass tabular-nums">
-                  {t("共 {n} 份", { n: logistics.medicineTotalCount.toLocaleString() })}
+                <span className="rounded-full bg-grass/14 px-2.5 py-0.5 text-xs font-semibold text-grass tabular-nums">
+                  {t("{n} 份", { n: logistics.medicineTotalCount.toLocaleString() })}
                 </span>
               )}
               {logistics.hasMedicineBox && (
@@ -5218,21 +5389,23 @@ function CompactLogisticsAndFacilitiesCard({
                   className={compactActionBtnCls}
                 >
                   <FiArrowUp className="size-3 text-ink-muted" />
-                  {t("從倉庫補貨")}
+                  {t("補貨")}
                 </button>
               )}
             </div>
           </div>
           {logistics.medicineItems.length > 0 ? (
-            <ItemChipList
-              items={logistics.medicineItems}
-              gameData={gameData}
-              itemLowerMap={itemLowerMap}
-              max={6}
-              compact
-            />
+            <div className="pl-8">
+              <ItemChipList
+                items={logistics.medicineItems}
+                gameData={gameData}
+                itemLowerMap={itemLowerMap}
+                max={6}
+                compact
+              />
+            </div>
           ) : (
-            <p className="text-[11px] font-medium text-berry">
+            <p className="pl-8 text-xs font-medium text-berry">
               {logistics.hasMedicineBox
                 ? t("醫藥箱庫存為 0，生病帕魯將無法自行服藥康復！")
                 : t("尚未偵測到醫藥箱設施，建議建造並備妥各類藥品。")}
@@ -5241,17 +5414,17 @@ function CompactLogisticsAndFacilitiesCard({
         </div>
 
         {/* 3. Life & Recovery (Beds & Hot Springs) */}
-        <div className="grid grid-cols-1 divide-y divide-line/70 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+        <div className="grid grid-cols-1 border-t border-dashed border-line sm:grid-cols-2">
           <div
             data-monitor-anchor="beds"
-            className={`flex scroll-mt-16 flex-col gap-1 px-3.5 py-2.5 ${
+            className={`flex scroll-mt-16 flex-col gap-1 px-5 py-2.5 ${
               logistics.beds.deficit > 0 ? "bg-berry/5" : ""
             } ${highlightAnchor === "beds" ? "console-flash" : ""}`}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
-                <GiBed className="size-3.5 text-pal" />
-                {t("床位 / 帕魯")}
+              <span className="inline-flex items-center gap-2 font-semibold text-ink">
+                <FacilityIcon mapObjectId="LargePalBed" label={t("床位")} size="size-6" />
+                {t("床位")}
               </span>
               <div className="flex items-center gap-1.5 tabular-nums">
                 <span className="font-semibold text-ink">
@@ -5259,14 +5432,14 @@ function CompactLogisticsAndFacilitiesCard({
                   <span className="font-normal text-ink-muted"> / {logistics.beds.workers}</span>
                 </span>
                 {logistics.beds.deficit > 0 && (
-                  <span className="rounded bg-berry/12 px-1 py-0.5 text-[10px] font-semibold text-berry">
+                  <span className="rounded-full bg-berry/12 px-2 py-0.5 text-[11px] font-semibold text-berry">
                     -{logistics.beds.deficit}
                   </span>
                 )}
               </div>
             </div>
             {Object.keys(logistics.beds.byType).length > 0 && (
-              <p className="truncate text-[11px] text-ink-muted tabular-nums">
+              <p className="truncate pl-8 text-xs text-ink-muted tabular-nums">
                 {Object.entries(logistics.beds.byType)
                   .map(([k, count]) => `${localizeFacilityName(k)} ×${count}`)
                   .join(" · ")}
@@ -5276,12 +5449,12 @@ function CompactLogisticsAndFacilitiesCard({
 
           <div
             data-monitor-anchor="springs"
-            className={`flex scroll-mt-16 flex-col gap-1 px-3.5 py-2.5 ${highlightAnchor === "springs" ? "console-flash" : ""}`}
+            className={`flex scroll-mt-16 flex-col gap-1 border-t border-dashed border-line px-5 py-2.5 sm:border-t-0 sm:border-l ${highlightAnchor === "springs" ? "console-flash" : ""}`}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
-                <GiHotSurface className="size-3.5 text-pal" />
-                {t("溫泉配置")}
+              <span className="inline-flex items-center gap-2 font-semibold text-ink">
+                <FacilityIcon mapObjectId="HotSpring2" label={t("溫泉")} size="size-6" />
+                {t("溫泉")}
               </span>
               <div className="flex items-center gap-1.5 tabular-nums">
                 <span className="font-semibold text-ink">
@@ -5289,13 +5462,13 @@ function CompactLogisticsAndFacilitiesCard({
                   <span className="font-normal text-ink-muted">{t("座")}</span>
                 </span>
                 {logistics.hotSprings.workersPerSpring !== null && (
-                  <span className="rounded bg-card-soft px-1.5 py-0.5 text-[10px] font-medium text-ink-muted">
+                  <span className="rounded-full bg-card-soft px-2 py-0.5 text-[11px] font-medium text-ink-muted">
                     1:{logistics.hotSprings.workersPerSpring.toFixed(1)}
                   </span>
                 )}
               </div>
             </div>
-            <p className="truncate text-[11px] text-ink-muted tabular-nums">
+            <p className="truncate pl-8 text-xs text-ink-muted tabular-nums">
               {logistics.hotSprings.total === 0 ? (
                 <span className="font-medium text-sun-text">{t("尚未建造溫泉")}</span>
               ) : (
@@ -5317,46 +5490,46 @@ function CompactLogisticsAndFacilitiesCard({
         {/* 4. Power System */}
         <div
           data-monitor-anchor="power"
-          className={`flex scroll-mt-16 items-center justify-between gap-3 px-3.5 py-2.5 ${highlightAnchor === "power" ? "console-flash" : ""}`}
+          className={`flex scroll-mt-16 items-center justify-between gap-3 border-t border-dashed border-line px-5 py-2.5 ${highlightAnchor === "power" ? "console-flash" : ""}`}
         >
-          <div className="flex items-center gap-1.5">
-            <FiBatteryCharging className="size-3.5 shrink-0 text-pal" />
-            <span className="font-semibold text-ink">{t("電力系統")}</span>
+          <div className="flex items-center gap-2">
+            <FacilityIcon mapObjectId="ElectricGenerator" label={t("電力")} size="size-6" />
+            <span className="font-semibold text-ink">{t("電力")}</span>
             {production.power.generators.length > 0 && (
-              <span className="text-[11px] text-ink-muted tabular-nums">
-                ({production.power.generators.length})
+              <span className="text-xs text-ink-muted tabular-nums">
+                ×{production.power.generators.length}
               </span>
             )}
           </div>
           {production.power.hasGenerator && powerPct !== null ? (
             <div className="flex items-center gap-2.5">
-              <div className="h-1.5 w-24 overflow-hidden rounded-full bg-line sm:w-32">
+              <div className="h-2 w-24 overflow-hidden rounded-full bg-card-soft sm:w-32">
                 <div
                   className={`h-full rounded-full transition-[width] ${powerTone.bar}`}
                   style={{ width: `${Math.max(0, Math.min(100, powerPct))}%` }}
                 />
               </div>
-              <span className={`w-9 text-right font-semibold tabular-nums ${powerTone.text}`}>
+              <span className={`w-10 text-right font-semibold tabular-nums ${powerTone.text}`}>
                 {Math.round(powerPct)}%
               </span>
             </div>
           ) : (
-            <span className="text-[11px] text-ink-muted">{t("無發電機")}</span>
+            <span className="text-xs text-ink-muted">{t("無發電機")}</span>
           )}
         </div>
 
         {/* 5. Lab Research */}
         <div
           data-monitor-anchor="lab"
-          className={`flex scroll-mt-16 flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 ${
+          className={`flex scroll-mt-16 flex-wrap items-center justify-between gap-2 border-t border-dashed border-line px-5 py-2.5 ${
             production.labResearch?.readyToClaim ? "bg-grass/6" : ""
           } ${highlightAnchor === "lab" ? "console-flash" : ""}`}
         >
-          <div className="flex min-w-0 items-center gap-1.5">
-            <GiRoundBottomFlask className="size-3.5 shrink-0 text-pal" />
-            <span className="shrink-0 font-semibold text-ink">{t("帕魯工作研究所")}</span>
+          <div className="flex min-w-0 items-center gap-2">
+            <FacilityIcon mapObjectId="LabResearch" label={t("研究")} size="size-6" />
+            <span className="shrink-0 font-semibold text-ink">{t("研究")}</span>
             {production.labResearch?.hasLab && production.labResearch.currentResearchId && (
-              <span className="truncate text-[11px] text-ink-muted">
+              <span className="truncate text-xs text-ink-muted">
                 ·{" "}
                 {(() => {
                   const r =
@@ -5372,7 +5545,7 @@ function CompactLogisticsAndFacilitiesCard({
 
           <div className="flex shrink-0 items-center gap-2 tabular-nums">
             {production.labResearch?.readyToClaim ? (
-              <span className="inline-flex items-center gap-1 rounded bg-grass/15 px-1.5 py-0.5 text-[10px] font-semibold text-grass">
+              <span className="inline-flex items-center gap-1 rounded-full bg-grass/14 px-2.5 py-0.5 text-[11px] font-semibold text-grass">
                 <FiCheckCircle className="size-3" /> {t("100% 可領取！")}
               </span>
             ) : production.labResearch?.hasLab ? (
@@ -5380,7 +5553,7 @@ function CompactLogisticsAndFacilitiesCard({
                 {production.labResearch.currentResearchId &&
                   production.labResearch.progressPct !== null && (
                     <div className="flex items-center gap-1.5">
-                      <div className="h-1.5 w-16 overflow-hidden rounded-full bg-line">
+                      <div className="h-2 w-16 overflow-hidden rounded-full bg-card-soft">
                         <div
                           className="h-full rounded-full bg-pal"
                           style={{
@@ -5388,17 +5561,17 @@ function CompactLogisticsAndFacilitiesCard({
                           }}
                         />
                       </div>
-                      <span className="text-[11px] font-semibold text-pal">
+                      <span className="text-xs font-semibold text-pal">
                         {Math.round(production.labResearch.progressPct)}%
                       </span>
                     </div>
                   )}
-                <span className="text-[11px] text-ink-muted">
+                <span className="text-xs text-ink-muted">
                   {t("已完成 {n} 項", { n: production.labResearch.completedCount })}
                 </span>
               </>
             ) : (
-              <span className="text-[11px] text-ink-muted">{t("未建造")}</span>
+              <span className="text-xs text-ink-muted">{t("未建造")}</span>
             )}
           </div>
         </div>
@@ -5407,182 +5580,175 @@ function CompactLogisticsAndFacilitiesCard({
         {production.expeditions.map((exp) => (
           <div
             key={exp.facilityId}
-            className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5"
+            className="flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-line px-5 py-2.5"
           >
-            <div className="flex min-w-0 items-center gap-1.5">
-              <GiCompass className="size-3.5 shrink-0 text-pal" />
-              <span className="shrink-0 font-semibold text-ink">{t("帕魯遠征所")}</span>
+            <div className="flex min-w-0 items-center gap-2">
+              <FacilityIcon mapObjectId={exp.mapObjectId} label={t("遠征")} size="size-6" />
+              <span className="shrink-0 font-semibold text-ink">{t("遠征")}</span>
               {exp.expeditionId && (
-                <span className="truncate text-[11px] text-ink-muted">· {exp.expeditionId}</span>
+                <span className="truncate text-xs text-ink-muted">· {exp.expeditionId}</span>
               )}
             </div>
             <div className="flex shrink-0 items-center gap-2 tabular-nums">
               {exp.status === "completed" ? (
-                <span className="rounded bg-grass/12 px-1.5 py-0.5 text-[10px] font-semibold text-grass">
+                <span className="rounded-full bg-grass/14 px-2.5 py-0.5 text-[11px] font-semibold text-grass">
                   {t("已完成 · 可領取")}
                 </span>
               ) : exp.status === "running" ? (
                 <>
                   {exp.progressPct !== null && (
                     <div className="flex items-center gap-1.5">
-                      <div className="h-1.5 w-14 overflow-hidden rounded-full bg-line">
+                      <div className="h-2 w-16 overflow-hidden rounded-full bg-card-soft">
                         <div
                           className="h-full rounded-full bg-pal"
                           style={{ width: `${Math.max(0, Math.min(100, exp.progressPct))}%` }}
                         />
                       </div>
-                      <span className="text-[11px] font-semibold text-pal">
+                      <span className="text-xs font-semibold text-pal">
                         {Math.round(exp.progressPct)}%
                       </span>
                     </div>
                   )}
-                  <span className="text-[11px] text-ink-muted">
+                  <span className="text-xs text-ink-muted">
                     {fmtSeconds(exp.remainingSeconds)}
                   </span>
                 </>
               ) : (
-                <span className="text-[11px] text-ink-muted">{t("待命中")}</span>
+                <span className="text-xs text-ink-muted">{t("待命中")}</span>
               )}
             </div>
           </div>
         ))}
 
-        {/* 7. Incubators & Breeding Farms */}
-        <div className="flex flex-col gap-2 px-3.5 py-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
-              <GiEggClutch className="size-3.5 text-pal" />
-              {t("孵化器與配種牧場")}
-            </span>
-            <div className="flex items-center gap-2 text-[11px] text-ink-muted tabular-nums">
-              {collapseEmptyIncubators && (
+        {/* 7. Incubators — Tight Single-Line Rows Matching Logistics Density */}
+        {visibleIncubators.map((inc, idx) => {
+          const eggEnt = inc.eggItemId
+            ? findItem(gameData, itemLowerMap, inc.eggItemId)
+            : undefined;
+          const eggLabel = inc.eggItemId
+            ? eggEnt
+              ? displayName(eggEnt)
+              : inc.eggItemId
+            : t("空孵化器");
+          return (
+            <div
+              key={inc.facilityId}
+              className={`flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-line px-5 py-2.5 ${
+                inc.ready ? "bg-grass/6" : ""
+              }`}
+            >
+              <div className="flex min-w-0 items-center gap-2">
+                {eggEnt ? (
+                  <ItemThumb ent={eggEnt} label={eggLabel} size="size-6" />
+                ) : (
+                  <FacilityIcon mapObjectId={inc.mapObjectId} label={t("孵化器")} size="size-6" />
+                )}
+                <span className="shrink-0 font-semibold text-ink">{t("孵化器")}</span>
+                <span className="truncate text-xs text-ink-muted">· {eggLabel}</span>
+              </div>
+              <div className="flex shrink-0 items-center gap-2 text-xs text-ink-muted tabular-nums">
+                {inc.ready ? (
+                  <span className="rounded-full bg-grass/14 px-2.5 py-0.5 text-[11px] font-semibold text-grass">
+                    {t("可孵化！")}
+                  </span>
+                ) : inc.eggItemId ? (
+                  <>
+                    {inc.temperatureStatus && (
+                      <span className="inline-flex items-center gap-0.5">
+                        <FiThermometer className="size-3" />
+                        {localizeTemperatureStatus(inc.temperatureStatus)}
+                      </span>
+                    )}
+                    <span className="font-semibold text-pal">
+                      {inc.progressPct !== null
+                        ? `${Math.round(inc.progressPct)}%`
+                        : fmtSeconds(inc.remainingSeconds)}
+                    </span>
+                  </>
+                ) : (
+                  <span>{t("空閒")}</span>
+                )}
+                {idx === 0 && collapseEmptyIncubators && (
+                  <button
+                    type="button"
+                    onClick={() => setShowEmptyIncubators((v) => !v)}
+                    className="rounded-full bg-card-soft px-2 py-0.5 text-[11px] font-medium text-ink-muted transition hover:bg-line hover:text-ink"
+                  >
+                    {showEmptyIncubators
+                      ? t("收起空位")
+                      : t("+{n} 空", { n: emptyIncubators.length })}
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+
+        {/* 8. Breeding Farms — Tight Single-Line Rows with Parent Avatars & Cake Icon */}
+        {production.breedingFarms.map((bf, idx) => {
+          const parents = bf.parentInstanceIds
+            .map((id) => workerById.get(id))
+            .filter((w): w is MonitorWorkerPal => Boolean(w));
+          return (
+            <div
+              key={bf.facilityId}
+              className="flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-line px-5 py-2.5"
+            >
+              <div className="flex min-w-0 items-center gap-2">
+                <FacilityIcon mapObjectId={bf.mapObjectId} label={t("配種牧場")} size="size-6" />
+                <span className="shrink-0 font-semibold text-ink">
+                  {production.breedingFarms.length > 1
+                    ? t("配種牧場 #{n}", { n: idx + 1 })
+                    : t("配種牧場")}
+                </span>
+                {parents.length > 0 ? (
+                  <AssignedPalChips pals={parents} gameData={gameData} max={2} />
+                ) : (
+                  <span className="text-xs text-ink-muted tabular-nums">
+                    {t("親代 {n}/2", { n: bf.parentInstanceIds.length })}
+                  </span>
+                )}
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5 tabular-nums">
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                    bf.cakeCount === 0
+                      ? "bg-sun/16 text-sun-text"
+                      : "bg-card-soft text-ink"
+                  }`}
+                >
+                  <ItemThumb ent={cakeEnt} label={t("蛋糕")} size="size-4" />
+                  ×{bf.cakeCount}
+                </span>
+                {bf.eggCount > 0 && (
+                  <span className="rounded-full bg-pal/14 px-2 py-0.5 text-[11px] font-semibold text-pal">
+                    {t("蛋 ×{n}", { n: bf.eggCount })}
+                  </span>
+                )}
+                {bf.progressPct !== null && (
+                  <span className="text-xs font-semibold text-pal">{Math.round(bf.progressPct)}%</span>
+                )}
                 <button
                   type="button"
-                  onClick={() => setShowEmptyIncubators((v) => !v)}
-                  className="rounded border border-line bg-card px-1.5 py-0.5 text-[10px] font-medium text-ink-muted transition hover:border-pal/60 hover:text-pal"
+                  disabled={!canWrite}
+                  onClick={() =>
+                    onOpenRestock({
+                      targetType: "breeding",
+                      title: t("配種牧場 #{n}", { n: idx + 1 }),
+                      targetFacilityId: bf.facilityId,
+                      targetContainerId: bf.containerId,
+                    })
+                  }
+                  title={t("從據點倉庫補充蛋糕到配種牧場")}
+                  className={compactActionBtnCls}
                 >
-                  {showEmptyIncubators
-                    ? t("收起空孵化器")
-                    : t("+{n} 空孵化器", { n: emptyIncubators.length })}
+                  <FiArrowUp className="size-3 text-ink-muted" />
+                  {t("補貨")}
                 </button>
-              )}
-              <span>
-                {production.incubators.length} / {production.breedingFarms.length}
-              </span>
+              </div>
             </div>
-          </div>
-
-          {visibleIncubators.length > 0 && (
-            <div className="flex flex-col gap-1">
-              {visibleIncubators.map((inc) => {
-                const eggEnt = inc.eggItemId
-                  ? findItem(gameData, itemLowerMap, inc.eggItemId)
-                  : undefined;
-                return (
-                  <div
-                    key={inc.facilityId}
-                    className={`flex items-center justify-between gap-2 rounded-md border px-2 py-1 text-[11px] ${
-                      inc.ready
-                        ? "border-grass/40 bg-grass/8"
-                        : "border-line/75 bg-card-soft/45"
-                    }`}
-                  >
-                    <div className="flex min-w-0 items-center gap-1.5">
-                      <ItemThumb
-                        ent={eggEnt}
-                        size="size-5"
-                        fallback={<GiEggClutch className="size-3 text-ink-muted" />}
-                      />
-                      <span className="truncate font-medium text-ink">
-                        {inc.eggItemId ? (eggEnt ? displayName(eggEnt) : inc.eggItemId) : t("空孵化器")}
-                      </span>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2 text-[11px] text-ink-muted tabular-nums">
-                      {inc.ready ? (
-                        <span className="font-semibold text-grass">{t("可孵化！")}</span>
-                      ) : inc.eggItemId ? (
-                        <>
-                          {inc.temperatureStatus && (
-                            <span className="inline-flex items-center gap-0.5">
-                              <FiThermometer className="size-3" />
-                              {localizeTemperatureStatus(inc.temperatureStatus)}
-                            </span>
-                          )}
-                          <span className="font-semibold text-pal">
-                            {inc.progressPct !== null
-                              ? `${Math.round(inc.progressPct)}%`
-                              : fmtSeconds(inc.remainingSeconds)}
-                          </span>
-                        </>
-                      ) : (
-                        <span>{t("未放置帕魯蛋")}</span>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {production.breedingFarms.length > 0 && (
-            <div className="flex flex-col gap-1">
-              {production.breedingFarms.map((bf, idx) => (
-                <div
-                  key={bf.facilityId}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line/75 bg-card-soft/45 px-2 py-1 text-[11px]"
-                >
-                  <div className="flex items-center gap-1.5">
-                    <GiCrown className="size-3.5 text-pal" />
-                    <span className="font-medium text-ink">{t("配種牧場 #{n}", { n: idx + 1 })}</span>
-                    <span className="text-ink-muted tabular-nums">
-                      {t("親代 {n}/2", { n: bf.parentInstanceIds.length })}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5 tabular-nums">
-                    <span
-                      className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
-                        bf.cakeCount === 0
-                          ? "bg-sun/12 text-sun-text"
-                          : "bg-card text-ink-muted"
-                      }`}
-                    >
-                      {t("蛋糕 ×{n}", { n: bf.cakeCount })}
-                    </span>
-                    {bf.eggCount > 0 && (
-                      <span className="rounded bg-pal/12 px-1.5 py-0.5 text-[10px] font-semibold text-pal">
-                        {t("蛋 ×{n}", { n: bf.eggCount })}
-                      </span>
-                    )}
-                    {bf.progressPct !== null && (
-                      <span className="font-semibold text-pal">{Math.round(bf.progressPct)}%</span>
-                    )}
-                    <button
-                      type="button"
-                      disabled={!canWrite}
-                      onClick={() =>
-                        onOpenRestock({
-                          targetType: "breeding",
-                          title: t("配種牧場 #{n}", { n: idx + 1 }),
-                          targetFacilityId: bf.facilityId,
-                          targetContainerId: bf.containerId,
-                        })
-                      }
-                      title={t("從據點倉庫補充蛋糕到配種牧場")}
-                      className={compactActionBtnCls}
-                    >
-                      <FiArrowUp className="size-2.5 text-ink-muted" />
-                      {t("補貨")}
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {production.incubators.length === 0 && production.breedingFarms.length === 0 && (
-            <p className="text-[11px] text-ink-muted">{t("尚未建造孵化器或配種牧場。")}</p>
-          )}
-        </div>
+          );
+        })}
       </div>
     </section>
   );
@@ -5654,26 +5820,26 @@ function BaseCampMapCard({
 
   return (
     <section className={`${surfaceCard} flex flex-col overflow-hidden`}>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3.5 py-2">
-        <h3 className="inline-flex items-center gap-1.5 text-[13px] font-bold text-ink">
-          <FiCompass className="size-3.5 text-pal" />
+      <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
+        <h3 className="inline-flex items-center gap-2 text-sm font-bold text-ink">
+          <FiCompass className="size-4 text-pal" />
           {t("2D 據點即時平面圖")}
         </h3>
         <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={onToggleFacilities}
-            className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold tabular-nums transition ${
-              showFacilities ? "border-pal/50 bg-pal/10 text-pal" : "border-line text-ink-muted"
+            className={`rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums transition ${
+              showFacilities ? "bg-pal/14 text-pal" : "bg-card-soft text-ink-muted hover:text-ink"
             }`}
           >
-            {t("設施")} ({camp.facilities.length})
+            {t("設施")} {camp.facilities.length}
           </button>
           <button
             type="button"
             onClick={onToggleOnlyAlertPals}
-            className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold transition ${
-              onlyAlertPals ? "border-berry/50 bg-berry/10 text-berry" : "border-line text-ink-muted"
+            className={`rounded-full px-2.5 py-0.5 text-xs font-semibold transition ${
+              onlyAlertPals ? "bg-berry/12 text-berry" : "bg-card-soft text-ink-muted hover:text-ink"
             }`}
           >
             {t("只看異常")}
@@ -5681,9 +5847,15 @@ function BaseCampMapCard({
         </div>
       </div>
 
-      {/* SVG Canvas — Fixed generous height, full unclipped fit */}
-      <div className="p-2.5">
-        <div className="relative flex h-[340px] w-full items-center justify-center rounded-xl border border-line bg-card-soft/60 p-2 sm:h-[380px]">
+      {/* SVG Canvas — Warm Meadow Gradient, Full Unclipped Fit */}
+      <div className="px-4 pb-3.5">
+        <div
+          className="relative flex h-[340px] w-full items-center justify-center rounded-[14px] p-2 sm:h-[380px]"
+          style={{
+            background:
+              "radial-gradient(circle, var(--color-map-inner) 0%, var(--color-map-mid) 60%, var(--color-map-outer) 100%)",
+          }}
+        >
           <svg
             viewBox="-134 -134 268 268"
             preserveAspectRatio="xMidYMid meet"
@@ -5859,21 +6031,14 @@ function BaseCampMapCard({
       </div>
 
       {/* Hover / Selected Inspector Bar */}
-      <div className="border-t border-line bg-card-soft/40 px-3.5 py-2">
+      <div className="border-t border-dashed border-line px-5 py-2.5">
         {activePal ? (
           <div className="flex items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-2">
+            <div className="flex min-w-0 items-center gap-2.5">
               {(() => {
                 const hit = findCharacter(gameData, activePal.characterId);
-                return (
-                  <span className="grid size-7 shrink-0 place-items-center overflow-hidden rounded-lg border border-line bg-card">
-                    {hit?.iconUrl ? (
-                      <img src={hit.iconUrl} alt="" className="size-full object-cover" />
-                    ) : (
-                      <GiEggClutch className="size-3.5 text-ink-muted" />
-                    )}
-                  </span>
-                );
+                const name = activePal.nickname || (hit ? displayName(hit.entity) : activePal.characterId);
+                return <PalAvatar iconUrl={hit?.iconUrl} name={name} size="size-7" />;
               })()}
               <div className="min-w-0 text-[11px]">
                 <p className="truncate font-semibold text-ink">
@@ -5945,21 +6110,31 @@ function BaseCampMapCard({
 
 function ItemThumb({
   ent,
-  size = "size-8",
-  fallback,
+  label,
+  size = "size-6",
 }: {
   ent?: GameEntity;
+  label?: string;
   size?: string;
-  fallback?: ReactNode;
 }) {
+  const [failed, setFailed] = useState(false);
+  const name = label || (ent ? displayName(ent) : "");
   return (
     <span
-      className={`grid ${size} shrink-0 place-items-center overflow-hidden rounded-lg border border-line bg-card p-0.5`}
+      className={`inline-grid ${size} shrink-0 place-items-center overflow-hidden rounded-[6px] bg-card-soft p-0.5 text-[10px] font-bold text-ink-muted`}
+      title={name || undefined}
     >
-      {ent?.icon ? (
-        <img src={itemIconUrl(ent.icon)} alt={displayName(ent)} className="size-full object-contain" />
+      {ent?.icon && !failed ? (
+        <img
+          src={itemIconUrl(ent.icon)}
+          alt={name}
+          className="size-full object-contain"
+          onError={() => setFailed(true)}
+        />
       ) : (
-        fallback ?? <FiPackage className="size-3.5 text-ink-muted" />
+        <span className="grid size-full place-items-center rounded-full bg-line/70 text-[9px] font-bold text-ink">
+          {initialChar(name)}
+        </span>
       )}
     </span>
   );
@@ -5983,36 +6158,33 @@ function ItemChipList({
   const shown = items.slice(0, max);
   const rest = items.length - shown.length;
   return (
-    <div className="flex flex-wrap items-center gap-1">
+    <div className="flex flex-wrap items-center gap-1.5">
       {shown.map((st, idx) => {
         const ent = findItem(gameData, itemLowerMap, st.itemId);
+        const label = ent ? displayName(ent) : st.itemId;
         const full = highlightMax !== undefined && st.count >= highlightMax;
         return (
           <span
             key={`${st.itemId}-${idx}`}
-            className={`inline-flex items-center gap-1 rounded-md border ${
-              compact ? "px-1.5 py-0.5 text-[11px]" : "px-2 py-0.5 text-[11px]"
+            className={`inline-flex items-center gap-1.5 rounded-full ${
+              compact ? "py-0.5 pr-2.5 pl-1 text-xs" : "py-0.5 pr-3 pl-1 text-xs"
             } font-medium ${
               full
-                ? "border-sun/45 bg-sun/12 text-sun-text"
-                : "border-line/80 bg-card-soft/60 text-ink"
+                ? "bg-sun/16 text-sun-text"
+                : "bg-card-soft/75 text-ink"
             }`}
-            title={st.itemId}
+            title={label}
           >
-            {ent?.icon ? (
-              <img src={itemIconUrl(ent.icon)} alt="" className="size-3.5 shrink-0 object-contain" />
-            ) : (
-              <FiDroplet className="size-3 shrink-0 text-ink-muted" />
-            )}
-            <span className="max-w-24 truncate">{ent ? displayName(ent) : st.itemId}</span>
-            <span className="text-[11px] font-semibold text-ink-muted tabular-nums">
+            <ItemThumb ent={ent} label={label} size="size-5" />
+            <span className="max-w-28 truncate">{label}</span>
+            <span className="text-xs font-semibold text-ink-muted tabular-nums">
               ×{st.count.toLocaleString()}
             </span>
           </span>
         );
       })}
       {rest > 0 && (
-        <span className="rounded bg-card-soft px-1.5 py-0.5 text-[10px] font-semibold text-ink-muted tabular-nums">
+        <span className="rounded-full bg-card-soft px-2 py-0.5 text-[11px] font-semibold text-ink-muted tabular-nums">
           +{rest}
         </span>
       )}

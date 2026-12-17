@@ -36,23 +36,23 @@ export function EmptyState({
 }
 
 export const btn =
-  "rounded-lg bg-pal px-3.5 py-1.5 text-[13px] font-semibold text-white shadow-xs transition " +
+  "rounded-full bg-pal px-4 py-1.5 text-[13px] font-semibold text-white transition " +
   "hover:bg-pal-strong active:scale-[0.98] " +
   "disabled:pointer-events-none disabled:opacity-50";
 export const btnGhost =
-  "rounded-lg border border-line bg-card px-3 py-1.5 text-[13px] font-semibold text-ink " +
-  "transition hover:border-pal/50 hover:bg-card-soft active:scale-[0.98] " +
+  "rounded-full border border-line/80 bg-card-soft px-3.5 py-1.5 text-[13px] font-semibold text-ink " +
+  "transition hover:border-pal/45 hover:bg-line/70 active:scale-[0.98] " +
   "disabled:pointer-events-none disabled:opacity-50";
 export const btnDanger =
-  "rounded-lg border border-berry/35 bg-berry/8 px-3 py-1.5 text-[13px] font-semibold text-berry " +
-  "transition hover:border-berry hover:bg-berry/15 active:scale-[0.98] " +
+  "rounded-full bg-berry/12 px-3.5 py-1.5 text-[13px] font-semibold text-berry " +
+  "transition hover:bg-berry/20 active:scale-[0.98] " +
   "disabled:pointer-events-none disabled:opacity-50";
 export const card = "rounded-(--radius-cute) border border-line bg-card p-5 shadow-(--shadow-cute)";
 export const inputCls =
-  "rounded-lg border border-line bg-card px-3 py-1.5 text-sm text-ink outline-none " +
+  "rounded-xl border border-line bg-card px-3 py-1.5 text-sm text-ink outline-none " +
   "transition placeholder:text-ink-muted/70 focus:border-pal focus:ring-2 focus:ring-pal/15";
 export const labelCls = "flex flex-col gap-1.5 text-left text-xs font-semibold text-ink-muted";
-export const errorCls = "rounded-lg border border-berry/30 bg-berry/10 px-3 py-2 text-[13px] font-semibold text-berry";
+export const errorCls = "rounded-xl border border-berry/30 bg-berry/10 px-3 py-2 text-[13px] font-semibold text-berry";
 
 /** 上線時間統一顯示。優先序:agent lastSeen(精確日期+時間,即真實最後上線) >
  *  SAV daysAgo(整日精度,只顯示日期,避免時分秒淪為「現在」隨秒跳動) > 空。荒廢篩選另用天數。 */
@@ -93,20 +93,20 @@ export function Select({
 }
 
 const STATUS_CLS: Record<InstanceStatus, string> = {
-  running: "border-grass/40 bg-grass/15 text-grass",
-  installing: "border-sun/40 bg-sun/15 text-sun",
-  restarting: "border-sun/40 bg-sun/15 text-sun",
-  starting: "border-pal/40 bg-pal/15 text-pal",
-  exited: "border-berry/35 bg-berry/10 text-berry",
-  missing: "border-berry/35 bg-berry/10 text-berry",
-  created: "border-line bg-card-soft text-ink-muted",
+  running: "bg-grass/14 text-grass",
+  installing: "bg-sun/16 text-sun-text",
+  restarting: "bg-sun/16 text-sun-text",
+  starting: "bg-pal/14 text-pal",
+  exited: "bg-berry/12 text-berry",
+  missing: "bg-berry/12 text-berry",
+  created: "bg-card-soft text-ink-muted",
 };
 
 export function StatusBadge({ status }: { status: InstanceStatus }) {
   useI18n();
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-semibold ${STATUS_CLS[status]}`}
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_CLS[status]}`}
     >
       <span className={`size-1.5 rounded-full bg-current ${status === "running" ? "animate-pulse" : ""}`} />
       {t(STATUS_LABELS[status])}

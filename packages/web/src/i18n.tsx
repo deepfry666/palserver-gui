@@ -151,7 +151,7 @@ export function LangSelect() {
   return (
     <span className="relative inline-flex">
       <select
-        className="h-8 appearance-none rounded-lg border border-line bg-card py-0 pr-8 pl-2.5 text-xs font-semibold text-ink outline-none transition hover:border-pal/60 hover:bg-card-soft focus:border-pal"
+        className="h-8 appearance-none rounded-full border border-line/80 bg-card-soft py-0 pr-8 pl-3 text-xs font-semibold text-ink outline-none transition hover:border-pal/50 focus:border-pal"
         value={current}
         onChange={(e) => set(e.target.value as Lang)}
         aria-label="Language"
