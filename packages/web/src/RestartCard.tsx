@@ -84,7 +84,7 @@ export function RestartCard({ client, instanceId }: { client: AgentClient; insta
   if (!status.supported) {
     return (
       <div className={card}>
-        <h3 className="text-sm font-extrabold text-ink-muted">{t("伺服器重啟")}</h3>
+        <h3 className="text-section-title text-ink">{t("伺服器重啟")}</h3>
         <p className="mt-1 text-[13px] text-ink-muted">{status.reason}</p>
       </div>
     );
@@ -123,7 +123,7 @@ export function RestartCard({ client, instanceId }: { client: AgentClient; insta
   return (
     <div className={`${card} flex flex-col gap-4`}>
       <div className="flex items-center justify-between gap-3">
-        <h3 className="inline-flex items-center gap-2 text-sm font-extrabold">
+        <h3 className="inline-flex items-center gap-2 text-section-title">
           <FiRefreshCw className="size-4 text-pal" /> {t("伺服器重啟")}
         </h3>
         <span className="text-xs text-ink-muted">
@@ -181,7 +181,7 @@ export function RestartCard({ client, instanceId }: { client: AgentClient; insta
                     className={
                       kind === o.k
                         ? "rounded-full bg-pal px-4 py-1.5 text-[13px] font-extrabold text-white"
-                        : "rounded-full border-2 border-line bg-card-soft px-4 py-1.5 text-[13px] font-extrabold text-ink-muted transition hover:border-pal"
+                        : "rounded-full border border-line bg-card-soft px-4 py-1.5 text-[13px] font-extrabold text-ink-muted transition hover:border-pal"
                     }
                     onClick={() => {
                       if (o.k === "interval") {
@@ -395,7 +395,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-xl border-2 border-line p-3">
+    <div className="rounded-xl border border-line p-3">
       <div className="flex items-center justify-between gap-3">
         <span className="inline-flex items-center gap-2 text-[13px] font-extrabold">
           <span className="text-pal">{icon}</span>

@@ -156,7 +156,7 @@ export function EntityPicker({
               <div
                 ref={menuRef}
                 style={style}
-                className="fixed z-60 overflow-y-auto rounded-xl border-2 border-line bg-card shadow-(--shadow-cute)"
+                className="fixed z-60 overflow-y-auto rounded-xl border border-line bg-card shadow-(--shadow-cute)"
               >
                 {matches.map((entity, i) => (
             <button

@@ -77,7 +77,7 @@ export function UpdateCard({ client }: { client: AgentClient }) {
 
   return (
     <div className="border-t border-line pt-3">
-      <h3 className="text-sm font-extrabold">{t("GUI 更新")}</h3>
+      <h3 className="text-section-title">{t("GUI 更新")}</h3>
 
       <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
         <span>
@@ -92,7 +92,7 @@ export function UpdateCard({ client }: { client: AgentClient }) {
       </div>
 
       {status.updateAvailable ? (
-        <div className="mt-2 rounded-xl border-2 border-pal/30 bg-pal/5 px-3 py-2">
+        <div className="mt-2 rounded-xl border border-pal/30 bg-pal/5 px-3 py-2">
           <p className="inline-flex items-center gap-2 text-[13px] font-bold">
             <FiDownload className="size-4 text-pal" />
             {t("有新版本")} <span className="font-mono">{status.latestVersion}</span>

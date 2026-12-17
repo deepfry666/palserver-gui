@@ -97,7 +97,7 @@ function MiniPreview({ s }: { s: Swatch }) {
       <div className="rounded-lg p-1.5" style={{ background: s.card }}>
         <span className="mb-1 block h-1.5 w-3/4 rounded-full" style={{ background: s.ink, opacity: 0.45 }} />
         <span
-          className="inline-block rounded-full px-2 py-0.5 text-[9px] font-bold"
+          className="inline-block rounded-full px-2 py-0.5 text-xs font-bold"
           style={{ background: s.accent, color: s.accentText }}
         >
           Aa
@@ -130,7 +130,7 @@ export function ThemePicker({ onClose }: { onClose: () => void }) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-extrabold">{t("外觀主題")}</h2>
+          <h2 className="text-lg font-semibold">{t("外觀主題")}</h2>
           <button className="text-ink-muted transition hover:text-ink" onClick={onClose} aria-label={t("關閉")}>
             <FiX className="size-5" />
           </button>
@@ -173,7 +173,7 @@ export function ThemePicker({ onClose }: { onClose: () => void }) {
                 <div className="flex items-start justify-between gap-1">
                   <div className="min-w-0">
                     <p className="truncate text-[13px] font-extrabold">{t(th.name)}</p>
-                    <p className="truncate text-[11px] text-ink-muted">{t(th.blurb)}</p>
+                    <p className="truncate text-xs text-ink-muted">{t(th.blurb)}</p>
                   </div>
                   {selected && (
                     <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-pal text-white">

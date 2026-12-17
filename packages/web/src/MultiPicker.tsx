@@ -81,7 +81,7 @@ export function MultiPicker({
           {chosen.map((e) => (
             <span
               key={e.id}
-              className="inline-flex max-w-full items-center gap-1.5 rounded-full border-2 border-line bg-card-soft py-0.5 pr-1 pl-2 text-xs"
+              className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-line bg-card-soft py-0.5 pr-1 pl-2 text-xs"
             >
               {renderMeta?.(e as GameEntity)}
               <span className="truncate font-bold text-ink">{displayName(e as GameEntity)}</span>
@@ -137,7 +137,7 @@ export function MultiPicker({
             </button>
           )}
           {open && matches.length > 0 && (
-            <div className="absolute top-full right-0 left-0 z-20 mt-1 max-h-64 overflow-y-auto rounded-xl border-2 border-line bg-card shadow-(--shadow-cute)">
+            <div className="absolute top-full right-0 left-0 z-20 mt-1 max-h-64 overflow-y-auto rounded-xl border border-line bg-card shadow-(--shadow-cute)">
               {matches.map((entity, i) => (
                 <button
                   key={entity.id}

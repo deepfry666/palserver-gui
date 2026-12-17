@@ -176,14 +176,14 @@ export function FileManager({
                 <div className="flex shrink-0 gap-1.5">
                   {entry.editable && (
                     <button
-                      className="rounded-full border-[1.5px] border-line px-3 py-1 text-xs font-bold text-ink transition hover:border-pal"
+                      className="rounded-full border border-line px-3 py-1 text-xs font-bold text-ink transition hover:border-pal"
                       onClick={() => setEditing(joinPath(dir, entry.name))}
                     >
                       <FiEdit2 className="inline size-3.5" /> {t("編輯")}
                     </button>
                   )}
                   <button
-                    className="rounded-full border-[1.5px] border-line px-3 py-1 text-xs font-bold text-berry transition hover:border-berry"
+                    className="rounded-full border border-line px-3 py-1 text-xs font-bold text-berry transition hover:border-berry"
                     onClick={() => remove(entry)}
                     disabled={busy}
                   >
@@ -232,7 +232,7 @@ export function FileBrowserDialog({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-extrabold">{t("檔案管理")}</h2>
+          <h2 className="text-lg font-semibold">{t("檔案管理")}</h2>
           <button className={btnGhost} onClick={onClose}>
             {t("關閉")}
           </button>
@@ -305,7 +305,7 @@ export function FileEditor({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-3">
-          <h2 className="truncate text-lg font-extrabold">{path}</h2>
+          <h2 className="truncate text-lg font-semibold">{path}</h2>
           <div className="flex shrink-0 gap-2">
             <button className={btn} onClick={save} disabled={!dirty || saving || content === null}>
               {saving ? t("儲存中…") : t("儲存")}

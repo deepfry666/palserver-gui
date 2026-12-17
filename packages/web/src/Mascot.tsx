@@ -69,7 +69,7 @@ function MascotModal({ onClose }: { onClose: () => void }) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between">
-          <h2 className="inline-flex items-center gap-2 text-lg font-extrabold">
+          <h2 className="inline-flex items-center gap-2 text-lg font-semibold">
             <FiHeart className="size-5 text-pal" /> {t("喜歡這隻貓貓嗎?")}
           </h2>
           <button className="text-ink-muted transition hover:text-ink" onClick={onClose} aria-label={t("關閉")}>

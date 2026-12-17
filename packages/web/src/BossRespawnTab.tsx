@@ -297,7 +297,7 @@ export function BossRespawnTab({
           ) : (
             <>
               {/* 分段切換:野外頭目 / 地下城頭目 */}
-              <div className="inline-flex self-start rounded-full border-2 border-line bg-card-soft p-0.5 text-[13px] font-bold">
+              <div className="inline-flex self-start rounded-full border border-line bg-card-soft p-0.5 text-[13px] font-bold">
                 {(["field", "dungeon"] as const).map((cat) => {
                   const active = category === cat;
                   const deadN = cat === "field" ? counts.dead : dungeonDead;
@@ -314,7 +314,7 @@ export function BossRespawnTab({
                       {cat === "field" ? t("野外頭目") : t("地下城頭目")}
                       {deadN > 0 && (
                         <span
-                          className={`rounded-full px-1.5 text-[11px] ${active ? "bg-white/25" : "bg-sun/20 text-sun"}`}
+                          className={`rounded-full px-1.5 text-xs ${active ? "bg-white/25" : "bg-sun/20 text-sun"}`}
                         >
                           {deadN}
                         </span>
@@ -423,7 +423,7 @@ function DungeonRow({
   const sub = [d.level > 0 ? `Lv.${d.level}` : "", catalog && d.name ? d.name : ""].filter(Boolean).join(" · ");
   return (
     <div className={`${card} flex items-center gap-3 !p-3`}>
-      <div className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-line bg-card-soft">
+      <div className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full border border-line bg-card-soft">
         {iconUrl ? (
           <img src={iconUrl} alt="" className="size-full object-cover" />
         ) : (
@@ -436,15 +436,15 @@ function DungeonRow({
       </div>
       <div className="ml-auto text-right">
         {info.status === "alive" ? (
-          <span className="inline-flex items-center gap-1 rounded-full border-[1.5px] border-grass/40 bg-grass/15 px-3 py-1 text-xs font-bold text-grass">
+          <span className="inline-flex items-center gap-1 rounded-full border border-grass/40 bg-grass/15 px-3 py-1 text-xs font-bold text-grass">
             <GiCrossedSwords className="size-3.5" /> {t("存活")}
           </span>
         ) : (
           <div className="flex flex-col items-end gap-0.5">
-            <span className="inline-flex items-center gap-1 rounded-full border-[1.5px] border-sun/40 bg-sun/10 px-3 py-1 text-xs font-bold text-sun">
+            <span className="inline-flex items-center gap-1 rounded-full border border-sun/40 bg-sun/10 px-3 py-1 text-xs font-bold text-sun">
               <GiDeathSkull className="size-3.5" /> {t("已擊殺")}
             </span>
-            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-ink-muted">
+            <span className="inline-flex items-center gap-1 text-xs font-bold text-ink-muted">
               <FiClock className="size-3" />
               {info.secondsLeft !== null && info.secondsLeft > 0
                 ? t("重生倒數 {c}", { c: fmtCountdown(info.secondsLeft) })
@@ -472,7 +472,7 @@ function BossRow({
   const iconUrl = boss.icon ? palIconUrl(boss.icon) : null;
   return (
     <div className={`${card} flex items-center gap-3 !p-3`}>
-      <div className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-line bg-card-soft">
+      <div className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full border border-line bg-card-soft">
         {iconUrl ? (
           <img src={iconUrl} alt="" className="size-full object-cover" />
         ) : (
@@ -502,7 +502,7 @@ function StatusChip({
 }) {
   if (info.status === "alive") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full border-[1.5px] border-grass/40 bg-grass/15 px-3 py-1 text-xs font-bold text-grass">
+      <span className="inline-flex items-center gap-1 rounded-full border border-grass/40 bg-grass/15 px-3 py-1 text-xs font-bold text-grass">
         <GiCrossedSwords className="size-3.5" /> {t("活著")}
       </span>
     );
@@ -510,12 +510,12 @@ function StatusChip({
   if (info.status === "dead") {
     return (
       <div className="flex flex-col items-end gap-0.5">
-        <span className="inline-flex items-center gap-1 rounded-full border-[1.5px] border-sun/40 bg-sun/10 px-3 py-1 text-xs font-bold text-sun">
+        <span className="inline-flex items-center gap-1 rounded-full border border-sun/40 bg-sun/10 px-3 py-1 text-xs font-bold text-sun">
           <GiDeathSkull className="size-3.5" />
           {info.diedAt !== null ? t("已擊殺 {t}", { t: fmtClock(info.diedAt) }) : t("已擊殺(時間未知)")}
         </span>
         {info.secondsLeft !== null ? (
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-ink-muted">
+          <span className="inline-flex items-center gap-1 text-xs font-bold text-ink-muted">
             <FiClock className="size-3" />
             {info.secondsLeft > 0
               ? t("重生倒數 {c}", { c: fmtCountdown(info.secondsLeft) })
@@ -524,7 +524,7 @@ function StatusChip({
           </span>
         ) : (
           // 沒實測到重生間隔:野外頭目綁遊戲內時間、無固定秒數,不硬給倒數。
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-ink-muted">
+          <span className="inline-flex items-center gap-1 text-xs font-bold text-ink-muted">
             <FiClock className="size-3" />
             {t("約下個遊戲日重生")}
           </span>
@@ -534,7 +534,7 @@ function StatusChip({
   }
   // unknown:區分「已載入但判不出」與「區域未載入」
   return (
-    <span className="rounded-full border-[1.5px] border-line bg-card-soft px-3 py-1 text-xs font-bold text-ink-muted">
+    <span className="rounded-full border border-line bg-card-soft px-3 py-1 text-xs font-bold text-ink-muted">
       {matched ? t("未知(附近無玩家)") : t("未知(區域未載入)")}
     </span>
   );

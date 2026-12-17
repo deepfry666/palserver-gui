@@ -89,7 +89,7 @@ export function SettingsModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
-          <h2 className="inline-flex items-center gap-2 text-lg font-extrabold">
+          <h2 className="inline-flex items-center gap-2 text-lg font-semibold">
             <FiSmartphone className="size-5 text-pal" /> {t("設定")}
           </h2>
           <button className="text-ink-muted transition hover:text-ink" onClick={onClose} aria-label={t("關閉")}>
@@ -99,7 +99,7 @@ export function SettingsModal({
 
         {/* 在其他裝置連線 */}
         <div className="flex flex-col gap-3">
-          <h3 className="text-sm font-extrabold">{t("在其他裝置連線")}</h3>
+          <h3 className="text-section-title">{t("在其他裝置連線")}</h3>
           <p className="text-[13px] text-ink-muted">
             {t("想在手機或另一台電腦管理這台伺服器?在那台裝置的瀏覽器打開下面的連結(或打開 agent 網址後輸入配對碼)即可登入。對方需要和這台主機在同一區網或 VPN 內。")}
           </p>
@@ -117,7 +117,7 @@ export function SettingsModal({
               <div className="flex items-center gap-2">
                 <Copyable text={linkFor(addrs[0].ip)} mono secret />
                 {addrs[0].vpn && (
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full border-[1.5px] border-pal/40 bg-pal/10 px-2 py-0.5 text-xs font-bold text-pal">
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-pal/40 bg-pal/10 px-2 py-0.5 text-xs font-bold text-pal">
                     <FiWifi className="size-3" /> {addrs[0].vpn}
                   </span>
                 )}
@@ -142,7 +142,7 @@ export function SettingsModal({
         <div className="border-t border-line pt-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
-              <h3 className="text-sm font-extrabold">{t("外觀主題")}</h3>
+              <h3 className="text-section-title">{t("外觀主題")}</h3>
               <p className="mt-1 text-xs text-ink-muted">
                 {t("深 / 淺色與多套主題風格。")}
               </p>
@@ -185,7 +185,7 @@ export function SettingsModal({
         {/* 匿名使用統計 */}
         {telemetry && (
           <div className="border-t border-line pt-3">
-            <h3 className="text-sm font-extrabold">{t("匿名使用統計")}</h3>
+            <h3 className="text-section-title">{t("匿名使用統計")}</h3>
             <p className="mt-1 text-xs text-ink-muted">
               {t("回報匿名的使用計數(安裝數、伺服器建立/啟動數、不重複玩家數),幫助我們了解使用規模。")}
               <b className="text-ink">{t("不含任何個資、IP、伺服器名稱或存檔內容")}</b>{t(",詳見")}
@@ -221,7 +221,7 @@ export function SettingsModal({
 
         {/* 清除暫存資料 */}
         <div className="border-t border-line pt-3">
-          <h3 className="text-sm font-extrabold">{t("清除暫存資料")}</h3>
+          <h3 className="text-section-title">{t("清除暫存資料")}</h3>
           <p className="mt-1 text-xs text-ink-muted">
             {t("清掉這個瀏覽器上存的連線、看過的公告與偏好設定(localStorage / cookie)。遇到畫面卡舊資料、或想登出重連時很有用。")}
             <b className="text-ink">{t("不會動到伺服器與存檔。")}</b>
@@ -236,7 +236,7 @@ export function SettingsModal({
 
         {/* 開發者:agent REST API 文件連結 */}
         <div className="border-t border-line pt-3">
-          <h3 className="text-sm font-extrabold">{t("開發者")}</h3>
+          <h3 className="text-section-title">{t("開發者")}</h3>
           <p className="mt-1 text-xs text-ink-muted">
             {t("agent 提供完整的 REST API,GUI 與官方 Discord bot 都是它的客戶端 —— 可以用任何語言自製工具串接。")}
           </p>
@@ -325,7 +325,7 @@ function SecuritySettings({ client }: { client: AgentClient }) {
   };
 
   const lock = (locked: boolean) =>
-    locked ? <span className="ml-1.5 text-[11px] font-bold text-ink-muted">{t("(由環境變數鎖定)")}</span> : null;
+    locked ? <span className="ml-1.5 text-xs font-bold text-ink-muted">{t("(由環境變數鎖定)")}</span> : null;
 
   return (
     <div className="border-t border-line pt-3">
@@ -507,7 +507,7 @@ function Copyable({
     <button
       onClick={copy}
       title={t("點擊複製")}
-      className={`flex w-full items-center justify-between gap-2 rounded-lg border-2 border-line bg-card-soft px-3 py-2 text-left transition hover:border-pal ${
+      className={`flex w-full items-center justify-between gap-2 rounded-lg border border-line bg-card-soft px-3 py-2 text-left transition hover:border-pal ${
         mono ? "font-mono" : ""
       } ${big ? "text-lg font-bold tracking-widest" : "text-sm"}`}
     >

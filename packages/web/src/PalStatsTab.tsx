@@ -290,7 +290,7 @@ export function PalStatsTab({
                       <button
                         key={v.id}
                         type="button"
-                        className={`rounded-full border-2 px-3 py-1 text-xs font-bold transition ${
+                        className={`rounded-full border px-3 py-1 text-xs font-bold transition ${
                           variant === v.id
                             ? "border-pal bg-pal/10 text-pal"
                             : "border-line text-ink-muted hover:border-pal/50"
@@ -325,7 +325,7 @@ export function PalStatsTab({
             <>
               {[...grouped.entries()].map(([cat, keys]) => (
                 <div key={cat} className={card}>
-                  <h3 className="mb-1 text-sm font-extrabold text-ink-muted">
+                  <h3 className="mb-1 text-section-title text-ink">
                     {t(PAL_STAT_CATEGORY_LABELS[cat])}
                   </h3>
                   <div className="flex flex-col divide-y divide-line">
@@ -348,7 +348,7 @@ export function PalStatsTab({
                                 <button
                                   key={mult}
                                   type="button"
-                                  className="rounded-lg border-2 border-line px-1.5 py-1 font-mono text-[11px] font-bold text-ink-muted transition hover:border-pal hover:text-ink disabled:pointer-events-none disabled:opacity-40"
+                                  className="rounded-lg border border-line px-1.5 py-1 font-mono text-xs font-bold text-ink-muted transition hover:border-pal hover:text-ink disabled:pointer-events-none disabled:opacity-40"
                                   disabled={!usable}
                                   title={t("以目前值(未填則以原版值)為基準套倍率")}
                                   onClick={() => {
@@ -385,7 +385,7 @@ export function PalStatsTab({
               ))}
 
               {dirtyKeys.length > 0 && (
-                <div className="sticky bottom-4 flex flex-wrap items-center justify-between gap-3 rounded-cute border-2 border-sun/50 bg-card p-3 shadow-(--shadow-cute)">
+                <div className="sticky bottom-4 flex flex-wrap items-center justify-between gap-3 rounded-cute border border-sun/50 bg-card p-3 shadow-(--shadow-cute)">
                   <span className="text-[13px] font-bold text-ink-muted">
                     {t("小心~您有 {n} 項變更尚未儲存!(重啟伺服器後生效)", { n: dirtyKeys.length })}
                   </span>
@@ -407,7 +407,7 @@ export function PalStatsTab({
           {status.rows.length > 0 && (
             <div className={`${card} flex flex-col gap-2`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="inline-flex items-center gap-2 text-sm font-extrabold text-ink-muted">
+                <h3 className="inline-flex items-center gap-2 text-section-title text-ink">
                   <FiList className="size-4 text-pal" /> {t("已修改的帕魯")}
                   <span className="rounded-full bg-pal/10 px-2 py-0.5 text-xs font-bold text-pal">
                     {status.rows.length}
@@ -442,12 +442,12 @@ export function PalStatsTab({
                           <p className="flex items-center gap-1.5 truncate text-sm font-bold">
                             {pal ? displayName(pal) : parsed.palId}
                             {parsed.variant !== "normal" && vlabel && (
-                              <span className="rounded-full border border-line px-1.5 py-0.5 text-[11px] font-bold text-ink-muted">
+                              <span className="rounded-full border border-line px-1.5 py-0.5 text-xs font-bold text-ink-muted">
                                 {t(vlabel)}
                               </span>
                             )}
                           </p>
-                          <p className="font-mono text-[11px] text-ink-muted">{r.row}</p>
+                          <p className="font-mono text-xs text-ink-muted">{r.row}</p>
                         </div>
                       </div>
                       <div className="flex flex-1 flex-wrap gap-1.5">
@@ -460,7 +460,7 @@ export function PalStatsTab({
                           return (
                             <span
                               key={k}
-                              className="rounded-full bg-card-soft px-2 py-0.5 text-[11px] text-ink-muted"
+                              className="rounded-full bg-card-soft px-2 py-0.5 text-xs text-ink-muted"
                             >
                               {t(PAL_STAT_OPTIONS[k].label)}{" "}
                               {orig != null && orig !== val && (

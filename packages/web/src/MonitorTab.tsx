@@ -32,6 +32,7 @@ import {
   FiSave,
   FiSearch,
   FiSliders,
+  FiStar,
   FiThermometer,
   FiTool,
   FiTrash2,
@@ -100,7 +101,20 @@ import {
   type GameEntity,
 } from "./gameData";
 import { getLang, localizeBaseName, t, useI18n } from "./i18n";
-import { EmptyState, Select, btn, btnDanger, btnGhost, errorCls, inputCls } from "./ui";
+import {
+  EmptyState,
+  SectionCard,
+  SegmentedTabs,
+  Select,
+  StatCard,
+  btn,
+  btnDanger,
+  btnGhost,
+  chipCls,
+  errorCls,
+  inputCls,
+  statGrid,
+} from "./ui";
 
 /* ── 12 項工作適性視覺與語意對照（對應 EPalWorkSuitability） ── */
 
@@ -447,24 +461,88 @@ function passiveChipClass(rank: number): string {
 
 const WORK_HARD_META: Record<
   MonitorWorkHardType,
-  { label: string; desc: string; activeCls: string }
+  { label: string; desc: string; activeCls: string; idleCls: string; dotCls: string }
 > = {
   Normal: {
     label: "普通",
     desc: "標準作業節奏，SAN 消耗平穩",
-    activeCls: "bg-grass text-white shadow-xs",
+    activeCls: "border-grass bg-grass/12 text-grass ring-2 ring-grass/25",
+    idleCls: "hover:border-grass/50 hover:bg-grass/5",
+    dotCls: "bg-grass",
   },
   Hard: {
     label: "努力",
     desc: "提高作業速度，SAN 與飽食度消耗加快",
-    activeCls: "bg-sun text-white shadow-xs",
+    activeCls: "border-sun bg-sun/14 text-sun-text ring-2 ring-sun/25",
+    idleCls: "hover:border-sun/50 hover:bg-sun/5",
+    dotCls: "bg-sun",
   },
   SuperHard: {
     label: "超殘酷",
     desc: "極限作業速度，極易生病與掉 SAN",
-    activeCls: "bg-berry text-white shadow-xs",
+    activeCls: "border-berry bg-berry/12 text-berry ring-2 ring-berry/25",
+    idleCls: "hover:border-berry/50 hover:bg-berry/5",
+    dotCls: "bg-berry",
   },
 };
+
+/** 據點工作強度:大分段卡片(普通綠 / 努力橙 / 超殘酷紅),各帶一句說明。 */
+function WorkIntensityCard({
+  current,
+  canWrite,
+  actionBusy,
+  onSelect,
+}: {
+  current: MonitorWorkHardType;
+  canWrite: boolean;
+  actionBusy: string | null;
+  onSelect: (mode: MonitorWorkHardType) => void;
+}) {
+  return (
+    <section className="flex flex-col gap-4 rounded-(--radius-cute) border border-line bg-card p-5 shadow-(--shadow-cute) lg:flex-row lg:items-center lg:gap-6">
+      <div className="shrink-0 lg:w-56">
+        <h3 className="inline-flex items-center gap-2 text-section-title text-ink">
+          <FiSliders className="size-[18px] text-pal" />
+          {t("工作強度")}
+        </h3>
+        <p className="mt-1 text-secondary text-ink-muted">
+          {canWrite
+            ? t("目前為「{mode}」，切換後全據點立即生效", { mode: t(WORK_HARD_META[current].label) })
+            : t("需啟用並連線 PalMonitorBridge 才能切換工作強度")}
+        </p>
+      </div>
+      <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-3" role="radiogroup" aria-label={t("工作強度")}>
+        {MONITOR_WORK_HARD_TYPES.map((mode) => {
+          const meta = WORK_HARD_META[mode];
+          const active = current === mode;
+          const busy = actionBusy === `workhard:${mode}`;
+          return (
+            <button
+              key={mode}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              disabled={!canWrite || !!actionBusy}
+              onClick={() => onSelect(mode)}
+              className={`flex min-h-[68px] flex-col items-start justify-center gap-1 rounded-(--radius-inner) border px-4 py-3 text-left transition focus-visible:outline-2 focus-visible:outline-pal disabled:cursor-not-allowed ${
+                active ? meta.activeCls : `border-line bg-card-soft/40 text-ink ${canWrite ? meta.idleCls : "opacity-70"}`
+              }`}
+            >
+              <span className="inline-flex items-center gap-2 text-[15px] font-semibold">
+                <span className={`size-2.5 rounded-full ${meta.dotCls}`} />
+                {busy ? t("切換中…") : t(meta.label)}
+                {active && (
+                  <span className="rounded-full bg-card px-2 py-px text-xs font-semibold text-ink">{t("目前")}</span>
+                )}
+              </span>
+              <span className={`text-secondary ${active ? "text-ink" : "text-ink-muted"}`}>{t(meta.desc)}</span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
 
 /* ── 常見疾病與飢餓名稱對照 ── */
 
@@ -741,7 +819,7 @@ const FACILITY_CATEGORY_LABEL: Record<MonitorFacilityCategory, string> = {
 /* ── 道具、時間與樣式 helper ── */
 
 const surfaceCard =
-  "rounded-(--radius-cute) border border-line/80 bg-card shadow-(--shadow-cute)";
+  "rounded-(--radius-cute) border border-line bg-card shadow-(--shadow-cute)";
 
 function buildItemLowerMap(gameData: GameData | null): Map<string, GameEntity> {
   const m = new Map<string, GameEntity>();
@@ -1728,163 +1806,72 @@ export function MonitorTab({
       )}
 
       {/* ════════════════════════════════════════════════════════════════
-          Section A: Warm Organic Command Header + Capsule Tabs + 6 KPI Cards
+          Section A: Monitor header (camp + view tabs + data source) → Work intensity → KPI
          ════════════════════════════════════════════════════════════════ */}
-      <div className="flex flex-col gap-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex min-w-0 flex-wrap items-center gap-3">
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-pal text-sm font-bold text-white shadow-xs">
-              <FiMonitor className="size-4.5" />
-            </span>
-            <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-              <h2 className="truncate text-lg font-bold tracking-tight text-ink">
-                {camp?.guildName || t("監控台")}
-              </h2>
-              {camp && (
-                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted tabular-nums">
-                  {camp.level !== null && <span>Lv.{camp.level}</span>}
-                  <span>·</span>
-                  <span>
-                    {Math.round(camp.mapCoord.x)}, {Math.round(camp.mapCoord.y)}
-                  </span>
-                </span>
-              )}
+      <div className="flex flex-col gap-5">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-(--radius-inner) bg-pal/12 text-pal">
+                <FiMonitor className="size-5" />
+              </span>
+              <div className="min-w-0">
+                <h2 className="truncate text-section-title text-ink">{camp?.guildName || t("監控台")}</h2>
+                {camp && (
+                  <p className="text-secondary text-ink-muted tabular-nums">
+                    {camp.level !== null ? `${t("據點")} Lv.${camp.level} · ` : ""}
+                    {t("座標")} {Math.round(camp.mapCoord.x)}, {Math.round(camp.mapCoord.y)}
+                  </p>
+                )}
+              </div>
             </div>
 
             {camps.length > 1 && (
-              <div className="relative inline-flex items-center">
-                <select
-                  aria-label={t("切換據點")}
+              <div className="w-56 max-w-full">
+                <Select
+                  className="!h-9 !rounded-full !py-0 !text-sm"
                   value={camp?.id ?? ""}
                   onChange={(e) => {
                     setSelectedCampId(e.target.value);
                     setSelectedMapPalId(null);
                   }}
-                  className="h-8 max-w-[220px] cursor-pointer appearance-none rounded-full border border-line bg-card py-0 pr-8 pl-3 text-xs font-semibold text-ink outline-none transition hover:border-pal/60 focus-visible:border-pal"
                 >
                   {camps.map((c, idx) => (
                     <option key={c.id} value={c.id}>
                       {localizeBaseName(c.name, idx)} ({c.workerCount})
                     </option>
                   ))}
-                </select>
-                <FiChevronDown className="pointer-events-none absolute top-1/2 right-2.5 size-3.5 -translate-y-1/2 text-ink-muted" />
+                </Select>
               </div>
             )}
 
             {campHibernated && (
               <span
-                className="inline-flex items-center gap-1 rounded-full bg-hibernated/14 px-2.5 py-0.5 text-xs font-semibold text-hibernated"
+                className="inline-flex items-center gap-1.5 rounded-full bg-hibernated/14 px-3 py-1 text-[13px] font-semibold text-hibernated"
                 title={t(
                   "據點目前處於休眠狀態（尚無玩家在附近載入區塊）：工作強度、工作適性開關、取消指派與召回皆可正常操作；「固定指派至設施」需等有玩家靠近據點後才能生效。",
                 )}
               >
-                <FiMoon className="size-3" />
+                <FiMoon className="size-3.5" />
                 {t("據點休眠中")}
               </span>
             )}
 
-            {/* Capsule Segmented View Switcher (.tabs) */}
             {camp && (
-              <div
-                className="inline-flex flex-wrap items-center gap-0.5 rounded-full bg-card-soft p-1"
-                role="tablist"
-                aria-label={t("檢視區塊")}
-              >
-                {(
-                  [
-                    {
-                      id: "pals",
-                      label: t("帕魯監控"),
-                      count: camp.workerCount,
-                    },
-                    {
-                      id: "ops",
-                      label: t("產線與後勤"),
-                      count: null,
-                    },
-                    {
-                      id: "warehouse",
-                      label: t("倉庫檢索"),
-                      count: camp.warehouse.uniqueItemKinds,
-                    },
-                  ] as const
-                ).map((item) => {
-                  const active = sectionView === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      onClick={() => setSectionView(item.id)}
-                      className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-pal ${
-                        active
-                          ? "bg-card text-ink shadow-xs"
-                          : "text-ink-muted hover:text-ink"
-                      }`}
-                    >
-                      <span>{item.label}</span>
-                      {item.count !== null && (
-                        <span
-                          className={`rounded-full px-1.5 py-0.5 text-[10px] leading-none font-semibold tabular-nums ${
-                            active
-                              ? "bg-pal/14 text-pal"
-                              : "bg-card/60 text-ink-muted"
-                          }`}
-                        >
-                          {item.count.toLocaleString()}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
+              <SegmentedTabs
+                ariaLabel={t("檢視區塊")}
+                value={sectionView}
+                onChange={setSectionView}
+                items={[
+                  { id: "pals", label: t("帕魯監控"), count: camp.workerCount },
+                  { id: "ops", label: t("產線與後勤") },
+                  { id: "warehouse", label: t("倉庫檢索"), count: camp.warehouse.uniqueItemKinds },
+                ]}
+              />
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            {/* Work Intensity Segmented Pill Switch */}
-            {camp && (
-              <div
-                className="inline-flex items-center rounded-full bg-card-soft p-0.5"
-                role="group"
-                aria-label={t("工作強度")}
-              >
-                <span
-                  className="hidden items-center px-2 text-[11px] font-semibold text-ink-muted md:inline-flex"
-                  title={t("工作強度")}
-                >
-                  <FiSliders className="size-3 text-pal" />
-                </span>
-                {MONITOR_WORK_HARD_TYPES.map((mode) => {
-                  const meta = WORK_HARD_META[mode];
-                  const active = camp.workHardType === mode;
-                  const busy = actionBusy === `workhard:${mode}`;
-                  return (
-                    <button
-                      key={mode}
-                      type="button"
-                      disabled={!canWrite || !!actionBusy}
-                      title={
-                        canWrite
-                          ? t(meta.desc)
-                          : t("需啟用並連線 PalMonitorBridge 才能切換工作強度")
-                      }
-                      onClick={() => onSetWorkHard(mode)}
-                      className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition focus-visible:outline-2 focus-visible:outline-pal ${
-                        active
-                          ? meta.activeCls
-                          : "text-ink-muted hover:text-ink disabled:hover:text-ink-muted"
-                      } ${!canWrite && !active ? "opacity-55" : ""}`}
-                    >
-                      {busy ? "…" : t(meta.label)}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
+          <div className="flex flex-wrap items-center gap-2">
             {/* Bridge Status Pill + Compact Popover */}
             {bridge && (
               <div ref={bridgePopoverRef} className="relative">
@@ -1893,7 +1880,7 @@ export function MonitorTab({
                   onClick={() => setBridgeOpen((v) => !v)}
                   aria-expanded={bridgeOpen}
                   title={t("檢視與管理 PalMonitorBridge 即時橋接狀態")}
-                  className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-pal ${
+                  className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition focus-visible:outline-2 focus-visible:outline-pal ${
                     bridge.running && !bridge.stale
                       ? "bg-grass/14 text-grass hover:bg-grass/20"
                       : bridge.installed && !bridge.enabled
@@ -1909,12 +1896,12 @@ export function MonitorTab({
                   <span>
                     {bridge.running && !bridge.stale
                       ? bridge.version
-                        ? `${t("即時")} v${bridge.version}`
-                        : t("即時")
-                      : t("唯讀")}
+                        ? t("橋接 v{v} · 即時", { v: bridge.version })
+                        : t("橋接已連線 · 即時")
+                      : t("唯讀模式")}
                   </span>
                   <FiChevronDown
-                    className={`size-3 transition-transform ${bridgeOpen ? "rotate-180" : ""}`}
+                    className={`size-3.5 transition-transform ${bridgeOpen ? "rotate-180" : ""}`}
                   />
                 </button>
 
@@ -1948,13 +1935,13 @@ export function MonitorTab({
                                 : t("等待遊戲端橋接心跳中（目前顯示唯讀資料；剛安裝請重啟伺服器）。")}
                     </p>
                     {bridge.lastError && (
-                      <p className="mt-1.5 rounded-xl bg-berry/10 px-2.5 py-1.5 text-[11px] font-semibold text-berry">
+                      <p className="mt-1.5 rounded-xl bg-berry/10 px-2.5 py-1.5 text-xs font-semibold text-berry">
                         {bridge.lastError}
                       </p>
                     )}
 
                     {/* Data source metadata */}
-                    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-dashed border-line pt-2 text-[11px] text-ink-muted tabular-nums">
+                    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-dashed border-line pt-2 text-xs text-ink-muted tabular-nums">
                       <span>
                         {t("快照更新於 {time}", {
                           time: fmtTimeShort(snapshot?.generatedAt ?? null),
@@ -2025,19 +2012,18 @@ export function MonitorTab({
               </div>
             )}
 
-            {/* Compact Refresh Pill Controls */}
+            {/* Auto refresh — explicit text instead of a bare "5s" capsule */}
             <button
               type="button"
               onClick={() => setAutoRefresh((v) => !v)}
-              title={autoRefresh ? t("每 5 秒自動重新整理監控台資料") : t("自動更新已暫停")}
-              className={`inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-semibold tabular-nums transition focus-visible:outline-2 focus-visible:outline-pal ${
-                autoRefresh
-                  ? "bg-pal/14 text-pal"
-                  : "bg-card-soft text-ink-muted hover:text-ink"
+              aria-pressed={autoRefresh}
+              title={autoRefresh ? t("點擊暫停自動重新整理") : t("點擊恢復每 5 秒自動重新整理")}
+              className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition focus-visible:outline-2 focus-visible:outline-pal ${
+                autoRefresh ? "bg-pal/12 text-pal" : "bg-card-soft text-ink-muted hover:text-ink"
               }`}
             >
-              {autoRefresh ? <FiPlay className="size-3" /> : <FiPause className="size-3" />}
-              <span>5s</span>
+              {autoRefresh ? <FiPlay className="size-3.5" /> : <FiPause className="size-3.5" />}
+              <span>{autoRefresh ? t("每 5 秒刷新") : t("自動刷新已暫停")}</span>
             </button>
             <button
               type="button"
@@ -2045,130 +2031,86 @@ export function MonitorTab({
               disabled={refreshing}
               title={t("重新整理")}
               aria-label={t("重新整理")}
-              className="grid size-8 place-items-center rounded-full bg-card-soft text-ink-muted transition hover:bg-line hover:text-pal disabled:opacity-50"
+              className="grid size-9 place-items-center rounded-full border border-line bg-card text-ink-muted transition hover:border-pal/50 hover:text-pal disabled:opacity-50"
             >
-              <FiRefreshCw className={`size-3.5 ${refreshing ? "animate-spin" : ""}`} />
+              <FiRefreshCw className={`size-4 ${refreshing ? "animate-spin" : ""}`} />
             </button>
             <button
               type="button"
               onClick={() => void fetchSnapshot(true, false)}
               disabled={refreshing}
               title={t("強制重新解析 Level.sav 存檔以更新儲物箱與設施資料")}
-              aria-label={t("重讀存檔")}
-              className="grid size-8 place-items-center rounded-full bg-card-soft text-ink-muted transition hover:bg-line hover:text-pal disabled:opacity-50"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-card px-3.5 text-[13px] font-semibold text-ink-muted transition hover:border-pal/50 hover:text-pal disabled:opacity-50"
             >
-              <FiLayers className="size-3.5" />
+              <FiLayers className="size-4" />
+              {t("重讀存檔")}
             </button>
           </div>
         </div>
 
-        {/* 6 Independent KPI Stat Cards (.stats) */}
+        {/* Work intensity — prominent card with large colour-coded segments */}
         {camp && (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            <button
-              type="button"
+          <WorkIntensityCard
+            current={camp.workHardType}
+            canWrite={canWrite}
+            actionBusy={actionBusy}
+            onSelect={onSetWorkHard}
+          />
+        )}
+
+        {/* KPI — shared StatCard (same component as the home overview) */}
+        {camp && (
+          <div className={statGrid(6)}>
+            <StatCard
+              label={t("工作帕魯")}
+              icon={<FiUsers />}
+              value={camp.workerCount}
+              suffix={camp.maxWorkers !== null ? `/ ${camp.maxWorkers}` : undefined}
               onClick={jumpToWorkers}
-              className="flex flex-col items-start rounded-[14px] border border-line/80 bg-card px-4 py-3 text-left shadow-(--shadow-cute) transition hover:border-pal/50 active:scale-[0.99]"
               title={t("點擊切換至帕魯監控視圖")}
-            >
-              <span className="text-xs font-medium text-ink-muted">{t("工作帕魯")}</span>
-              <span className="mt-1 text-[22px] leading-tight font-bold text-ink tabular-nums">
-                {camp.workerCount}
-                {camp.maxWorkers !== null && (
-                  <span className="ml-1 text-sm font-medium text-ink-muted">/ {camp.maxWorkers}</span>
-                )}
-              </span>
-            </button>
-
-            <button
-              type="button"
+            />
+            <StatCard
+              label={t("生產中")}
+              icon={<FiTool />}
+              value={producingCount}
+              tone="good"
               onClick={() => jumpToOpsTarget("crafting")}
-              className="flex flex-col items-start rounded-[14px] border border-line/80 bg-card px-4 py-3 text-left shadow-(--shadow-cute) transition hover:border-pal/50 active:scale-[0.99]"
-            >
-              <span className="text-xs font-medium text-ink-muted">{t("生產中")}</span>
-              <span className="mt-1 text-[22px] leading-tight font-bold text-grass tabular-nums">
-                {producingCount}
-              </span>
-            </button>
-
-            <button
-              type="button"
+            />
+            <StatCard
+              label={t("滿倉")}
+              icon={<FiBox />}
+              value={fullGatheringCount}
+              tone={fullGatheringCount > 0 ? "warn" : "default"}
               onClick={() => jumpToOpsTarget("gathering")}
-              className="flex flex-col items-start rounded-[14px] border border-line/80 bg-card px-4 py-3 text-left shadow-(--shadow-cute) transition hover:border-sun/60 active:scale-[0.99]"
-            >
-              <span className="text-xs font-medium text-ink-muted">{t("滿倉")}</span>
-              <span
-                className={`mt-1 text-[22px] leading-tight font-bold tabular-nums ${
-                  fullGatheringCount > 0 ? "text-sun-text" : "text-ink"
-                }`}
-              >
-                {fullGatheringCount}
-              </span>
-            </button>
-
-            <button
-              type="button"
+            />
+            <StatCard
+              label={t("飼料")}
+              icon={<ItemThumb ent={topFoodEnt} label={t("飼料")} size="size-5" />}
+              value={camp.logistics.totalFoodCount.toLocaleString()}
+              tone={feedEmpty ? "bad" : feedLow ? "warn" : "default"}
               onClick={() => jumpToOpsTarget("feed")}
-              className="flex flex-col items-start rounded-[14px] border border-line/80 bg-card px-4 py-3 text-left shadow-(--shadow-cute) transition hover:border-pal/50 active:scale-[0.99]"
               title={`${t("飼料箱")} (${camp.logistics.feedBoxes.length})`}
-            >
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted">
-                <ItemThumb ent={topFoodEnt} label={t("飼料")} size="size-4.5" />
-                {t("飼料")}
-              </span>
-              <span
-                className={`mt-1 text-[22px] leading-tight font-bold tabular-nums ${
-                  feedEmpty ? "text-berry" : feedLow ? "text-sun-text" : "text-ink"
-                }`}
-              >
-                {camp.logistics.totalFoodCount.toLocaleString()}
-              </span>
-            </button>
-
-            <button
-              type="button"
+            />
+            <StatCard
+              label={t("藥品")}
+              icon={<ItemThumb ent={topMedEnt} label={t("藥品")} size="size-5" />}
+              value={camp.logistics.medicineTotalCount.toLocaleString()}
+              tone={medEmpty ? "bad" : "default"}
               onClick={() => jumpToOpsTarget("med")}
-              className="flex flex-col items-start rounded-[14px] border border-line/80 bg-card px-4 py-3 text-left shadow-(--shadow-cute) transition hover:border-pal/50 active:scale-[0.99]"
               title={
                 camp.logistics.hasMedicineBox
                   ? `${t("醫藥箱")}：${camp.logistics.medicineTotalCount}`
                   : t("據點尚未建造醫藥箱")
               }
-            >
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted">
-                <ItemThumb ent={topMedEnt} label={t("藥品")} size="size-4.5" />
-                {t("藥品")}
-              </span>
-              <span
-                className={`mt-1 text-[22px] leading-tight font-bold tabular-nums ${
-                  medEmpty ? "text-berry" : "text-ink"
-                }`}
-              >
-                {camp.logistics.medicineTotalCount.toLocaleString()}
-              </span>
-            </button>
-
-            <button
-              type="button"
+            />
+            <StatCard
+              label={t("電力")}
+              icon={<FiZap />}
+              value={powerPct !== null ? `${Math.round(powerPct)}%` : "—"}
+              tone={powerPct === null ? "muted" : powerPct < 20 ? "bad" : powerPct < 50 ? "warn" : "good"}
               onClick={() => jumpToOpsTarget("power")}
-              className="flex flex-col items-start rounded-[14px] border border-line/80 bg-card px-4 py-3 text-left shadow-(--shadow-cute) transition hover:border-pal/50 active:scale-[0.99]"
               title={t("電力系統")}
-            >
-              <span className="text-xs font-medium text-ink-muted">{t("電力")}</span>
-              <span
-                className={`mt-1 text-[22px] leading-tight font-bold tabular-nums ${
-                  powerPct === null
-                    ? "text-ink-muted"
-                    : powerPct < 20
-                      ? "text-berry"
-                      : powerPct < 50
-                        ? "text-sun-text"
-                        : "text-grass"
-                }`}
-              >
-                {powerPct !== null ? `${Math.round(powerPct)}%` : "—"}
-              </span>
-            </button>
+            />
           </div>
         )}
 
@@ -2208,10 +2150,10 @@ export function MonitorTab({
               {/* Tight Toolbar */}
               <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="inline-flex items-center gap-2 text-sm font-bold text-ink">
-                    <FiUsers className="size-4 text-pal" />
+                  <h3 className="inline-flex items-center gap-2 text-section-title text-ink">
+                    <FiUsers className="size-[18px] text-pal" />
                     {t("據點工作帕魯")}
-                    <span className="rounded-full bg-card-soft px-2 py-0.5 text-[11px] font-semibold text-ink-muted tabular-nums">
+                    <span className="rounded-full bg-card-soft px-2 py-0.5 text-xs font-semibold text-ink-muted tabular-nums">
                       {filteredWorkers.length}/{workerCounts.total}
                     </span>
                   </h3>
@@ -2241,7 +2183,7 @@ export function MonitorTab({
                           {t(f.label)}
                           {f.count > 0 && (
                             <span
-                              className={`rounded-full px-1.5 text-[10px] tabular-nums ${
+                              className={`rounded-full px-1.5 text-xs tabular-nums ${
                                 active
                                   ? "bg-white/25 text-white"
                                   : warnCount
@@ -2260,7 +2202,7 @@ export function MonitorTab({
                       <button
                         type="button"
                         onClick={() => setSuitabilityFilter(null)}
-                        className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold transition ${SUITABILITY_META[suitabilityFilter].activeCls}`}
+                        className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-semibold transition ${SUITABILITY_META[suitabilityFilter].activeCls}`}
                         title={t("點擊清除工種篩選")}
                       >
                         {SUITABILITY_META[suitabilityFilter].icon("size-3")}
@@ -2279,7 +2221,7 @@ export function MonitorTab({
                             ? t("依序召回全部卡點帕魯並重置位置（純原版）")
                             : t("需啟用 PalMonitorBridge 才能召回卡點帕魯")
                         }
-                        className="inline-flex items-center gap-1 rounded-md border border-berry/45 bg-berry/10 px-2 py-0.5 text-[11px] font-bold text-berry transition hover:bg-berry/18 disabled:opacity-45"
+                        className="inline-flex items-center gap-1 rounded-md border border-berry/45 bg-berry/10 px-2 py-0.5 text-xs font-bold text-berry transition hover:bg-berry/18 disabled:opacity-45"
                       >
                         <FiRotateCcw className={`size-3 ${actionBusy === "recall-all-stuck" ? "animate-spin" : ""}`} />
                         {actionBusy === "recall-all-stuck"
@@ -2303,14 +2245,14 @@ export function MonitorTab({
                             if (e.key === "Escape") setSavingPreset(false);
                           }}
                           placeholder={t("預設名稱（如：挖礦全力）")}
-                          className="h-6 w-32 rounded border border-line bg-card px-2 text-[11px] text-ink outline-none focus:border-pal"
+                          className="h-6 w-32 rounded border border-line bg-card px-2 text-xs text-ink outline-none focus:border-pal"
                           autoFocus
                         />
                         <button
                           type="button"
                           disabled={!presetNameInput.trim()}
                           onClick={onSaveCurrentPreset}
-                          className="rounded bg-pal px-2 py-0.5 text-[11px] font-bold text-white disabled:opacity-40"
+                          className="rounded bg-pal px-2 py-0.5 text-xs font-bold text-white disabled:opacity-40"
                         >
                           {t("儲存")}
                         </button>
@@ -2331,7 +2273,7 @@ export function MonitorTab({
                               value={selectedPresetId}
                               onChange={(e) => setSelectedPresetId(e.target.value)}
                               aria-label={t("選擇排班預設")}
-                              className="h-6 max-w-[120px] cursor-pointer rounded border border-line bg-card px-1.5 text-[11px] font-semibold text-ink outline-none focus:border-pal"
+                              className="h-6 max-w-[120px] cursor-pointer rounded border border-line bg-card px-1.5 text-xs font-semibold text-ink outline-none focus:border-pal"
                             >
                               {presets.map((p) => (
                                 <option key={p.id} value={p.id}>
@@ -2344,7 +2286,7 @@ export function MonitorTab({
                               disabled={!canWrite || !selectedPresetId || actionBusy !== null}
                               onClick={onApplySelectedPreset}
                               title={t("透過批次工種 IPC 一鍵套用此排班預設")}
-                              className="rounded border border-pal/40 bg-pal/12 px-1.5 py-0.5 text-[11px] font-bold text-pal transition hover:bg-pal hover:text-white disabled:opacity-45"
+                              className="rounded border border-pal/40 bg-pal/12 px-1.5 py-0.5 text-xs font-bold text-pal transition hover:bg-pal hover:text-white disabled:opacity-45"
                             >
                               {t("套用")}
                             </button>
@@ -2364,7 +2306,7 @@ export function MonitorTab({
                           type="button"
                           onClick={() => setSavingPreset(true)}
                           title={t("將目前全基地工種開關儲存為命名預設（存於本機瀏覽器）")}
-                          className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold text-ink-muted transition hover:bg-card hover:text-ink"
+                          className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-semibold text-ink-muted transition hover:bg-card hover:text-ink"
                         >
                           <FiSave className="size-3" />
                           {t("排班預設")}
@@ -2465,17 +2407,17 @@ export function MonitorTab({
                             : "border-line bg-card text-ink hover:border-pal/50"
                       }`}
                     >
-                      <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold leading-tight">
+                      <span className="inline-flex items-center gap-0.5 text-xs font-semibold leading-tight">
                         <span className={empty && !active ? "text-ink-muted" : active ? "" : meta.iconCls}>
                           {meta.icon("size-3")}
                         </span>
                         <span className="truncate">{suitPillLabel(item.type)}</span>
                       </span>
-                      <span className="mt-0.5 font-mono text-[10px] leading-none font-bold tabular-nums">
+                      <span className="mt-0.5 text-xs leading-none font-bold tabular-nums">
                         {item.enabledCount > 0 ? (
                           <>
                             <span>{item.enabledCount}</span>
-                            <span className="ml-0.5 text-[9px] font-medium opacity-75">
+                            <span className="ml-0.5 text-xs font-medium opacity-75">
                               Lv{item.maxEnabledLevel}
                             </span>
                           </>
@@ -2619,14 +2561,14 @@ export function MonitorTab({
               Section E: Compact Warehouse Chest Search
              ════════════════════════════════════════════════════════════════ */}
           {showWarehouse && (
-            <section ref={warehouseRef} className={`${surfaceCard} flex scroll-mt-16 flex-col gap-3.5 p-5`}>
+            <section ref={warehouseRef} className={`${surfaceCard} flex scroll-mt-16 flex-col gap-4 p-5`}>
               <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                  <h3 className="inline-flex shrink-0 items-center gap-2 text-sm font-bold text-ink">
-                    <FiBox className="size-4 text-pal" />
+                  <h3 className="inline-flex shrink-0 items-center gap-2 text-section-title text-ink">
+                    <FiBox className="size-[18px] text-pal" />
                     {t("據點倉庫檢索")}
                   </h3>
-                  <span className="text-xs font-medium text-ink-muted tabular-nums">
+                  <span className="text-secondary text-ink-muted tabular-nums">
                     {t("{chests} 個儲物箱 · {kinds} 種物品 · 共 {items} 件 · 格位 {used}/{total}", {
                       chests: camp.warehouse.chestCount,
                       kinds: camp.warehouse.uniqueItemKinds,
@@ -2652,7 +2594,7 @@ export function MonitorTab({
                     <FiLayers className="size-3.5 shrink-0" />
                     {t("從背包存庫 / Quick Stack")}
                     {onlinePlayers.length > 0 && (
-                      <span className="rounded-full bg-white/25 px-1.5 text-[10px] text-white tabular-nums">
+                      <span className="rounded-full bg-white/25 px-1.5 text-xs text-white tabular-nums">
                         {onlinePlayers.length}
                       </span>
                     )}
@@ -2716,47 +2658,44 @@ export function MonitorTab({
                     : t("目前儲物箱內沒有物品資料。")}
                 </EmptyState>
               ) : (
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                <div className="grid auto-rows-fr grid-cols-[repeat(auto-fill,minmax(min(232px,100%),1fr))] gap-3">
                   {warehouseItems.map((it) => {
                     const ent = findItem(gameData, itemLowerMap, it.itemId);
                     const label = ent ? displayName(ent) : it.itemId;
                     return (
                       <div
                         key={it.itemId}
-                        title={`${label} (${it.itemId})`}
-                        className="group flex items-center gap-2.5 rounded-xl border border-line/80 bg-card-soft/35 px-3 py-2.5 transition hover:border-pal/50 hover:bg-card-soft/60"
+                        className="flex flex-col gap-3 rounded-(--radius-inner) border border-line bg-card p-4 transition hover:border-pal/50"
                       >
-                        <ItemThumb ent={ent} label={label} size="size-9" />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-1.5">
-                            <p className="min-w-0 flex-1 truncate text-[13px] font-semibold leading-tight text-ink">
+                        <div className="flex items-start gap-3">
+                          <ItemThumb ent={ent} label={label} size="size-10" />
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-semibold text-ink" title={`${label} (${it.itemId})`}>
                               {label}
                             </p>
-                            {warehouseScope === "chests" && (
-                              <span className="shrink-0 whitespace-nowrap rounded-full bg-card px-2 py-0.5 text-[10px] font-semibold text-ink-muted tabular-nums">
-                                {t("{n} 箱", { n: it.chestCount })}
-                              </span>
-                            )}
+                            <p className="mt-0.5 text-xs text-ink-muted tabular-nums">
+                              {warehouseScope === "chests" ? t("分布於 {n} 個箱子", { n: it.chestCount }) : t("公會箱")}
+                            </p>
                           </div>
-                          <div className="mt-1.5 flex items-center justify-between gap-1.5">
-                            <span className="truncate text-xs font-bold text-pal tabular-nums">
-                              ×{it.totalCount.toLocaleString()}
-                            </span>
-                            <button
-                              type="button"
-                              disabled={!canWrite}
-                              onClick={() => setTakeItem(it)}
-                              title={
-                                canWrite
-                                  ? t("拿進在線玩家背包（原子搬運）")
-                                  : t("需啟用 PalMonitorBridge 才能取物")
-                              }
-                              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-card-soft px-2.5 py-0.5 text-[11px] font-semibold text-ink transition hover:bg-pal hover:text-white disabled:opacity-40"
-                            >
-                              <FiArrowDown className="size-2.5 shrink-0" />
-                              {t("拿進背包")}
-                            </button>
-                          </div>
+                        </div>
+                        <div className="mt-auto flex items-end justify-between gap-2">
+                          <span className="text-xl leading-none font-bold text-ink tabular-nums">
+                            ×{it.totalCount.toLocaleString()}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={!canWrite}
+                            onClick={() => setTakeItem(it)}
+                            title={
+                              canWrite
+                                ? t("拿進在線玩家背包（原子搬運）")
+                                : t("需啟用 PalMonitorBridge 才能取物")
+                            }
+                            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-line bg-card-soft px-3 text-xs font-semibold text-ink transition hover:border-pal hover:bg-pal hover:text-white disabled:opacity-40"
+                          >
+                            <FiArrowDown className="size-3.5 shrink-0" />
+                            {t("拿進背包")}
+                          </button>
                         </div>
                       </div>
                     );
@@ -2906,31 +2845,30 @@ function WorkerCompactTable({
 }) {
   return (
     <div className="monitor-scroll overflow-x-auto border-t border-line/70">
-      <table className="w-full min-w-[960px] border-collapse text-left">
-        <thead className="sticky top-0 z-10 border-b border-line bg-card-soft/95 text-[11px] font-extrabold text-ink-muted backdrop-blur-xs">
-          <tr>
-            <th className="w-[26%] min-w-[250px] py-1 pr-2 pl-3.5">
-              <div className="flex items-center gap-2">
-                <SortHeadButton
-                  active={sortKey === "level"}
-                  dir={sortDir}
-                  onClick={() => onSort("level", "desc")}
-                  title={t("依等級排序")}
-                >
-                  {t("帕魯")}
-                </SortHeadButton>
-                <span className="text-line">/</span>
-                <SortHeadButton
-                  active={sortKey === "craftSpeed"}
-                  dir={sortDir}
-                  onClick={() => onSort("craftSpeed", "desc")}
-                  title={t("依工作速度排序")}
-                >
-                  {t("工速")}
-                </SortHeadButton>
-              </div>
+      <table className="w-full min-w-[960px] table-fixed border-collapse text-left">
+        <thead className="sticky top-0 z-10 border-b border-line bg-card-soft text-xs font-semibold text-ink-muted">
+          <tr className="h-10">
+            <th className="w-[22%] py-1 pr-2 pl-5">
+              <SortHeadButton
+                active={sortKey === "level"}
+                dir={sortDir}
+                onClick={() => onSort("level", "desc")}
+                title={t("依等級排序")}
+              >
+                {t("帕魯")}
+              </SortHeadButton>
             </th>
-            <th className="w-[15%] min-w-[136px] px-2 py-1">
+            <th className="w-[8%] px-2 py-1">
+              <SortHeadButton
+                active={sortKey === "craftSpeed"}
+                dir={sortDir}
+                onClick={() => onSort("craftSpeed", "desc")}
+                title={t("依工作速度排序")}
+              >
+                {t("工速")}
+              </SortHeadButton>
+            </th>
+            <th className="w-[15%] px-2 py-1">
               <SortHeadButton
                 active={sortKey === "status"}
                 dir={sortDir}
@@ -2940,7 +2878,7 @@ function WorkerCompactTable({
                 {t("狀態 / 動作")}
               </SortHeadButton>
             </th>
-            <th className="w-[13%] min-w-[122px] px-2 py-1">
+            <th className="w-[14%] px-2 py-1">
               <div className="flex items-center gap-1.5">
                 <SortHeadButton
                   active={sortKey === "san"}
@@ -2961,10 +2899,10 @@ function WorkerCompactTable({
                 </SortHeadButton>
               </div>
             </th>
-            <th className="w-[24%] min-w-[215px] px-2 py-1">
+            <th className="w-[22%] px-2 py-1">
               {t("工種開關（點擊切換）")}
             </th>
-            <th className="w-[22%] min-w-[220px] py-1 pr-3.5 pl-2">
+            <th className="w-[19%] py-1 pr-5 pl-2">
               {t("固定指派 & 操作")}
             </th>
           </tr>
@@ -3048,6 +2986,29 @@ function WorkerTableRow({
     [activeSuits],
   );
 
+  const identityTooltip = [
+    pal.nickname && pal.nickname !== speciesName ? `${pal.nickname}（${speciesName}）` : speciesName,
+    `Lv.${pal.level}`,
+    pal.gender === "male" ? t("公") : pal.gender === "female" ? t("母") : null,
+    pal.isBoss ? "BOSS" : pal.isLucky ? t("幸運") : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const passivesTooltip = pal.passives
+    .map((pid) => passiveTooltip(pid, gameData?.passiveById.get(pid)))
+    .join("\n");
+  const speedTooltip = [
+    pal.craftSpeed != null
+      ? pal.craftSpeedSoulRank && pal.craftSpeedSoulRank > 0
+        ? `${t("工速")} ${Math.round(pal.craftSpeed)}（${t("帕魯之魂")} +${pal.craftSpeedSoulRank * 3}%）`
+        : `${t("工速")} ${Math.round(pal.craftSpeed)}`
+      : null,
+    pal.friendshipRank !== null ? `${t("親密度等級")} ${pal.friendshipRank}` : null,
+    pal.rank > 1 ? `${t("濃縮星級")} ★${pal.rank - 1}` : null,
+  ]
+    .filter(Boolean)
+    .join("\n");
+
   const rowBg = highlighted
     ? "bg-pal/10"
     : pal.sickness || isStuck || isCriticalSan
@@ -3057,9 +3018,9 @@ function WorkerTableRow({
   return (
     <>
       <tr className={`transition-colors ${rowBg}`}>
-        {/* Column 1: Pal Identity + Stats + Passives */}
-        <td className="py-1 pr-2 pl-3.5 align-middle">
-          <div className="flex items-center gap-2">
+        {/* Column 1: Avatar 36 + name/Lv, second line ≤2 passives + "+N" (full list in tooltip) */}
+        <td className="h-16 py-2 pr-2 pl-5 align-middle">
+          <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={onLocateOnMap}
@@ -3069,116 +3030,82 @@ function WorkerTableRow({
               <PalAvatar
                 iconUrl={hit?.iconUrl}
                 name={speciesName}
-                size="size-7"
+                size="size-9"
                 className={
                   pal.sickness || isStuck
                     ? "ring-berry"
                     : isLowSan
                       ? "ring-sun"
-                      : "ring-card"
+                      : "ring-line"
                 }
               />
-              {pal.isBoss && (
+              {(pal.isBoss || pal.isLucky) && (
                 <span
-                  className="absolute -right-0.5 -bottom-0.5 rounded-full bg-berry px-1 text-[7px] font-black leading-tight text-white"
-                  title="BOSS"
+                  className={`absolute -right-1 -bottom-1 grid size-4 place-items-center rounded-full border border-card text-white ${
+                    pal.isBoss ? "bg-berry" : "bg-sun"
+                  }`}
+                  title={pal.isBoss ? "BOSS" : t("幸運")}
                 >
-                  B
-                </span>
-              )}
-              {!pal.isBoss && pal.isLucky && (
-                <span
-                  className="absolute -right-0.5 -bottom-0.5 rounded-full bg-sun px-1 text-[8px] font-black leading-tight text-white"
-                  title={t("幸運")}
-                >
-                  ★
+                  <FiStar className="size-2" />
                 </span>
               )}
             </button>
 
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1 leading-tight">
-                <span
-                  className="max-w-[116px] truncate text-[13px] font-extrabold text-ink"
-                  title={
-                    pal.nickname && pal.nickname !== speciesName
-                      ? `${pal.nickname} (${speciesName})`
-                      : speciesName
-                  }
-                >
+              <div className="flex min-w-0 items-baseline gap-1.5" title={identityTooltip}>
+                <span className="min-w-0 truncate text-[15px] leading-snug font-semibold text-ink">
                   {displayTitle}
                 </span>
-                <span className="shrink-0 font-mono text-[10px] font-bold text-ink-muted tabular-nums">
-                  Lv.{pal.level}
-                </span>
-                {pal.gender === "male" && (
-                  <span className="shrink-0 text-[11px] font-extrabold text-sky-500" title={t("公")}>
-                    ♂
-                  </span>
-                )}
-                {pal.gender === "female" && (
-                  <span className="shrink-0 text-[11px] font-extrabold text-rose-400" title={t("母")}>
-                    ♀
-                  </span>
-                )}
-                {pal.rank > 1 && (
-                  <span
-                    className="shrink-0 rounded bg-sun/15 px-1 font-mono text-[10px] font-extrabold text-sun-text tabular-nums"
-                    title={t("濃縮星級")}
-                  >
-                    ★{pal.rank - 1}
-                  </span>
-                )}
-                {pal.friendshipRank !== null && (
-                  <span
-                    className="inline-flex shrink-0 items-center gap-0.5 font-mono text-[10px] font-bold text-rose-400 tabular-nums"
-                    title={t("親密度等級")}
-                  >
-                    <FiHeart className="size-2.5" />
-                    {pal.friendshipRank}
-                  </span>
-                )}
-                {pal.craftSpeed != null && (
-                  <span
-                    className="inline-flex shrink-0 items-center gap-0.5 rounded bg-pal/10 px-1 font-mono text-[10px] font-extrabold text-pal tabular-nums"
-                    title={
-                      pal.craftSpeedSoulRank && pal.craftSpeedSoulRank > 0
-                        ? `${t("工速")} ${Math.round(pal.craftSpeed)}（${t("帕魯之魂")} +${pal.craftSpeedSoulRank * 3}%）`
-                        : `${t("工速")} ${Math.round(pal.craftSpeed)}`
-                    }
-                  >
-                    <FiZap className="size-2.5" />
-                    {Math.round(pal.craftSpeed)}
-                  </span>
+                <span className="shrink-0 text-[13px] font-medium text-ink-muted tabular-nums">Lv.{pal.level}</span>
+              </div>
+              <div className="mt-0.5 flex h-5 min-w-0 items-center gap-1 overflow-hidden" title={passivesTooltip || undefined}>
+                {pal.passives.length === 0 ? (
+                  <span className="text-xs text-ink-muted">{t("無詞條")}</span>
+                ) : (
+                  <>
+                    {pal.passives.slice(0, 2).map((pid) => {
+                      const p = gameData?.passiveById.get(pid);
+                      const rank = p?.rank ?? 1;
+                      return (
+                        <span
+                          key={pid}
+                          className={`max-w-[104px] shrink-0 truncate rounded-full border px-2 text-xs leading-[18px] font-semibold ${passiveChipClass(rank)}`}
+                        >
+                          {p ? displayName(p) : pid}
+                        </span>
+                      );
+                    })}
+                    {pal.passives.length > 2 && (
+                      <span className="shrink-0 rounded-full bg-card-soft px-1.5 text-xs leading-[18px] font-semibold text-ink tabular-nums">
+                        +{pal.passives.length - 2}
+                      </span>
+                    )}
+                  </>
                 )}
               </div>
-
-              {pal.passives.length > 0 && (
-                <div className="mt-0.5 flex flex-wrap gap-1">
-                  {pal.passives.map((pid) => {
-                    const p = gameData?.passiveById.get(pid);
-                    const rank = p?.rank ?? 1;
-                    return (
-                      <span
-                        key={pid}
-                        className={`rounded-md border px-1 py-0 text-[10px] font-bold leading-snug ${passiveChipClass(rank)}`}
-                        title={passiveTooltip(pid, p)}
-                      >
-                        {p ? displayName(p) : pid}
-                      </span>
-                    );
-                  })}
-                </div>
-              )}
             </div>
           </div>
         </td>
 
+        {/* Column 1b: Work speed (+ friendship / condensation as secondary line) */}
+        <td className="h-16 px-2 py-2 align-middle" title={speedTooltip}>
+          <div className="flex flex-col leading-tight">
+            <span className="inline-flex items-center gap-1 text-[15px] font-semibold text-ink tabular-nums">
+              <FiZap className="size-3.5 text-pal" />
+              {pal.craftSpeed != null ? Math.round(pal.craftSpeed) : "—"}
+            </span>
+            <span className="mt-1 text-xs text-ink-muted tabular-nums">
+              {pal.friendshipRank !== null ? `♥ ${pal.friendshipRank}` : ""}
+              {pal.rank > 1 ? `${pal.friendshipRank !== null ? " · " : ""}★${pal.rank - 1}` : ""}
+            </span>
+          </div>
+        </td>
+
         {/* Column 2: Status / Action + Sickness / Stuck Alert Pills */}
-        <td className="px-2 py-1 align-middle">
+        <td className="h-16 px-2 py-2 align-middle">
           <div className="flex flex-col items-start gap-1">
             <span
-              className={`inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-extrabold leading-tight ${actionMeta.cls}`}
+              className={`inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-extrabold leading-tight ${actionMeta.cls}`}
               title={pal.action.raw ?? undefined}
             >
               <span className="shrink-0">{actionMeta.icon}</span>
@@ -3193,19 +3120,19 @@ function WorkerTableRow({
             {(pal.sickness || isStuck || (pal.hungerType && HUNGER_LABELS[pal.hungerType])) && (
               <div className="flex flex-wrap items-center gap-1">
                 {pal.sickness && (
-                  <span className="inline-flex items-center gap-0.5 rounded-full border border-berry/45 bg-berry/14 px-1.5 py-0 text-[10px] font-extrabold text-berry">
+                  <span className="inline-flex items-center gap-0.5 rounded-full border border-berry/45 bg-berry/14 px-1.5 py-0 text-xs font-extrabold text-berry">
                     <GiMedicines className="size-2.5 shrink-0" />
                     {localizeSickness(pal.sickness)}
                   </span>
                 )}
                 {pal.hungerType && HUNGER_LABELS[pal.hungerType] && (
-                  <span className="inline-flex items-center gap-0.5 rounded-full border border-sun/50 bg-sun/15 px-1.5 py-0 text-[10px] font-extrabold text-sun-text">
+                  <span className="inline-flex items-center gap-0.5 rounded-full border border-sun/50 bg-sun/15 px-1.5 py-0 text-xs font-extrabold text-sun-text">
                     <GiMeal className="size-2.5 shrink-0" />
                     {t(HUNGER_LABELS[pal.hungerType])}
                   </span>
                 )}
                 {isStuck && (
-                  <span className="inline-flex items-center gap-0.5 rounded-full border border-berry/45 bg-berry/14 px-1.5 py-0 text-[10px] font-extrabold text-berry">
+                  <span className="inline-flex items-center gap-0.5 rounded-full border border-berry/45 bg-berry/14 px-1.5 py-0 text-xs font-extrabold text-berry">
                     <FiAlertTriangle className="size-2.5 shrink-0" />
                     {pal.position?.outOfBounds ? t("跑出範圍") : t("卡點")}
                   </span>
@@ -3216,7 +3143,7 @@ function WorkerTableRow({
         </td>
 
         {/* Column 3: Compact 2-Line Vitals (SAN + Stomach) */}
-        <td className="px-2 py-1 align-middle" title={vitalsTooltip(pal)}>
+        <td className="h-16 px-2 py-2 align-middle" title={vitalsTooltip(pal)}>
           <div className="flex flex-col gap-1">
             <MiniVitalRow
               label="SAN"
@@ -3250,7 +3177,7 @@ function WorkerTableRow({
         </td>
 
         {/* Column 4: Inline Clickable Work Suitability Pills (Zero Wasted Label Rows) */}
-        <td className="px-2 py-1 align-middle">
+        <td className="h-16 px-2 py-2 align-middle">
           <div className="flex flex-wrap gap-1">
             {activeSuits.map((entry) => {
               const meta = SUITABILITY_META[entry.type];
@@ -3277,7 +3204,7 @@ function WorkerTableRow({
                           lv: entry.level,
                         })
                   }
-                  className={`inline-flex min-h-[24px] items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold leading-none transition focus-visible:outline-2 focus-visible:outline-pal ${
+                  className={`inline-flex h-[22px] items-center gap-1 rounded-md border px-2 text-xs font-semibold leading-none transition focus-visible:outline-2 focus-visible:outline-pal ${
                     entry.enabled
                       ? `${meta.activeCls} hover:brightness-95`
                       : "border-dashed border-ink-muted/35 bg-card-soft/70 text-ink-muted line-through opacity-65 hover:border-pal/60 hover:opacity-95"
@@ -3285,7 +3212,7 @@ function WorkerTableRow({
                 >
                   {meta.icon("size-3")}
                   <span>{suitPillLabel(entry.type)}</span>
-                  <span className="font-mono text-[10px] tabular-nums">
+                  <span className="text-xs tabular-nums">
                     {busy ? "…" : entry.level}
                   </span>
                 </button>
@@ -3295,7 +3222,7 @@ function WorkerTableRow({
         </td>
 
         {/* Column 5: Fixed Facility Assignment Dropdown (with live stock) + Recall */}
-        <td className="py-1 pr-3.5 pl-2 align-middle">
+        <td className="h-16 py-2 pr-5 pl-2 align-middle">
           <AssignAndRecallControl
             pal={pal}
             assignableFacilities={assignableFacilities}
@@ -3313,7 +3240,7 @@ function WorkerTableRow({
 
       {inlineError && (
         <tr className="bg-berry/8">
-          <td colSpan={5} className="px-3.5 py-1.5 text-xs font-bold text-berry">
+          <td colSpan={6} className="px-5 py-2 text-[13px] font-semibold text-berry">
             <div role="alert" className="flex items-center gap-1.5">
               <FiAlertTriangle className="size-3.5 shrink-0" />
               <span>{inlineError}</span>
@@ -3371,7 +3298,7 @@ function WorkerMatrixTable({
   return (
     <div className="monitor-scroll overflow-x-auto border-t border-line/70">
       <table className="w-full min-w-[980px] border-collapse text-left">
-        <thead className="sticky top-0 z-10 border-b border-line bg-card-soft/95 text-[11px] font-extrabold text-ink-muted backdrop-blur-xs">
+        <thead className="sticky top-0 z-10 border-b border-line bg-card-soft/95 text-xs font-extrabold text-ink-muted backdrop-blur-xs">
           <tr>
             <th className="w-[190px] min-w-[175px] py-1.5 pr-2 pl-3">
               <SortHeadButton
@@ -3436,7 +3363,7 @@ function WorkerMatrixTable({
                       }`}
                     >
                       {meta.icon("size-3.5")}
-                      <span className="mt-0.5 text-[9px] leading-none font-extrabold">
+                      <span className="mt-0.5 text-xs leading-none font-extrabold">
                         {suitMatrixHeader(type)}
                       </span>
                     </button>
@@ -3445,7 +3372,7 @@ function WorkerMatrixTable({
                       disabled={!canWrite || capable === 0 || actionBusy !== null}
                       onClick={() => onToggleSuitabilityColumn(type)}
                       title={bulkTitle}
-                      className={`h-3.5 rounded px-1 font-mono text-[8px] leading-none font-extrabold transition disabled:opacity-35 ${
+                      className={`h-3.5 rounded px-1 text-xs leading-none font-extrabold transition disabled:opacity-35 ${
                         capable === 0
                           ? "bg-card text-ink-muted"
                           : allOn
@@ -3607,14 +3534,14 @@ function MatrixRowFragment({
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1 leading-tight">
                 <span className="max-w-[90px] truncate text-xs font-extrabold">{displayTitle}</span>
-                <span className="font-mono text-[10px] font-bold text-ink-muted tabular-nums">
+                <span className="text-xs font-bold text-ink-muted tabular-nums">
                   Lv.{pal.level}
                 </span>
               </div>
-              <div className="mt-0.5 flex items-center gap-1 text-[10px] font-bold text-ink-muted">
-                {pal.rank > 1 && <span className="font-mono text-sun-text">★{pal.rank - 1}</span>}
+              <div className="mt-0.5 flex items-center gap-1 text-xs font-bold text-ink-muted">
+                {pal.rank > 1 && <span className="text-sun-text">★{pal.rank - 1}</span>}
                 {pal.craftSpeed != null && (
-                  <span className="inline-flex items-center gap-0.5 font-mono text-pal tabular-nums">
+                  <span className="inline-flex items-center gap-0.5 text-pal tabular-nums">
                     <FiZap className="size-2.5" />
                     {Math.round(pal.craftSpeed)}
                   </span>
@@ -3633,7 +3560,7 @@ function MatrixRowFragment({
         <td className="px-1.5 py-1 align-middle">
           <div className="flex flex-col items-start gap-0.5">
             <span
-              className={`inline-flex max-w-[104px] items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-extrabold leading-none ${actionMeta.cls}`}
+              className={`inline-flex max-w-[104px] items-center gap-1 rounded-full border px-1.5 py-0.5 text-xs font-extrabold leading-none ${actionMeta.cls}`}
               title={actionText.facility ? `${actionText.primary} · ${actionText.facility}` : actionText.primary}
             >
               <span className="shrink-0">{actionMeta.icon}</span>
@@ -3642,12 +3569,12 @@ function MatrixRowFragment({
               </span>
             </span>
             {pal.sickness && (
-              <span className="inline-flex items-center gap-0.5 rounded-full bg-berry/15 px-1.5 py-0 text-[9px] font-extrabold text-berry">
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-berry/15 px-1.5 py-0 text-xs font-extrabold text-berry">
                 {localizeSickness(pal.sickness)}
               </span>
             )}
             {isStuck && (
-              <span className="inline-flex items-center gap-0.5 rounded-full bg-berry/15 px-1.5 py-0 text-[9px] font-extrabold text-berry">
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-berry/15 px-1.5 py-0 text-xs font-extrabold text-berry">
                 {t("卡點")}
               </span>
             )}
@@ -3656,7 +3583,7 @@ function MatrixRowFragment({
 
         {/* Compact Vitals */}
         <td className="px-1.5 py-1 align-middle" title={vitalsTooltip(pal)}>
-          <div className="flex flex-col gap-0.5 font-mono text-[10px] font-extrabold tabular-nums">
+          <div className="flex flex-col gap-0.5 text-xs font-extrabold tabular-nums">
             <span
               className={
                 sanVal === null
@@ -3719,7 +3646,7 @@ function MatrixRowFragment({
                         lv: entry.level,
                       })
                 }
-                className={`mx-auto inline-grid h-[26px] min-w-[26px] place-items-center rounded-md border px-0.5 font-mono text-[11px] font-bold tabular-nums transition focus-visible:outline-2 focus-visible:outline-pal ${
+                className={`mx-auto inline-grid h-[26px] min-w-[26px] place-items-center rounded-md border px-0.5 text-xs font-bold tabular-nums transition focus-visible:outline-2 focus-visible:outline-pal ${
                   entry.enabled
                     ? `${meta.cellCls} hover:brightness-95`
                     : "border-dashed border-ink-muted/35 bg-card-soft/70 text-ink-muted line-through opacity-65 hover:border-pal/60 hover:opacity-95"
@@ -3846,7 +3773,7 @@ function CompactWorkerCard({
             }
           />
           {pal.isBoss && (
-            <span className="absolute -right-0.5 -bottom-0.5 rounded-full bg-berry px-1 text-[7px] font-black text-white">
+            <span className="absolute -right-0.5 -bottom-0.5 rounded-full bg-berry px-1 text-xs font-black text-white">
               B
             </span>
           )}
@@ -3856,23 +3783,23 @@ function CompactWorkerCard({
           <div className="flex items-center justify-between gap-1">
             <div className="flex min-w-0 items-center gap-1">
               <span className="truncate text-xs font-extrabold">{displayTitle}</span>
-              <span className="font-mono text-[10px] font-bold text-ink-muted tabular-nums">
+              <span className="text-xs font-bold text-ink-muted tabular-nums">
                 Lv.{pal.level}
               </span>
-              {pal.gender === "male" && <span className="text-[11px] font-extrabold text-sky-500">♂</span>}
-              {pal.gender === "female" && <span className="text-[11px] font-extrabold text-rose-400">♀</span>}
+              {pal.gender === "male" && <span className="text-xs font-extrabold text-sky-500">♂</span>}
+              {pal.gender === "female" && <span className="text-xs font-extrabold text-rose-400">♀</span>}
               {pal.rank > 1 && (
-                <span className="font-mono text-[10px] font-extrabold text-sun">★{pal.rank - 1}</span>
+                <span className="text-xs font-extrabold text-sun">★{pal.rank - 1}</span>
               )}
               {pal.craftSpeed != null && (
-                <span className="inline-flex items-center gap-0.5 font-mono text-[10px] font-extrabold text-pal tabular-nums">
+                <span className="inline-flex items-center gap-0.5 text-xs font-extrabold text-pal tabular-nums">
                   <FiZap className="size-2.5" />
                   {Math.round(pal.craftSpeed)}
                 </span>
               )}
             </div>
             <span
-              className={`inline-flex max-w-[125px] shrink-0 items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-extrabold ${actionMeta.cls}`}
+              className={`inline-flex max-w-[125px] shrink-0 items-center gap-1 rounded-full border px-1.5 py-0.5 text-xs font-extrabold ${actionMeta.cls}`}
             >
               {actionMeta.icon}
               <span className="truncate">
@@ -3903,13 +3830,13 @@ function CompactWorkerCard({
       {(pal.sickness || isStuck || pal.passives.length > 0) && (
         <div className="flex flex-wrap gap-1">
           {pal.sickness && (
-            <span className="inline-flex items-center gap-0.5 rounded-full border border-berry/45 bg-berry/15 px-1.5 py-0 text-[10px] font-extrabold text-berry">
+            <span className="inline-flex items-center gap-0.5 rounded-full border border-berry/45 bg-berry/15 px-1.5 py-0 text-xs font-extrabold text-berry">
               <GiMedicines className="size-2.5" />
               {localizeSickness(pal.sickness)}
             </span>
           )}
           {isStuck && (
-            <span className="inline-flex items-center gap-0.5 rounded-full border border-berry/45 bg-berry/15 px-1.5 py-0 text-[10px] font-extrabold text-berry">
+            <span className="inline-flex items-center gap-0.5 rounded-full border border-berry/45 bg-berry/15 px-1.5 py-0 text-xs font-extrabold text-berry">
               <FiAlertTriangle className="size-2.5" />
               {t("卡點")}
             </span>
@@ -3919,7 +3846,7 @@ function CompactWorkerCard({
             return (
               <span
                 key={pid}
-                className={`rounded-md border px-1 py-0 text-[10px] font-bold ${passiveChipClass(p?.rank ?? 1)}`}
+                className={`rounded-md border px-1 py-0 text-xs font-bold ${passiveChipClass(p?.rank ?? 1)}`}
                 title={passiveTooltip(pid, p)}
               >
                 {p ? displayName(p) : pid}
@@ -3940,7 +3867,7 @@ function CompactWorkerCard({
               type="button"
               disabled={!canWrite || !!actionBusy}
               onClick={() => onToggleSuitability(pal, entry.type, !entry.enabled)}
-              className={`inline-flex min-h-[24px] items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold leading-none transition ${
+              className={`inline-flex min-h-[24px] items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-semibold leading-none transition ${
                 entry.enabled
                   ? `${meta.activeCls} hover:brightness-95`
                   : "border-dashed border-ink-muted/35 bg-card-soft/70 text-ink-muted line-through opacity-65 hover:border-pal/60 hover:opacity-95"
@@ -3948,14 +3875,14 @@ function CompactWorkerCard({
             >
               {meta.icon("size-3")}
               <span>{suitPillLabel(entry.type)}</span>
-              <span className="font-mono text-[10px]">{busy ? "…" : entry.level}</span>
+              <span className="text-xs">{busy ? "…" : entry.level}</span>
             </button>
           );
         })}
       </div>
 
       {inlineError && (
-        <div role="alert" className="rounded-lg bg-berry/10 px-2 py-1 text-[11px] font-bold text-berry">
+        <div role="alert" className="rounded-lg bg-berry/10 px-2 py-1 text-xs font-bold text-berry">
           {inlineError}
         </div>
       )}
@@ -4016,14 +3943,14 @@ function MiniVitalRow({
 
   return (
     <div className="flex items-center gap-1.5">
-      <span className="w-6 shrink-0 text-[10px] font-bold text-ink-muted">{label}</span>
+      <span className="w-6 shrink-0 text-xs font-bold text-ink-muted">{label}</span>
       <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
         <div
           className={`h-full rounded-full transition-[width] duration-300 ${fillCls}`}
           style={{ width: `${clamped}%` }}
         />
       </div>
-      <span className={`w-7 shrink-0 text-right font-mono text-[10px] font-extrabold tabular-nums ${textCls}`}>
+      <span className={`w-7 shrink-0 text-right text-xs font-extrabold tabular-nums ${textCls}`}>
         {valueText}
       </span>
     </div>
@@ -4081,7 +4008,7 @@ function AssignAndRecallControl({
                 ? t("據點休眠中：可選「自由工作」取消指派；新增固定指派需有玩家靠近據點")
                 : t("原版監控台固定指派（選「自由工作」取消指派）")
           }
-          className="h-7 w-full cursor-pointer appearance-none rounded-md border border-line bg-card py-0 pr-6 pl-2 text-[11px] font-semibold text-ink outline-none transition hover:border-pal/60 focus:border-pal disabled:cursor-not-allowed disabled:opacity-60"
+          className="h-7 w-full cursor-pointer appearance-none rounded-md border border-line bg-card py-0 pr-6 pl-2 text-xs font-semibold text-ink outline-none transition hover:border-pal/60 focus:border-pal disabled:cursor-not-allowed disabled:opacity-60"
         >
           <option value="">{t("自由工作")}</option>
           {pal.fixedAssignment &&
@@ -4115,7 +4042,7 @@ function AssignAndRecallControl({
             : t("啟用即時橋接後可使用召回終端")
         }
         aria-label={t("召回終端")}
-        className={`inline-flex h-7 shrink-0 items-center justify-center gap-1 rounded-md border px-2 text-[11px] font-semibold transition active:scale-95 disabled:pointer-events-none disabled:opacity-50 ${
+        className={`inline-flex h-7 shrink-0 items-center justify-center gap-1 rounded-md border px-2 text-xs font-semibold transition active:scale-95 disabled:pointer-events-none disabled:opacity-50 ${
           isStuck
             ? "border-berry bg-berry text-white hover:brightness-95"
             : "border-line bg-card text-ink-muted hover:border-pal/60 hover:bg-card-soft hover:text-pal"
@@ -4138,7 +4065,7 @@ function BridgeStatusBadge({ bridge }: { bridge: MonitorSnapshot["bridge"] }) {
       <span className="inline-flex items-center gap-1.5 rounded-full border border-grass/45 bg-grass/15 px-2.5 py-0.5 text-xs font-extrabold text-grass">
         <span className="size-2 animate-pulse rounded-full bg-current" />
         {t("即時橋接已連線")}
-        {bridge.version ? <span className="font-mono font-bold opacity-85">v{bridge.version}</span> : null}
+        {bridge.version ? <span className="font-bold opacity-85">v{bridge.version}</span> : null}
       </span>
     );
   }
@@ -4262,7 +4189,7 @@ function AlertStrip({
           type="button"
           disabled={!canWrite || recallingAll}
           onClick={onRecallAllStuck}
-          className="inline-flex items-center gap-1 rounded-md border border-berry/50 bg-berry px-2.5 py-1 text-[11px] font-bold text-white transition hover:opacity-90 disabled:opacity-45"
+          className="inline-flex items-center gap-1 rounded-md border border-berry/50 bg-berry px-2.5 py-1 text-xs font-bold text-white transition hover:opacity-90 disabled:opacity-45"
         >
           <FiRotateCcw className={`size-3 ${recallingAll ? "animate-spin" : ""}`} />
           {recallingAll ? t("召回中…") : t("一鍵召回全部卡點帕魯 ({n})", { n: stuckCount })}
@@ -4296,7 +4223,7 @@ function PalAvatar({
   const [failed, setFailed] = useState(false);
   return (
     <span
-      className={`inline-grid ${size} shrink-0 place-items-center overflow-hidden rounded-full bg-card-soft text-[11px] font-bold text-ink-muted ring-2 ring-card ${className}`}
+      className={`inline-grid ${size} shrink-0 place-items-center overflow-hidden rounded-full bg-card-soft text-xs font-bold text-ink-muted ring-2 ring-card ${className}`}
       title={name}
     >
       {iconUrl && !failed ? (
@@ -4328,7 +4255,7 @@ function FacilityIcon({
   const src = resolveFacilityIconUrl(mapObjectId, fallbackItem);
   return (
     <span
-      className={`inline-grid ${size} shrink-0 place-items-center overflow-hidden rounded-[8px] bg-card-soft p-0.5 text-[11px] font-bold text-ink-muted`}
+      className={`inline-grid ${size} shrink-0 place-items-center overflow-hidden rounded-[8px] bg-card-soft p-0.5 text-xs font-bold text-ink-muted`}
       title={label}
     >
       {src && !failed ? (
@@ -4339,7 +4266,7 @@ function FacilityIcon({
           onError={() => setFailed(true)}
         />
       ) : (
-        <span className="grid size-full place-items-center rounded-full bg-line/70 text-[10px] font-bold text-ink">
+        <span className="grid size-full place-items-center rounded-full bg-line/70 text-xs font-bold text-ink">
           {initialChar(label)}
         </span>
       )}
@@ -4371,7 +4298,7 @@ function AssignedPalChips({
       className="flex min-w-0 items-center gap-2"
       title={allNames.join("、")}
     >
-      <div className="flex shrink-0 items-center -space-x-1.5">
+      <div className="flex shrink-0 items-center -space-x-2">
         {shown.map((pal, idx) => {
           const hit = findCharacter(gameData, pal.characterId);
           const name = allNames[idx]!;
@@ -4380,14 +4307,15 @@ function AssignedPalChips({
               key={pal.instanceId}
               iconUrl={hit?.iconUrl}
               name={`${name} Lv.${pal.level}`}
-              size="size-6"
+              size={pals.length > 1 ? "size-7" : "size-8"}
+              className="ring-card"
             />
           );
         })}
       </div>
-      <span className="min-w-0 truncate text-xs font-medium text-ink">{firstName}</span>
+      <span className="min-w-0 truncate text-[13px] font-medium text-ink">{firstName}</span>
       {extraCount > 0 && (
-        <span className="shrink-0 rounded-full bg-card-soft px-1.5 py-0.5 text-[11px] font-semibold text-ink-muted tabular-nums">
+        <span className="shrink-0 rounded-full bg-card-soft px-2 py-0.5 text-xs font-semibold text-ink tabular-nums">
           +{extraCount}
         </span>
       )}
@@ -4472,7 +4400,7 @@ function classifyCraftingStation(
 function CraftingStatusPill({ status }: { status: CraftingStationStatus }) {
   if (status === "producing") {
     return (
-      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-grass/14 px-2.5 py-0.5 text-[11px] font-semibold text-grass">
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-grass/14 px-2.5 py-0.5 text-xs font-semibold text-grass">
         <span className="size-1.5 rounded-full bg-grass" />
         {t("生產中")}
       </span>
@@ -4480,7 +4408,7 @@ function CraftingStatusPill({ status }: { status: CraftingStationStatus }) {
   }
   if (status === "missing_materials") {
     return (
-      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-berry/12 px-2.5 py-0.5 text-[11px] font-semibold text-berry">
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-berry/12 px-2.5 py-0.5 text-xs font-semibold text-berry">
         <span className="size-1.5 rounded-full bg-berry" />
         {t("缺材料")}
       </span>
@@ -4488,7 +4416,7 @@ function CraftingStatusPill({ status }: { status: CraftingStationStatus }) {
   }
   if (status === "no_pal") {
     return (
-      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-sun/16 px-2.5 py-0.5 text-[11px] font-semibold text-sun-text">
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-sun/16 px-2.5 py-0.5 text-xs font-semibold text-sun-text">
         <span className="size-1.5 rounded-full bg-sun" />
         {t("無帕魯")}
       </span>
@@ -4496,13 +4424,13 @@ function CraftingStatusPill({ status }: { status: CraftingStationStatus }) {
   }
   if (status === "done_stock") {
     return (
-      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-pal/14 px-2.5 py-0.5 text-[11px] font-semibold text-pal">
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-pal/14 px-2.5 py-0.5 text-xs font-semibold text-pal">
         {t("待收取")}
       </span>
     );
   }
   return (
-    <span className="inline-flex shrink-0 items-center rounded-full bg-card-soft px-2.5 py-0.5 text-[11px] font-medium text-ink-muted">
+    <span className="inline-flex shrink-0 items-center rounded-full bg-card-soft px-2.5 py-0.5 text-xs font-medium text-ink-muted">
       {t("空閒")}
     </span>
   );
@@ -4542,7 +4470,7 @@ function CraftingProgressCell({
               style={{ width: `${Math.max(0, Math.min(100, progressPct!))}%` }}
             />
           </div>
-          <span className="text-[11px] font-medium text-ink-muted tabular-nums">
+          <span className="text-xs font-medium text-ink-muted tabular-nums">
             {Math.round(progressPct!)}%
           </span>
         </div>
@@ -4755,11 +4683,11 @@ function ProductionFacilitiesPair({
       >
         <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
           <div className="flex items-center gap-2">
-            <h4 className="inline-flex items-center gap-2 text-sm font-bold text-ink">
+            <h4 className="inline-flex items-center gap-2 text-[15px] font-semibold text-ink">
               <GiOre className="size-4 text-pal" />
               {t("資源採集與農牧設施")}
             </h4>
-            <span className="rounded-full bg-card-soft px-2 py-0.5 text-[11px] font-semibold text-ink-muted tabular-nums">
+            <span className="rounded-full bg-card-soft px-2 py-0.5 text-xs font-semibold text-ink-muted tabular-nums">
               {production.gatheringSites.length}
             </span>
           </div>
@@ -4779,7 +4707,7 @@ function ProductionFacilitiesPair({
           <div>
             {/* Column Header (Desktop) */}
             {activeSites.length > 0 && (
-              <div className="hidden items-center gap-3 border-t border-dashed border-line bg-card-soft/45 px-5 py-2 text-[11px] font-semibold text-ink-muted md:grid md:grid-cols-[minmax(155px,1.2fr)_minmax(130px,1fr)_minmax(145px,1.2fr)_minmax(105px,0.8fr)_auto]">
+              <div className="hidden items-center gap-3 border-t border-dashed border-line bg-card-soft/45 px-5 py-2 text-xs font-semibold text-ink-muted md:grid md:grid-cols-[minmax(155px,1.2fr)_minmax(130px,1fr)_minmax(145px,1.2fr)_minmax(105px,0.8fr)_auto]">
                 <span>{t("設施名")}</span>
                 <span>{t("工作帕魯")}</span>
                 <span>{t("產出")}</span>
@@ -4813,7 +4741,7 @@ function ProductionFacilitiesPair({
                     </div>
                     <div className="flex shrink-0 items-center gap-1.5 md:hidden">
                       {site.isFull9999 && (
-                        <span className="rounded-full bg-sun/16 px-2 py-0.5 text-[11px] font-semibold text-sun-text">
+                        <span className="rounded-full bg-sun/16 px-2 py-0.5 text-xs font-semibold text-sun-text">
                           {t("滿倉")}
                         </span>
                       )}
@@ -4846,7 +4774,7 @@ function ProductionFacilitiesPair({
                   {/* Stock (Desktop) */}
                   <div className="hidden items-center justify-end gap-2 md:flex">
                     {site.isFull9999 && (
-                      <span className="rounded-full bg-sun/16 px-2.5 py-0.5 text-[11px] font-semibold text-sun-text">
+                      <span className="rounded-full bg-sun/16 px-2.5 py-0.5 text-xs font-semibold text-sun-text">
                         {t("滿倉")}
                       </span>
                     )}
@@ -4898,7 +4826,7 @@ function ProductionFacilitiesPair({
                     <span className="font-semibold text-ink-muted">{t("空閒")} {idleSites.length}：</span>
                     <span>{idleGatheringSummary}</span>
                   </span>
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-card-soft px-2.5 py-0.5 text-[11px] font-medium text-ink-muted tabular-nums">
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-card-soft px-2.5 py-0.5 text-xs font-medium text-ink-muted tabular-nums">
                     <span>{showIdleGathering ? t("收起") : t("展開")}</span>
                     <FiChevronDown
                       className={`size-3.5 transition-transform ${showIdleGathering ? "rotate-180" : ""}`}
@@ -4915,7 +4843,7 @@ function ProductionFacilitiesPair({
                           className="flex items-center justify-between gap-3 border-t border-dashed border-line/70 px-5 py-2 pl-8 text-xs text-ink-muted md:grid md:grid-cols-[minmax(155px,1.2fr)_minmax(130px,1fr)_minmax(145px,1.2fr)_minmax(105px,0.8fr)_auto]"
                         >
                           <div className="flex min-w-0 items-center gap-2">
-                            <FacilityIcon mapObjectId={site.mapObjectId} label={facLabel} size="size-5" />
+                            <FacilityIcon mapObjectId={site.mapObjectId} label={facLabel} size="size-6" />
                             <span className="truncate font-medium text-ink/85">{facLabel}</span>
                           </div>
                           <div className="min-w-0">
@@ -4942,11 +4870,11 @@ function ProductionFacilitiesPair({
       >
         <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
           <div className="flex flex-wrap items-center gap-2">
-            <h4 className="inline-flex items-center gap-2 text-sm font-bold text-ink">
+            <h4 className="inline-flex items-center gap-2 text-[15px] font-semibold text-ink">
               <GiAnvil className="size-4 text-pal" />
               {t("烹飪、冶煉與製造產線")}
             </h4>
-            <span className="rounded-full bg-card-soft px-2 py-0.5 text-[11px] font-semibold text-ink-muted tabular-nums">
+            <span className="rounded-full bg-card-soft px-2 py-0.5 text-xs font-semibold text-ink-muted tabular-nums">
               {production.craftingStations.length}
             </span>
           </div>
@@ -4986,7 +4914,7 @@ function ProductionFacilitiesPair({
           <div>
             {/* Column Header (Desktop) */}
             {stationGroups.length > 0 && (
-              <div className="hidden items-center gap-3 border-t border-dashed border-line bg-card-soft/45 px-5 py-2 text-[11px] font-semibold text-ink-muted md:grid md:grid-cols-[minmax(155px,1.2fr)_minmax(130px,1fr)_minmax(135px,1.1fr)_minmax(195px,1.45fr)_minmax(105px,0.85fr)_68px]">
+              <div className="hidden items-center gap-3 border-t border-dashed border-line bg-card-soft/45 px-5 py-2 text-xs font-semibold text-ink-muted md:grid md:grid-cols-[minmax(155px,1.2fr)_minmax(130px,1fr)_minmax(135px,1.1fr)_minmax(195px,1.45fr)_minmax(105px,0.85fr)_68px]">
                 <span>{t("設施名")}</span>
                 <span>{t("工作帕魯")}</span>
                 <span>{t("配方 / 產出")}</span>
@@ -5031,7 +4959,7 @@ function ProductionFacilitiesPair({
                           {facilityName}
                         </span>
                         {isMulti && (
-                          <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-pal/14 px-2 py-0.5 text-[11px] font-semibold text-pal tabular-nums">
+                          <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-pal/14 px-2 py-0.5 text-xs font-semibold text-pal tabular-nums">
                             ×{group.entries.length}
                             <FiChevronDown
                               className={`size-3 transition-transform ${
@@ -5042,7 +4970,7 @@ function ProductionFacilitiesPair({
                         )}
                       </div>
                       {isMulti && (
-                        <span className="shrink-0 text-[11px] font-medium text-ink-muted md:hidden">
+                        <span className="shrink-0 text-xs font-medium text-ink-muted md:hidden">
                           {isExpanded ? t("收起") : t("明細")}
                         </span>
                       )}
@@ -5057,7 +4985,7 @@ function ProductionFacilitiesPair({
                     <div className="flex min-w-0 items-center gap-2">
                       {recipeLabel ? (
                         <>
-                          <ItemThumb ent={recipeEnt} label={recipeLabel} size="size-5" />
+                          <ItemThumb ent={recipeEnt} label={recipeLabel} size="size-6" />
                           <span className="truncate text-[13px] font-medium text-ink">{recipeLabel}</span>
                         </>
                       ) : (
@@ -5127,7 +5055,7 @@ function ProductionFacilitiesPair({
                           <div className="flex min-w-0 items-center gap-1.5">
                             {recipeLabel ? (
                               <>
-                                <ItemThumb ent={recipeEnt} label={recipeLabel} size="size-5" />
+                                <ItemThumb ent={recipeEnt} label={recipeLabel} size="size-6" />
                                 <span className="truncate text-xs text-ink-muted">{recipeLabel}</span>
                               </>
                             ) : (
@@ -5177,7 +5105,7 @@ function ProductionFacilitiesPair({
                     <span className="font-semibold text-ink-muted">{t("空閒")} {idleStations.length}：</span>
                     <span>{idleStationsSummary}</span>
                   </span>
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-card-soft px-2.5 py-0.5 text-[11px] font-medium text-ink-muted tabular-nums">
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-card-soft px-2.5 py-0.5 text-xs font-medium text-ink-muted tabular-nums">
                     <span>{showIdleStations ? t("收起") : t("展開")}</span>
                     <FiChevronDown
                       className={`size-3.5 transition-transform ${showIdleStations ? "rotate-180" : ""}`}
@@ -5194,7 +5122,7 @@ function ProductionFacilitiesPair({
                           className="flex items-center justify-between gap-3 border-t border-dashed border-line/70 px-5 py-2 pl-8 text-xs text-ink-muted"
                         >
                           <div className="flex min-w-0 items-center gap-2">
-                            <FacilityIcon mapObjectId={st.mapObjectId} label={label} size="size-5" />
+                            <FacilityIcon mapObjectId={st.mapObjectId} label={label} size="size-6" />
                             <span className="truncate font-medium text-ink/85">{label}</span>
                           </div>
                           <CraftingStatusPill status="idle" />
@@ -5267,12 +5195,12 @@ function CompactLogisticsAndFacilitiesCard({
   return (
     <section className={`${surfaceCard} overflow-hidden`}>
       <div className="flex items-center justify-between gap-2 px-5 py-3">
-        <h3 className="inline-flex items-center gap-2 text-sm font-bold text-ink">
+        <h3 className="inline-flex items-center gap-2 text-section-title text-ink">
           <FiHome className="size-4 text-pal" />
           {t("後勤與基礎設施")}
         </h3>
         <span
-          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
             logistics.monitoringStandPresent
               ? "bg-grass/14 text-grass"
               : "bg-card-soft text-ink-muted"
@@ -5432,7 +5360,7 @@ function CompactLogisticsAndFacilitiesCard({
                   <span className="font-normal text-ink-muted"> / {logistics.beds.workers}</span>
                 </span>
                 {logistics.beds.deficit > 0 && (
-                  <span className="rounded-full bg-berry/12 px-2 py-0.5 text-[11px] font-semibold text-berry">
+                  <span className="rounded-full bg-berry/12 px-2 py-0.5 text-xs font-semibold text-berry">
                     -{logistics.beds.deficit}
                   </span>
                 )}
@@ -5462,7 +5390,7 @@ function CompactLogisticsAndFacilitiesCard({
                   <span className="font-normal text-ink-muted">{t("座")}</span>
                 </span>
                 {logistics.hotSprings.workersPerSpring !== null && (
-                  <span className="rounded-full bg-card-soft px-2 py-0.5 text-[11px] font-medium text-ink-muted">
+                  <span className="rounded-full bg-card-soft px-2 py-0.5 text-xs font-medium text-ink-muted">
                     1:{logistics.hotSprings.workersPerSpring.toFixed(1)}
                   </span>
                 )}
@@ -5545,7 +5473,7 @@ function CompactLogisticsAndFacilitiesCard({
 
           <div className="flex shrink-0 items-center gap-2 tabular-nums">
             {production.labResearch?.readyToClaim ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-grass/14 px-2.5 py-0.5 text-[11px] font-semibold text-grass">
+              <span className="inline-flex items-center gap-1 rounded-full bg-grass/14 px-2.5 py-0.5 text-xs font-semibold text-grass">
                 <FiCheckCircle className="size-3" /> {t("100% 可領取！")}
               </span>
             ) : production.labResearch?.hasLab ? (
@@ -5591,7 +5519,7 @@ function CompactLogisticsAndFacilitiesCard({
             </div>
             <div className="flex shrink-0 items-center gap-2 tabular-nums">
               {exp.status === "completed" ? (
-                <span className="rounded-full bg-grass/14 px-2.5 py-0.5 text-[11px] font-semibold text-grass">
+                <span className="rounded-full bg-grass/14 px-2.5 py-0.5 text-xs font-semibold text-grass">
                   {t("已完成 · 可領取")}
                 </span>
               ) : exp.status === "running" ? (
@@ -5648,7 +5576,7 @@ function CompactLogisticsAndFacilitiesCard({
               </div>
               <div className="flex shrink-0 items-center gap-2 text-xs text-ink-muted tabular-nums">
                 {inc.ready ? (
-                  <span className="rounded-full bg-grass/14 px-2.5 py-0.5 text-[11px] font-semibold text-grass">
+                  <span className="rounded-full bg-grass/14 px-2.5 py-0.5 text-xs font-semibold text-grass">
                     {t("可孵化！")}
                   </span>
                 ) : inc.eggItemId ? (
@@ -5672,7 +5600,7 @@ function CompactLogisticsAndFacilitiesCard({
                   <button
                     type="button"
                     onClick={() => setShowEmptyIncubators((v) => !v)}
-                    className="rounded-full bg-card-soft px-2 py-0.5 text-[11px] font-medium text-ink-muted transition hover:bg-line hover:text-ink"
+                    className="rounded-full bg-card-soft px-2 py-0.5 text-xs font-medium text-ink-muted transition hover:bg-line hover:text-ink"
                   >
                     {showEmptyIncubators
                       ? t("收起空位")
@@ -5711,7 +5639,7 @@ function CompactLogisticsAndFacilitiesCard({
               </div>
               <div className="flex shrink-0 items-center gap-1.5 tabular-nums">
                 <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${
                     bf.cakeCount === 0
                       ? "bg-sun/16 text-sun-text"
                       : "bg-card-soft text-ink"
@@ -5721,7 +5649,7 @@ function CompactLogisticsAndFacilitiesCard({
                   ×{bf.cakeCount}
                 </span>
                 {bf.eggCount > 0 && (
-                  <span className="rounded-full bg-pal/14 px-2 py-0.5 text-[11px] font-semibold text-pal">
+                  <span className="rounded-full bg-pal/14 px-2 py-0.5 text-xs font-semibold text-pal">
                     {t("蛋 ×{n}", { n: bf.eggCount })}
                   </span>
                 )}
@@ -5821,7 +5749,7 @@ function BaseCampMapCard({
   return (
     <section className={`${surfaceCard} flex flex-col overflow-hidden`}>
       <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
-        <h3 className="inline-flex items-center gap-2 text-sm font-bold text-ink">
+        <h3 className="inline-flex items-center gap-2 text-section-title text-ink">
           <FiCompass className="size-4 text-pal" />
           {t("2D 據點即時平面圖")}
         </h3>
@@ -6020,7 +5948,7 @@ function BaseCampMapCard({
 
           {positionedPals.length === 0 && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-4 text-center">
-              <span className="rounded-lg bg-card/90 px-3 py-1.5 text-[11px] font-semibold text-ink-muted shadow">
+              <span className="rounded-lg bg-card/90 px-3 py-1.5 text-xs font-semibold text-ink-muted shadow">
                 {onlyAlertPals
                   ? t("目前沒有異常或卡點的帕魯")
                   : t("尚無帕魯即時座標（需橋接連線或存檔座標）")}
@@ -6040,7 +5968,7 @@ function BaseCampMapCard({
                 const name = activePal.nickname || (hit ? displayName(hit.entity) : activePal.characterId);
                 return <PalAvatar iconUrl={hit?.iconUrl} name={name} size="size-7" />;
               })()}
-              <div className="min-w-0 text-[11px]">
+              <div className="min-w-0 text-xs">
                 <p className="truncate font-semibold text-ink">
                   {(() => {
                     const hit = findCharacter(gameData, activePal.characterId);
@@ -6068,7 +5996,7 @@ function BaseCampMapCard({
             </button>
           </div>
         ) : hoveredFac ? (
-          <div className="flex items-center justify-between gap-2 text-[11px]">
+          <div className="flex items-center justify-between gap-2 text-xs">
             <div className="min-w-0">
               <p className="truncate font-semibold text-ink">{localizeFacilityName(hoveredFac.mapObjectId)}</p>
               <p className="truncate text-ink-muted">
@@ -6079,12 +6007,12 @@ function BaseCampMapCard({
                   : ""}
               </p>
             </div>
-            <span className="shrink-0 text-[10px] text-ink-muted tabular-nums">
+            <span className="shrink-0 text-xs text-ink-muted tabular-nums">
               ({Math.round(hoveredFac.position.relX)}, {Math.round(hoveredFac.position.relY)})
             </span>
           </div>
         ) : (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-medium text-ink-muted">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-ink-muted">
             <span className="inline-flex items-center gap-1.5">
               <span className="size-2 rounded-full bg-grass" /> {t("工作中")}
             </span>
@@ -6121,7 +6049,7 @@ function ItemThumb({
   const name = label || (ent ? displayName(ent) : "");
   return (
     <span
-      className={`inline-grid ${size} shrink-0 place-items-center overflow-hidden rounded-[6px] bg-card-soft p-0.5 text-[10px] font-bold text-ink-muted`}
+      className={`inline-grid ${size} shrink-0 place-items-center overflow-hidden rounded-[6px] bg-card-soft p-0.5 text-xs font-bold text-ink-muted`}
       title={name || undefined}
     >
       {ent?.icon && !failed ? (
@@ -6132,7 +6060,7 @@ function ItemThumb({
           onError={() => setFailed(true)}
         />
       ) : (
-        <span className="grid size-full place-items-center rounded-full bg-line/70 text-[9px] font-bold text-ink">
+        <span className="grid size-full place-items-center rounded-full bg-line/70 text-xs font-bold text-ink">
           {initialChar(name)}
         </span>
       )}
@@ -6175,7 +6103,7 @@ function ItemChipList({
             }`}
             title={label}
           >
-            <ItemThumb ent={ent} label={label} size="size-5" />
+            <ItemThumb ent={ent} label={label} size="size-6" />
             <span className="max-w-28 truncate">{label}</span>
             <span className="text-xs font-semibold text-ink-muted tabular-nums">
               ×{st.count.toLocaleString()}
@@ -6184,7 +6112,7 @@ function ItemChipList({
         );
       })}
       {rest > 0 && (
-        <span className="rounded-full bg-card-soft px-2 py-0.5 text-[11px] font-semibold text-ink-muted tabular-nums">
+        <span className="rounded-full bg-card-soft px-2 py-0.5 text-xs font-semibold text-ink-muted tabular-nums">
           +{rest}
         </span>
       )}

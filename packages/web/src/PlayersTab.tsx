@@ -22,7 +22,7 @@ function PlayerAvatar({ seed, gameData, size = 40 }: { seed: string; gameData: G
   const pal = withIcons.length ? withIcons[hash % withIcons.length] : null;
   return (
     <span
-      className="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-line bg-card-soft"
+      className="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-card-soft"
       style={{ width: size, height: size }}
     >
       {pal?.icon ? (
@@ -320,7 +320,7 @@ export function PlayersTab({
       )}
 
       <div className={`${card} p-0`}>
-        <h3 className="border-b-2 border-line px-5 py-3 text-sm font-extrabold text-ink-muted">
+        <h3 className="border-b border-line px-5 py-3 text-section-title text-ink">
           {t("在線玩家")}({players.length})
         </h3>
         {players.length === 0 ? (
@@ -493,7 +493,7 @@ function KnownPlayersCard({
   const offline = [...known.filter((p) => !p.online), ...offlineExtra];
   return (
     <div className={`${card} p-0`}>
-      <h3 className="border-b-2 border-line px-5 py-3 text-sm font-extrabold text-ink-muted">
+      <h3 className="border-b border-line px-5 py-3 text-section-title text-ink">
         {t("離線玩家")}({offline.length})
       </h3>
       {offline.length === 0 ? (
@@ -534,14 +534,14 @@ function KnownPlayersCard({
                 {bannedIds && (
                   bannedIds.has(p.userId) ? (
                     <button
-                      className="shrink-0 rounded-full border-[1.5px] border-line px-3 py-1 text-xs font-bold text-grass transition hover:border-grass"
+                      className="shrink-0 rounded-full border border-line px-3 py-1 text-xs font-bold text-grass transition hover:border-grass"
                       onClick={() => onUnban?.(p.userId, p.name || p.userId)}
                     >
                       {t("解除封鎖")}
                     </button>
                   ) : (
                     <button
-                      className="shrink-0 rounded-full border-[1.5px] border-line px-3 py-1 text-xs font-bold text-berry transition hover:border-berry"
+                      className="shrink-0 rounded-full border border-line px-3 py-1 text-xs font-bold text-berry transition hover:border-berry"
                       onClick={() => onBan?.(p.userId, p.name || p.userId)}
                       title={t("離線也能封鎖:加入封鎖名單後,他再嘗試加入會被擋下")}
                     >
@@ -593,7 +593,7 @@ function ModerationCard({
     <div className="grid gap-4 sm:grid-cols-2">
       {moderation.supported && (
       <div className={`${card} p-0`}>
-        <h3 className="flex items-center justify-between border-b-2 border-line px-5 py-3 text-sm font-extrabold text-ink-muted">
+        <h3 className="flex items-center justify-between border-b border-line px-5 py-3 text-section-title text-ink">
           <span>{t("白名單")}({moderation.whitelist.length})</span>
           <span
             className={`rounded-full px-2 py-0.5 text-xs ${moderation.whitelistEnabled ? "bg-grass/15 text-grass" : "bg-card-soft text-ink-muted"}`}
@@ -619,7 +619,7 @@ function ModerationCard({
                 )}
                 {!w.isIp && (
                   <button
-                    className="shrink-0 rounded-full border-[1.5px] border-line px-3 py-1 text-xs font-bold text-berry transition hover:border-berry"
+                    className="shrink-0 rounded-full border border-line px-3 py-1 text-xs font-bold text-berry transition hover:border-berry"
                     onClick={() => onWhitelistRemove(w.value)}
                     disabled={busy}
                   >
@@ -634,7 +634,7 @@ function ModerationCard({
       )}
 
       <div className={`${card} p-0`}>
-        <h3 className="border-b-2 border-line px-5 py-3 text-sm font-extrabold text-ink-muted">
+        <h3 className="border-b border-line px-5 py-3 text-section-title text-ink">
           {t("封鎖名單")}({moderation.bans.length})
         </h3>
         {moderation.bans.length === 0 ? (
@@ -658,7 +658,7 @@ function ModerationCard({
                 </div>
                 {b.userId && (
                   <button
-                    className="shrink-0 rounded-full border-[1.5px] border-line px-3 py-1 text-xs font-bold text-grass transition hover:border-grass"
+                    className="shrink-0 rounded-full border border-line px-3 py-1 text-xs font-bold text-grass transition hover:border-grass"
                     onClick={() => onUnban(b.userId!)}
                     disabled={busy}
                   >
@@ -677,7 +677,7 @@ function ModerationCard({
 function PresenceTimeline({ events }: { events: PresenceEvent[] }) {
   return (
     <div className={`${card} p-0`}>
-      <h3 className="border-b-2 border-line px-5 py-3 text-sm font-extrabold text-ink-muted">
+      <h3 className="border-b border-line px-5 py-3 text-section-title text-ink">
         {t("上下線紀錄")}
       </h3>
       {events.length === 0 ? (

@@ -53,7 +53,7 @@ export function SiteFooter({ conn }: { conn: Connection | null }) {
         ref={ref}
         // 隱藏時用 invisible(保留版面盒)而非 display:none,否則量不到自己的
         // 矩形,永遠不知道何時該再現身。
-        className={`pointer-events-none fixed bottom-2 left-3 z-10 select-none text-[11px] leading-tight text-ink-muted/70 transition-opacity ${
+        className={`pointer-events-none fixed bottom-2 left-3 z-10 select-none text-xs leading-tight text-ink-muted/70 transition-opacity ${
           clear ? "opacity-100" : "invisible opacity-0"
         }`}
       >

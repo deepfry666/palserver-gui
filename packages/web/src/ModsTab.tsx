@@ -14,7 +14,7 @@ function SlowInstallWarning({ onClose }: { onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-[rgb(35_32_48/0.55)] p-6 backdrop-blur-[3px]">
       <div className={`${card} w-[460px] max-w-full border-sun/60 bg-sun/10`}>
-        <h2 className="inline-flex items-center gap-2 text-lg font-extrabold text-sun">
+        <h2 className="inline-flex items-center gap-2 text-lg font-semibold text-sun">
           <FiAlertTriangle className="size-5 shrink-0" /> {t("下載卡住了?可能有殘留進程")}
         </h2>
         <div className="mt-3 space-y-2 text-[13px] leading-relaxed text-sun">
@@ -190,7 +190,7 @@ export function ModsTab({
       />
       <div className={card}>
         <div className="mb-2 flex items-center justify-between gap-2">
-          <h3 className="text-sm font-extrabold text-ink-muted">{t("Lua 模組(UE4SS)")}</h3>
+          <h3 className="text-section-title text-ink">{t("Lua 模組(UE4SS)")}</h3>
           <button
             className={`${btnGhost} inline-flex items-center gap-1.5`}
             onClick={() => setBrowsing(mods.luaModsDir!)}
@@ -314,8 +314,8 @@ function WorkshopModCard({
     <div className={card}>
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <FiPackage className="size-5 text-pal" />
-        <h3 className="text-sm font-extrabold">{t("Steam Workshop 模組(官方模組系統)")}</h3>
-        <span className="rounded-full bg-pal/10 px-2 py-0.5 text-[11px] font-bold text-pal">{t("僅 Windows")}</span>
+        <h3 className="text-section-title">{t("Steam Workshop 模組(官方模組系統)")}</h3>
+        <span className="rounded-full bg-pal/10 px-2 py-0.5 text-xs font-bold text-pal">{t("僅 Windows")}</span>
         <button className={`${btnGhost} ml-auto inline-flex items-center gap-1.5`} onClick={onBrowse}>
           <FiFolder className="size-4" /> {t("開啟 Workshop 資料夾")}
         </button>
@@ -347,7 +347,7 @@ function WorkshopModCard({
                   {m.version && <span className="text-xs font-normal text-ink-muted">v{m.version}</span>}
                   {!m.isServer && (
                     <span
-                      className="inline-flex items-center gap-1 rounded-full bg-sun/15 px-2 py-0.5 text-[11px] font-bold text-sun"
+                      className="inline-flex items-center gap-1 rounded-full bg-sun/15 px-2 py-0.5 text-xs font-bold text-sun"
                       title={t("Info.json 的 InstallRule 沒有 IsServer:true,伺服器不會載入這個模組")}
                     >
                       <FiAlertTriangle className="size-3" /> {t("非伺服器模組")}
@@ -399,8 +399,8 @@ function PakModCard({
     <div className={card}>
       <div className="mb-2 flex items-center gap-2">
         <FiPackage className="size-5 text-grass" />
-        <h3 className="text-sm font-extrabold">{t("Pak 模組")}</h3>
-        <span className="rounded-full bg-grass/10 px-2 py-0.5 text-[11px] font-bold text-grass">
+        <h3 className="text-section-title">{t("Pak 模組")}</h3>
+        <span className="rounded-full bg-grass/10 px-2 py-0.5 text-xs font-bold text-grass">
           {t("跨平台")}
         </span>
         {onBrowse && (
@@ -423,7 +423,7 @@ function PakModCard({
             <li key={mod.name} className="flex items-center justify-between gap-2 rounded-lg bg-cream px-3 py-2 text-[13px]">
               <div className="flex items-center gap-2 min-w-0">
                 <button
-                  className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${mod.enabled ? "bg-grass/15 text-grass" : "bg-ink/10 text-ink-muted"}`}
+                  className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${mod.enabled ? "bg-grass/15 text-grass" : "bg-ink/10 text-ink-muted"}`}
                   onClick={() => onToggle(mod.name, !mod.enabled)}
                   disabled={busy}
                 >

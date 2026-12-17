@@ -143,7 +143,7 @@ function blockMedia(line: string): ReactNode {
   const yt = youtubeId(url);
   if (yt) {
     return (
-      <div className="my-3 aspect-video w-full overflow-hidden rounded-xl border-2 border-line">
+      <div className="my-3 aspect-video w-full overflow-hidden rounded-xl border border-line">
         <iframe
           className="h-full w-full"
           src={`https://www.youtube.com/embed/${yt}`}
@@ -155,11 +155,11 @@ function blockMedia(line: string): ReactNode {
     );
   }
   if (VIDEO_URL.test(url)) {
-    return <video className="my-3 w-full rounded-xl border-2 border-line" src={url} controls />;
+    return <video className="my-3 w-full rounded-xl border border-line" src={url} controls />;
   }
   if (isImageSyntax || IMG_URL.test(url)) {
     return (
-      <img src={url} alt={alt} className="my-3 w-full rounded-xl border-2 border-line" loading="lazy" />
+      <img src={url} alt={alt} className="my-3 w-full rounded-xl border border-line" loading="lazy" />
     );
   }
   return null;

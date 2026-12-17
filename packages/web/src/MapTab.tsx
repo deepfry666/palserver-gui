@@ -306,13 +306,13 @@ export function MapTab({
       className={
         fullscreen
           ? "flex h-full w-full flex-col gap-2 p-3"
-          : "flex h-[min(88vh,92vw)] w-[min(88vh,92vw)] max-w-full flex-col gap-2 rounded-(--radius-cute) border-2 border-line bg-card p-3 shadow-(--shadow-cute)"
+          : "flex h-[min(88vh,92vw)] w-[min(88vh,92vw)] max-w-full flex-col gap-2 rounded-(--radius-cute) border border-line bg-card p-3 shadow-(--shadow-cute)"
       }
       onClick={(e) => e.stopPropagation()}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex overflow-hidden rounded-full border-2 border-line">
+          <div className="inline-flex overflow-hidden rounded-full border border-line">
             {(["main", "tree"] as const).map((w) => (
               <button
                 key={w}
@@ -628,7 +628,7 @@ function PlayerPeekModal({
       <div className={`${card} flex w-96 max-w-full flex-col gap-3`} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="inline-flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-line bg-card-soft">
+            <span className="inline-flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-card-soft">
               {iconUrl ? <img src={iconUrl} alt="" className="size-full object-cover" /> : null}
             </span>
             <div className="min-w-0">
@@ -695,7 +695,7 @@ function GuildDetailModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-2">
-          <h2 className="inline-flex items-center gap-2 truncate text-lg font-extrabold">
+          <h2 className="inline-flex items-center gap-2 truncate text-lg font-semibold">
             <FiHome className="size-5 text-pal" /> {detail?.name || t("公會詳情")}
           </h2>
           <div className="flex items-center gap-2">
@@ -727,7 +727,7 @@ function GuildDetailModal({
             </div>
 
             <div>
-              <h3 className="mb-1 text-sm font-extrabold text-ink-muted">
+              <h3 className="mb-1 text-section-title text-ink">
                 {t("成員")}({detail.members.length})
               </h3>
               <div className="flex flex-col divide-y divide-line">
@@ -753,7 +753,7 @@ function GuildDetailModal({
                   const row = (
                     <>
                       <span className="flex min-w-0 items-center gap-2">
-                        <span className="inline-flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-line bg-card-soft">
+                        <span className="inline-flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-card-soft">
                           {iconUrl ? <img src={iconUrl} alt="" className="size-full object-cover" /> : null}
                         </span>
                         <span className="min-w-0 truncate font-bold">{m.name || "—"}</span>
@@ -784,7 +784,7 @@ function GuildDetailModal({
             </div>
 
             <div>
-              <h3 className="mb-1 text-sm font-extrabold text-ink-muted">
+              <h3 className="mb-1 text-section-title text-ink">
                 {t("據點")}({detail.camps.length})
               </h3>
               <div className="flex flex-col divide-y divide-line">

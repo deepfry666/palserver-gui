@@ -79,7 +79,7 @@ export function HostFixModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex shrink-0 items-center justify-between">
-          <h2 className="inline-flex items-center gap-2 text-lg font-extrabold">
+          <h2 className="inline-flex items-center gap-2 text-lg font-semibold">
             <FiTool className="size-5 text-pal" /> {t("修復主機角色")}
           </h2>
           <button className="text-ink-muted transition hover:text-ink" onClick={onClose} aria-label={t("關閉")}>
@@ -148,7 +148,7 @@ export function HostFixModal({
                         {candidates.map((p) => (
                           <label
                             key={p.file}
-                            className={`flex cursor-pointer items-center gap-3 rounded-cute border-2 px-3 py-2 transition ${
+                            className={`flex cursor-pointer items-center gap-3 rounded-cute border px-3 py-2 transition ${
                               picked === p.file ? "border-pal bg-pal/5" : "border-line hover:border-ink-muted"
                             }`}
                           >
@@ -181,7 +181,7 @@ export function HostFixModal({
                 </>
               )
             ) : candidates.length === 0 ? (
-              <p className="rounded-xl border-2 border-sun/40 bg-sun/10 px-3 py-2 text-[13px] text-sun">
+              <p className="rounded-xl border border-sun/40 bg-sun/10 px-3 py-2 text-[13px] text-sun">
                 {t("還沒有其他玩家角色檔 — 先完成上面的步驟 1(主機玩家加入伺服器一次),再回來執行修復。")}
               </p>
             ) : (
@@ -191,7 +191,7 @@ export function HostFixModal({
                   {candidates.map((p) => (
                     <label
                       key={p.file}
-                      className={`flex cursor-pointer items-center gap-3 rounded-cute border-2 px-3 py-2 transition ${
+                      className={`flex cursor-pointer items-center gap-3 rounded-cute border px-3 py-2 transition ${
                         picked === p.file ? "border-pal bg-pal/5" : "border-line hover:border-ink-muted"
                       }`}
                     >

@@ -67,7 +67,7 @@ export function TeleportModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex shrink-0 items-center justify-between">
-          <h2 className="inline-flex items-center gap-2 text-lg font-extrabold">
+          <h2 className="inline-flex items-center gap-2 text-lg font-semibold">
             <FiSend className="size-5 text-pal" /> {t("傳送玩家")}
           </h2>
           <button className="text-ink-muted transition hover:text-ink" onClick={onClose} aria-label={t("關閉")}>
@@ -92,7 +92,7 @@ export function TeleportModal({
                 <button
                   key={m}
                   type="button"
-                  className={`rounded-full border-2 px-3 py-1 text-xs font-bold transition ${
+                  className={`rounded-full border px-3 py-1 text-xs font-bold transition ${
                     mode === m ? "border-pal bg-pal/10 text-pal" : "border-line text-ink-muted hover:border-pal/50"
                   }`}
                   onClick={() => {
@@ -128,7 +128,7 @@ export function TeleportModal({
                     <FiMapPin className="size-4" /> {t("地圖描點")}
                   </button>
                 </div>
-                <p className="text-[11px] text-ink-muted">
+                <p className="text-xs text-ink-muted">
                   {t("使用遊戲地圖座標 X Y（可選填 Z 高度）；留空 Z 時由伺服器自動定位安全落點。")}
                 </p>
               </div>

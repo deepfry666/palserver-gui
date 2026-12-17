@@ -36,7 +36,7 @@ const passiveMeta = (e: GameEntity) => {
   const bad = e.rank < 0;
   return (
     <span
-      className={`shrink-0 rounded px-1 text-[10px] font-bold ${bad ? "bg-berry/15 text-berry" : "bg-grass/15 text-grass"}`}
+      className={`shrink-0 rounded px-1 text-xs font-bold ${bad ? "bg-berry/15 text-berry" : "bg-grass/15 text-grass"}`}
     >
       {bad ? e.rank : `+${e.rank}`}
     </span>
@@ -182,7 +182,7 @@ export function CustomPalModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex shrink-0 items-center justify-between">
-          <h2 className="inline-flex items-center gap-2 text-lg font-extrabold">
+          <h2 className="inline-flex items-center gap-2 text-lg font-semibold">
             <GiEggClutch className="size-5 text-pal" />{" "}
             {mode === "egg" ? t("自訂帕魯蛋") : t("自訂帕魯")}
           </h2>
@@ -345,7 +345,7 @@ export function CustomPalModal({
                 <button
                   key={s.stars}
                   type="button"
-                  className={`rounded-full border-2 px-3 py-1 text-xs font-bold transition ${
+                  className={`rounded-full border px-3 py-1 text-xs font-bold transition ${
                     Number(stars) === s.count
                       ? "border-pal bg-pal text-white"
                       : "border-line bg-card-soft text-ink hover:border-pal"
@@ -356,7 +356,7 @@ export function CustomPalModal({
                 </button>
               ))}
             </div>
-            <p className="mt-1 text-[11px] text-ink-muted">
+            <p className="mt-1 text-xs text-ink-muted">
               {t("按星等快速填入累積濃縮數量，也可直接手動輸入。")}
             </p>
           </div>

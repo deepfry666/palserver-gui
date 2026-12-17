@@ -102,8 +102,8 @@ function PalTreeNode({
   const source = node.source;
   const matching = passiveIds(node, desired);
   return (
-    <div className={`flex h-[116px] w-[240px] gap-2 overflow-hidden rounded-lg border-2 p-3 shadow-(--shadow-cute) ${node.requiredCapture ? "border-sun bg-sun/10" : target ? "border-pal bg-card" : "border-line bg-card"}`}>
-      <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-line bg-card-soft">
+    <div className={`flex h-[116px] w-[240px] gap-2 overflow-hidden rounded-lg border p-3 shadow-(--shadow-cute) ${node.requiredCapture ? "border-sun bg-sun/10" : target ? "border-pal bg-card" : "border-line bg-card"}`}>
+      <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-card-soft">
         {entity?.icon && <img src={palIconUrl(entity.icon)} alt="" className="size-full object-contain" />}
       </span>
       <div className="min-w-0 flex-1">
@@ -113,7 +113,7 @@ function PalTreeNode({
             {node.gender === "m" ? "♂" : node.gender === "f" ? "♀" : "♂/♀"}
           </span>
           {source && (
-            <span className="ml-auto shrink-0 text-[10px] font-bold text-ink-muted">
+            <span className="ml-auto shrink-0 text-xs font-bold text-ink-muted">
               Lv.{source.level ?? "—"}
             </span>
           )}
@@ -121,7 +121,7 @@ function PalTreeNode({
         {source?.base && onShowOnMap ? (
           <button
             type="button"
-            className="flex max-w-full items-center gap-1 text-left text-[11px] text-ink-muted transition hover:text-pal"
+            className="flex max-w-full items-center gap-1 text-left text-xs text-ink-muted transition hover:text-pal"
             title={`${sourceSummary(source)} · ${t("在地圖上查看")}`}
             onClick={() => {
               const point = savToMap(source.base!.x, source.base!.y);
@@ -132,7 +132,7 @@ function PalTreeNode({
             <span className="truncate">{sourceSummary(source)}</span>
           </button>
         ) : (
-          <p className="truncate text-[11px] text-ink-muted" title={source ? sourceSummary(source) : undefined}>
+          <p className="truncate text-xs text-ink-muted" title={source ? sourceSummary(source) : undefined}>
             {node.requiredCapture
               ? t("需捕捉")
               : source
@@ -141,14 +141,14 @@ function PalTreeNode({
           </p>
         )}
         {source && (
-          <p className="mt-1 truncate text-[10px] font-bold text-ink-muted">
+          <p className="mt-1 truncate text-xs font-bold text-ink-muted">
             HP {source.talentHp ?? "—"} · ATK {source.talentShot ?? "—"} · DEF {source.talentDefense ?? "—"}
           </p>
         )}
         {matching.length > 0 && (
           <div className="mt-1.5 flex max-h-10 flex-wrap gap-1 overflow-hidden">
             {matching.map((id) => (
-              <span key={id} className="max-w-full truncate rounded-sm border-l-3 border-pal bg-pal/10 px-1.5 py-0.5 text-[10px] font-bold text-ink">
+              <span key={id} className="max-w-full truncate rounded-sm border-l-3 border-pal bg-pal/10 px-1.5 py-0.5 text-xs font-bold text-ink">
                 {data?.passiveById.get(id) ? displayName(data.passiveById.get(id)!) : id}
               </span>
             ))}
@@ -229,7 +229,7 @@ function BreedingTree({ target, data, desired, captureCount, onShowOnMap }: { ta
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="inline-flex items-center gap-2 text-base font-extrabold">
+          <h3 className="inline-flex items-center gap-2 text-section-title">
             <FiGitBranch className="size-5 text-pal" /> {t("配種路徑")}
           </h3>
           <p className="mt-0.5 text-xs text-ink-muted">
@@ -253,7 +253,7 @@ function BreedingTree({ target, data, desired, captureCount, onShowOnMap }: { ta
       </div>
       <div
         ref={viewportRef}
-        className="overflow-auto rounded-lg border-2 border-line bg-card-soft"
+        className="overflow-auto rounded-lg border border-line bg-card-soft"
         style={{ height: Math.min(680, Math.max(300, layout.height * zoom + 4)) }}
       >
         <div className="relative" style={{ width: layout.width * zoom, height: layout.height * zoom }}>
@@ -331,7 +331,7 @@ function BreedingRoutePanel({
   return (
     <details className={`${card} group`} open={defaultOpen}>
       <summary className="flex cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-pal/40 bg-pal/10 text-sm font-extrabold text-pal">{index + 1}</span>
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-pal/40 bg-pal/10 text-sm font-extrabold text-pal">{index + 1}</span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-extrabold">{t("配種路線 {n}", { n: index + 1 })}</span>
           <span className="block text-xs text-ink-muted">
@@ -352,7 +352,7 @@ function BreedingRoutePanel({
 
       <div className="mt-4 border-t-2 border-line pt-4">
         {requiredCaptures.length > 0 && (
-          <div className="mb-4 rounded-md border-2 border-sun/50 bg-sun/10 p-4">
+          <div className="mb-4 rounded-md border border-sun/50 bg-sun/10 p-4">
             <p className="inline-flex items-center gap-2 text-sm font-extrabold text-ink">
               <FiCrosshair className="size-4 text-sun" />
               {t("現有帕魯不足，補充捕捉 {n} 隻帕魯後可配種", { n: requiredCaptures.length })}
@@ -678,7 +678,7 @@ export function BreedingTab({ client, instanceId, onShowOnMap }: { client: Agent
         <aside className={`${card} lg:sticky lg:top-4`}>
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h3 className="text-sm font-extrabold text-ink">{t("配種歷史")}</h3>
+              <h3 className="text-section-title text-ink">{t("配種歷史")}</h3>
               <p className="mt-0.5 text-xs text-ink-muted">{t("點擊記錄切換查詢結果")}</p>
             </div>
             {history.length > 0 && (
@@ -688,7 +688,7 @@ export function BreedingTab({ client, instanceId, onShowOnMap }: { client: Agent
             )}
           </div>
           {history.length === 0 ? (
-            <p className="mt-4 rounded-lg border-2 border-dashed border-line px-3 py-6 text-center text-xs text-ink-muted">{t("尚無配種記錄")}</p>
+            <p className="mt-4 rounded-lg border border-dashed border-line px-3 py-6 text-center text-xs text-ink-muted">{t("尚無配種記錄")}</p>
           ) : (
             <div className="mt-3 flex flex-col gap-2">
               {history.map((entry) => {
@@ -697,7 +697,7 @@ export function BreedingTab({ client, instanceId, onShowOnMap }: { client: Agent
                   <button
                     key={entry.id}
                     type="button"
-                    className={`flex min-w-0 items-center gap-2 rounded-lg border-2 p-2.5 text-left transition ${activeHistoryId === entry.id ? "border-pal bg-pal/10" : "border-line bg-card-soft/40 hover:border-pal/50"}`}
+                    className={`flex min-w-0 items-center gap-2 rounded-lg border p-2.5 text-left transition ${activeHistoryId === entry.id ? "border-pal bg-pal/10" : "border-line bg-card-soft/40 hover:border-pal/50"}`}
                     onClick={() => {
                       invalidateDraft();
                       setTargetId(entry.targetId);
@@ -712,11 +712,11 @@ export function BreedingTab({ client, instanceId, onShowOnMap }: { client: Agent
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-xs font-extrabold text-ink">{palName(gameData, entry.targetId)}</span>
-                      <span className="mt-0.5 block truncate text-[11px] text-ink-muted">
+                      <span className="mt-0.5 block truncate text-xs text-ink-muted">
                         {entry.desired.length > 0 ? entry.desired.map((id) => gameData?.passiveById.get(id) ? displayName(gameData.passiveById.get(id)!) : id).join(" + ") : t("不限詞條")}
                       </span>
                     </span>
-                    <span className="shrink-0 text-[11px] font-bold text-ink-muted">{entry.solution.routes.length}</span>
+                    <span className="shrink-0 text-xs font-bold text-ink-muted">{entry.solution.routes.length}</span>
                   </button>
                 );
               })}
@@ -727,7 +727,7 @@ export function BreedingTab({ client, instanceId, onShowOnMap }: { client: Agent
         <div className="flex min-w-0 flex-col gap-4">
           <div className={`${card} !p-0`}>
             <div className="border-b-2 border-line px-5 py-4">
-              <h3 className="text-base font-extrabold text-ink">{t("新增配種查詢")}</h3>
+              <h3 className="text-section-title text-ink">{t("新增配種查詢")}</h3>
               <p className="mt-1 text-xs text-ink-muted">{t("設定一隻目標帕魯，計算最多 5 條候選路線。")}</p>
             </div>
             <div className="grid gap-4 px-5 py-5 md:grid-cols-2">
@@ -773,7 +773,7 @@ export function BreedingTab({ client, instanceId, onShowOnMap }: { client: Agent
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-xs font-bold text-ink-muted">{t("常用組合")}</span>
                     {passivePresets.map((preset, index) => (
-                      <span key={passivePresetKey(preset)} className="inline-flex max-w-full items-center overflow-hidden rounded-full border-2 border-line bg-card-soft text-xs">
+                      <span key={passivePresetKey(preset)} className="inline-flex max-w-full items-center overflow-hidden rounded-full border border-line bg-card-soft text-xs">
                         <button type="button" className="max-w-80 truncate py-1 pr-1 pl-2.5 font-bold text-ink transition hover:text-pal" onClick={() => { setPassives([...preset]); invalidateDraft(); }}>
                           {preset.map((id) => gameData?.passiveById.get(id) ? displayName(gameData.passiveById.get(id)!) : id).join(" + ")}
                         </button>
@@ -802,7 +802,7 @@ export function BreedingTab({ client, instanceId, onShowOnMap }: { client: Agent
           {activeEntry && (
             <>
               <div>
-                <h3 className="text-base font-extrabold text-ink">{palName(gameData, activeEntry.targetId)}</h3>
+                <h3 className="text-section-title text-ink">{palName(gameData, activeEntry.targetId)}</h3>
                 <p className="mt-1 text-xs text-ink-muted">{t("找到 {n} 條候選路線", { n: activeEntry.solution.routes.length })}</p>
               </div>
               {activeEntry.solution.routes.length === 0 ? (
@@ -831,7 +831,7 @@ export function BreedingTab({ client, instanceId, onShowOnMap }: { client: Agent
         </div>
       </div>
 
-      <p className="text-center text-[11px] text-ink-muted">
+      <p className="text-center text-xs text-ink-muted">
         {t("配方資料來自 Pal Calc {version}(MIT)", { version: breedingData?.version ?? "" })} ·{" "}
         <a className="underline" href="https://github.com/tylercamp/palcalc" target="_blank" rel="noreferrer">tylercamp/palcalc</a>
       </p>

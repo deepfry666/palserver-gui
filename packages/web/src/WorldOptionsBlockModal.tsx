@@ -44,7 +44,7 @@ export function WorldOptionsBlockModal({
         className={`${card} flex max-h-[90vh] w-[480px] max-w-full flex-col gap-3 overflow-y-auto`}
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="inline-flex items-center gap-2 text-lg font-extrabold text-berry">
+        <h2 className="inline-flex items-center gap-2 text-lg font-semibold text-berry">
           <FiAlertTriangle className="size-5" /> {t("偵測到存檔設定衝突(WorldOptions.sav)")}
         </h2>
         <p className="text-[13px] text-ink-muted">
@@ -60,7 +60,7 @@ export function WorldOptionsBlockModal({
         <p className="text-[13px] text-ink-muted">
           {t("按下方按鈕會移除該檔(自動改名備份為 .disabled 檔,可還原)後繼續啟動伺服器。世界、玩家、帕魯資料都在別的檔案,不受影響(僅玩家重生點可能需重選)。")}
         </p>
-        <p className="text-[12px] text-ink-muted">
+        <p className="text-xs text-ink-muted">
           {t("註:若你是刻意用這個檔案設定 PalWorldSettings.ini 無法調整的參數,移除後那些設定會被打回 ini/預設值。")}
         </p>
         {error && <p className={errorCls}>{error}</p>}

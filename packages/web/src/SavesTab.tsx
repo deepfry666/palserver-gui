@@ -206,7 +206,7 @@ export function SavesTab({
       )}
 
       <div className={`${card} p-0`}>
-        <h3 className="border-b-2 border-line px-5 py-3 text-sm font-extrabold text-ink-muted">
+        <h3 className="border-b border-line px-5 py-3 text-section-title text-ink">
           {t("備份")}({saves.backups.length})
         </h3>
         {saves.backups.length === 0 ? (
@@ -335,7 +335,7 @@ function HealthCard({
   return (
     <div className={`${card} flex flex-col gap-3`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="inline-flex items-center gap-2 text-sm font-extrabold">
+        <h3 className="inline-flex items-center gap-2 text-section-title">
           <FiActivity className="size-4 text-pal" /> {t("存檔健檢")}
         </h3>
         {status?.supported && (
@@ -429,7 +429,7 @@ function HealthCard({
           {showDetails && report.inactivePlayers.length > 0 && (
             <div>
               <p className="mb-1 text-xs font-extrabold text-ink-muted">{t("超過 30 天未上線的玩家")}</p>
-              <div className="flex flex-col divide-y divide-line rounded-cute border-2 border-line">
+              <div className="flex flex-col divide-y divide-line rounded-cute border border-line">
                 {report.inactivePlayers.map((p) => (
                   <div key={p.uid} className="flex flex-wrap items-center gap-x-3 px-3 py-1.5 text-[13px]">
                     <span className="min-w-28 font-bold">{p.name}</span>
@@ -457,7 +457,7 @@ function HealthCard({
 
 function HealthStat({ label, value, sub, warn }: { label: string; value: number; sub?: string; warn?: boolean }) {
   return (
-    <div className="rounded-cute border-2 border-line px-3 py-2">
+    <div className="rounded-cute border border-line px-3 py-2">
       <p className="text-xs font-bold text-ink-muted">{label}</p>
       <p className="text-lg font-extrabold">{value.toLocaleString()}</p>
       {sub && <p className={`text-xs ${warn ? "font-bold text-sun" : "text-ink-muted"}`}>{sub}</p>}
@@ -492,7 +492,7 @@ function WorldCard({
   return (
     <div className={card}>
       {world.hasWorldOptions && (
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-cute border-2 border-sun/40 bg-sun/10 px-3 py-2">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-cute border border-sun/40 bg-sun/10 px-3 py-2">
           <p className="text-xs font-bold text-sun">
             {t(
               "偵測到共玩存檔遺留的 WorldOptions.sav — 它會覆蓋 GUI 的世界設定(含管理員密碼),REST API/RCON 會因此連不上。",
@@ -513,7 +513,7 @@ function WorldCard({
           <p className="flex items-center gap-2 font-mono text-sm font-extrabold break-all">
             {world.guid}
             {world.active && (
-              <span className="inline-flex items-center gap-1 rounded-full border-[1.5px] border-grass/40 bg-grass/15 px-2 py-0.5 font-sans text-xs font-bold text-grass">
+              <span className="inline-flex items-center gap-1 rounded-full border border-grass/40 bg-grass/15 px-2 py-0.5 font-sans text-xs font-bold text-grass">
                 <FiCheck className="size-3" /> {t("啟用中")}
               </span>
             )}
@@ -655,7 +655,7 @@ function ScheduleCard({
   return (
     <div className={`${card} flex flex-col gap-3`}>
       <div className="flex items-center justify-between gap-3">
-        <h3 className="inline-flex items-center gap-2 text-sm font-extrabold">
+        <h3 className="inline-flex items-center gap-2 text-section-title">
           <FiClock className="size-4 text-pal" /> {t("自動備份")}
         </h3>
         <button

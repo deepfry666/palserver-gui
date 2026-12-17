@@ -356,7 +356,7 @@ export function DiscordBotTab({ client, instanceId }: { client: AgentClient; ins
               )}
             </div>
           )}
-          <p className="text-[11px] text-ink-muted">
+          <p className="text-xs text-ink-muted">
             {t("還沒有 token?到 Discord 開發者後台建立 Bot 並邀請進你的伺服器(步驟見下方「進階」)。")}{" "}
             <a
               href={DEV_PORTAL}
@@ -379,7 +379,7 @@ export function DiscordBotTab({ client, instanceId }: { client: AgentClient; ins
           />
           {t("啟用")}
         </label>
-        {!willHaveToken && <p className="mt-1 text-[11px] font-bold text-sun">{t("請先設定 token 再啟用。")}</p>}
+        {!willHaveToken && <p className="mt-1 text-xs font-bold text-sun">{t("請先設定 token 再啟用。")}</p>}
 
         <label className={`${labelCls} mt-3 max-w-xs`}>
           <span>{t("Bot 輸出語言")}</span>
@@ -395,7 +395,7 @@ export function DiscordBotTab({ client, instanceId }: { client: AgentClient; ins
             ))}
           </select>
         </label>
-        <p className="mt-1 text-[11px] text-ink-muted">
+        <p className="mt-1 text-xs text-ink-muted">
           {t("指令描述、回覆、狀態面板與事件通知都會用這個語言(含怕魯/頭目名稱);改語言會重啟 bot 套用。")}
         </p>
 
@@ -403,7 +403,7 @@ export function DiscordBotTab({ client, instanceId }: { client: AgentClient; ins
           <span className="text-ink-muted">{t("狀態")}</span>
           <span className="text-ink-muted">:</span> <span className={`font-bold ${statusTone}`}>{statusText}</span>
         </div>
-        {err && <p className="mt-1 text-[11px] font-bold text-berry">{err}</p>}
+        {err && <p className="mt-1 text-xs font-bold text-berry">{err}</p>}
 
         <div className="mt-3">
           <button
@@ -414,7 +414,7 @@ export function DiscordBotTab({ client, instanceId }: { client: AgentClient; ins
             {showLogs ? t("隱藏 bot 日誌") : t("顯示 bot 日誌")}
           </button>
           {showLogs && (
-            <div className="mt-2 max-h-72 overflow-y-auto rounded-lg border border-line bg-ink/95 p-3 font-mono text-[11px] leading-relaxed">
+            <div className="mt-2 max-h-72 overflow-y-auto rounded-lg border border-line bg-ink/95 p-3 font-mono text-xs leading-relaxed">
               {logs.length === 0 ? (
                 <span className="text-ink-muted">{t("目前沒有日誌(bot 尚未輸出任何訊息)。")}</span>
               ) : (
@@ -429,7 +429,7 @@ export function DiscordBotTab({ client, instanceId }: { client: AgentClient; ins
               )}
             </div>
           )}
-          <p className="mt-1 text-[11px] text-ink-muted">
+          <p className="mt-1 text-xs text-ink-muted">
             {t("bot 子行程的輸出(含錯誤堆疊);回報問題時把這裡的內容貼給我們最有幫助。")}
           </p>
         </div>
@@ -440,7 +440,7 @@ export function DiscordBotTab({ client, instanceId }: { client: AgentClient; ins
         <p className="mt-1 text-xs text-ink-muted">
           {t("只有清單中的 Discord 使用者能用管理指令(broadcast / restart / kick / ban / rcon);留空 = 沒有人能用。")}
         </p>
-        <p className="mt-1 text-[11px] text-ink-muted">
+        <p className="mt-1 text-xs text-ink-muted">
           {t("取得 user id:Discord 設定 → 進階 → 開啟「開發者模式」,右鍵使用者 →「複製使用者 ID」。")}
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -481,7 +481,7 @@ export function DiscordBotTab({ client, instanceId }: { client: AgentClient; ins
             ))}
           </ul>
         ) : (
-          <p className="mt-2 text-[11px] font-bold text-sun">{t("目前沒有任何管理員,管理指令沒有人能用。")}</p>
+          <p className="mt-2 text-xs font-bold text-sun">{t("目前沒有任何管理員,管理指令沒有人能用。")}</p>
         )}
       </section>
 
@@ -490,17 +490,17 @@ export function DiscordBotTab({ client, instanceId }: { client: AgentClient; ins
         <p className="mt-1 text-xs text-ink-muted">
           {t("讓 bot 把伺服器事件(玩家上下線、崩潰、頭目…)貼到指定頻道 —— 免另外設定 Webhook 網址。")}
         </p>
-        <p className="mt-1 text-[11px] text-ink-muted">
+        <p className="mt-1 text-xs text-ink-muted">
           {t(
             "可設多條「頻道 → 事件」路由:不同事件送不同頻道(例如聊天獨立一個頻道),或同組事件送多個頻道(bot 同時在多個 Discord 伺服器時)。取得頻道 ID:開發者模式下右鍵頻道 →「複製頻道 ID」,並確認 bot 在該頻道有發言權限。",
           )}
         </p>
         <div className="mt-3 flex flex-col gap-3">
           {draft.notifyRoutes.length === 0 && (
-            <p className="text-[11px] font-bold text-ink-muted">{t("目前沒有任何通知路由 —— 不會發送事件通知。")}</p>
+            <p className="text-xs font-bold text-ink-muted">{t("目前沒有任何通知路由 —— 不會發送事件通知。")}</p>
           )}
           {draft.notifyRoutes.map((route, idx) => (
-            <div key={idx} className="rounded-xl border-2 border-line p-3">
+            <div key={idx} className="rounded-xl border border-line p-3">
               <div className="flex items-center gap-2">
                 <input
                   value={route.channelId}
@@ -565,7 +565,7 @@ export function DiscordBotTab({ client, instanceId }: { client: AgentClient; ins
             className={inputCls}
           />
         </label>
-        <p className="mt-1 text-[11px] text-ink-muted">
+        <p className="mt-1 text-xs text-ink-muted">
           {t("建議用獨立的 #status 頻道。bot 需要該頻道的發言與讀取訊息歷史權限;更改頻道後 bot 會自動重啟套用。")}
         </p>
       </section>
@@ -577,7 +577,7 @@ export function DiscordBotTab({ client, instanceId }: { client: AgentClient; ins
             <li key={c.name} className="flex items-baseline gap-2 text-sm">
               <code className="rounded bg-sky-soft px-1.5 py-0.5 font-mono text-xs text-pal-strong">{c.name}</code>
               <span className="text-ink-muted">{t(c.desc)}</span>
-              {c.admin && <span className="ml-auto shrink-0 text-[11px] text-ink-muted">{t("管理員")}</span>}
+              {c.admin && <span className="ml-auto shrink-0 text-xs text-ink-muted">{t("管理員")}</span>}
             </li>
           ))}
         </ul>
@@ -615,9 +615,9 @@ export function DiscordBotTab({ client, instanceId }: { client: AgentClient; ins
 
       {/* 推廣:客製化 Discord 機器人開發服務(可按叉叉收起,設定→卡片隱藏恢復) */}
       {!hiddenCards.includes("promo-discord-bot") && (
-        <div className="flex flex-col gap-3 rounded-cute border-2 border-pal/30 bg-pal/5 p-4">
+        <div className="flex flex-col gap-3 rounded-cute border border-pal/30 bg-pal/5 p-4">
           <div className="flex items-start justify-between gap-2">
-            <h3 className="inline-flex min-w-0 items-center gap-2 text-sm font-extrabold">
+            <h3 className="inline-flex min-w-0 items-center gap-2 text-section-title">
               <FiMessageCircle className="size-4 shrink-0 text-pal" /> {t("需要專屬的 Discord 機器人?")}
             </h3>
             <button
@@ -708,7 +708,7 @@ export function DiscordBotTab({ client, instanceId }: { client: AgentClient; ins
       )}
 
       {dirtyCount > 0 && (
-        <div className="sticky bottom-4 flex flex-wrap items-center justify-between gap-3 rounded-cute border-2 border-sun/50 bg-card p-3 shadow-(--shadow-cute)">
+        <div className="sticky bottom-4 flex flex-wrap items-center justify-between gap-3 rounded-cute border border-sun/50 bg-card p-3 shadow-(--shadow-cute)">
           <span className="text-[13px] font-bold text-ink-muted">
             {t("小心~您有 {n} 項變更尚未儲存!", { n: dirtyCount })}
           </span>

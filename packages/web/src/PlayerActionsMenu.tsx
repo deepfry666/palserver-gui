@@ -66,7 +66,7 @@ export function PlayerActionsMenu({
         {menuOpen && (
           <>
             <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
-            <div className="absolute right-0 z-20 mt-1 w-56 overflow-hidden rounded-xl border-2 border-line bg-card shadow-(--shadow-cute)">
+            <div className="absolute right-0 z-20 mt-1 w-56 overflow-hidden rounded-xl border border-line bg-card shadow-(--shadow-cute)">
               {PLAYER_ACTIONS.map((a) => (
                 <button
                   key={a.label}
@@ -104,7 +104,7 @@ export function PlayerActionsMenu({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex shrink-0 items-center justify-between">
-              <h2 className="inline-flex items-center gap-2 text-lg font-extrabold">
+              <h2 className="inline-flex items-center gap-2 text-lg font-semibold">
                 <FiTerminal className="size-5 text-pal" /> {t("指令台")} · {displayLabel}
               </h2>
               <button className={btnGhost} onClick={() => setActionCmd(null)} aria-label={t("關閉")}>

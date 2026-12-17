@@ -25,7 +25,7 @@ const fmtGB = (n: number) => `${(n / (1 << 30)).toFixed(n >= 100 * (1 << 30) ? 0
 
 function RatingChip({ rating }: { rating: ReviewRating }) {
   return (
-    <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-extrabold whitespace-nowrap ${RATING_CLS[rating]}`}>
+    <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-extrabold whitespace-nowrap ${RATING_CLS[rating]}`}>
       {t(RATING_LABEL[rating])}
     </span>
   );
@@ -85,7 +85,7 @@ export function SystemReviewCard({ client, onClose }: { client: AgentClient; onC
   return (
     <div className={`${card} flex max-h-[90vh] flex-col gap-3 overflow-y-auto`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="inline-flex items-center gap-2 text-sm font-extrabold text-ink-muted">
+        <h3 className="inline-flex items-center gap-2 text-section-title text-ink">
           <FiActivity className="size-4 text-pal" /> {t("配置評估健檢")}
         </h3>
         <div className="flex items-center gap-2">
@@ -120,9 +120,9 @@ export function SystemReviewCard({ client, onClose }: { client: AgentClient; onC
                 {review.overall}
                 <span className="text-base text-ink-muted"> / 100</span>
               </span>
-              <span className="text-[11px] text-ink-muted">{t("依你目前 {n} 台伺服器計算", { n: review.serverCount })}</span>
+              <span className="text-xs text-ink-muted">{t("依你目前 {n} 台伺服器計算", { n: review.serverCount })}</span>
             </div>
-            <p className="min-w-0 flex-1 text-[12px] leading-relaxed text-ink-muted">
+            <p className="min-w-0 flex-1 text-xs leading-relaxed text-ink-muted">
               {t("100 分 = 剛好滿足需求;硬體超出需求會高於 100(如 121/100),不足則低於。所需規格依你建立的伺服器數放大 —— 同時要跑越多台,需要的記憶體 / 核心 / 磁碟就越高。網路為對外連線代理指標,非玩家實際延遲。")}
             </p>
           </div>

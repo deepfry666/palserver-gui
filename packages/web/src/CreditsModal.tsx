@@ -17,7 +17,7 @@ export function CreditsModal({ onClose }: { onClose: () => void }) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
-          <h2 className="inline-flex items-center gap-2 text-lg font-extrabold">
+          <h2 className="inline-flex items-center gap-2 text-lg font-semibold">
             <FiHeart className="size-5 text-pal" /> {t("感謝名單")}
           </h2>
           <button className="text-ink-muted transition hover:text-ink" onClick={onClose} aria-label={t("關閉")}>
@@ -26,7 +26,7 @@ export function CreditsModal({ onClose }: { onClose: () => void }) {
         </div>
 
         <div className="flex flex-col gap-2">
-          <h3 className="text-sm font-extrabold">{t("開發人員")}</h3>
+          <h3 className="text-section-title">{t("開發人員")}</h3>
           {promo.credits.developers.map((d) =>
             d.url ? (
               <a
@@ -34,7 +34,7 @@ export function CreditsModal({ onClose }: { onClose: () => void }) {
                 href={d.url}
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center justify-between gap-2 rounded-xl border-2 border-line bg-card-soft px-3 py-2 transition hover:-translate-y-px hover:border-pal"
+                className="flex items-center justify-between gap-2 rounded-xl border border-line bg-card-soft px-3 py-2 transition hover:-translate-y-px hover:border-pal"
               >
                 <span>
                   <span className="block text-sm font-extrabold">{d.name}</span>
@@ -43,7 +43,7 @@ export function CreditsModal({ onClose }: { onClose: () => void }) {
                 <FiExternalLink className="size-4 shrink-0 text-ink-muted" />
               </a>
             ) : (
-              <div key={d.name} className="rounded-xl border-2 border-line bg-card-soft px-3 py-2">
+              <div key={d.name} className="rounded-xl border border-line bg-card-soft px-3 py-2">
                 <span className="block text-sm font-extrabold">{d.name}</span>
                 <span className="block text-xs text-ink-muted">{t(d.role)}</span>
               </div>
@@ -53,7 +53,7 @@ export function CreditsModal({ onClose }: { onClose: () => void }) {
 
         {(promo.credits.ambassadors ?? []).length > 0 && (
           <div className="flex flex-col gap-2 border-t border-line pt-3">
-            <h3 className="text-sm font-extrabold">{t("推廣大使")}</h3>
+            <h3 className="text-section-title">{t("推廣大使")}</h3>
             {(promo.credits.ambassadors ?? []).map((a) =>
               a.url ? (
                 <a
@@ -61,7 +61,7 @@ export function CreditsModal({ onClose }: { onClose: () => void }) {
                   href={a.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center justify-between gap-2 rounded-xl border-2 border-line bg-card-soft px-3 py-2 transition hover:-translate-y-px hover:border-pal"
+                  className="flex items-center justify-between gap-2 rounded-xl border border-line bg-card-soft px-3 py-2 transition hover:-translate-y-px hover:border-pal"
                 >
                   <span>
                     <span className="block text-sm font-extrabold">{a.name}</span>
@@ -70,7 +70,7 @@ export function CreditsModal({ onClose }: { onClose: () => void }) {
                   <FiYoutube className="size-4 shrink-0 text-ink-muted" />
                 </a>
               ) : (
-                <div key={a.name} className="rounded-xl border-2 border-line bg-card-soft px-3 py-2">
+                <div key={a.name} className="rounded-xl border border-line bg-card-soft px-3 py-2">
                   <span className="block text-sm font-extrabold">{a.name}</span>
                   <span className="block text-xs text-ink-muted">{t(a.role)}</span>
                 </div>
@@ -81,7 +81,7 @@ export function CreditsModal({ onClose }: { onClose: () => void }) {
 
         {/* 授權:原始碼公開,但禁止商業用途 —— 使用者看得到才算「標明」。 */}
         <div className="border-t border-line pt-3">
-          <h3 className="mb-1 text-sm font-extrabold">{t("授權")}</h3>
+          <h3 className="mb-1 text-section-title">{t("授權")}</h3>
           <p className="text-[13px] text-ink-muted">
             {t("本專案原始碼公開,個人與非商業用途可自由使用、修改與散布,")}
             <b className="text-ink">{t("禁止商業/盈利用途。")}</b>

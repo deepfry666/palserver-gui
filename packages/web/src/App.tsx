@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { GiSheep, GiEggClutch } from "react-icons/gi";
-import { FiActivity, FiAlertTriangle, FiClock, FiCpu, FiDownload, FiFolder, FiHardDrive, FiHelpCircle, FiPlus, FiServer, FiSettings, FiUsers, FiZap } from "react-icons/fi";
+import { FiActivity, FiAlertTriangle, FiCheckCircle, FiClock, FiCpu, FiDownload, FiFolder, FiHardDrive, FiHelpCircle, FiPlus, FiSearch, FiServer, FiSettings, FiUsers, FiZap } from "react-icons/fi";
 import type { Backend, ExternalWorldCandidate, InstanceStats, InstanceSummary, LiveStatus } from "@palserver/shared";
 import {
   DndContext,
@@ -22,13 +22,11 @@ import { CSS } from "@dnd-kit/utilities";
 import { AgentClient, loadConnection, saveConnection, type Connection } from "./api";
 import { usePromoConfig } from "./promoConfig";
 import { MapTab } from "./MapTab";
-import { MonitorTab } from "./MonitorTab";
-import { DEV_MONITOR_SNAPSHOT } from "./devMonitorFixture";
 import { ConnectFlow } from "./ConnectFlow";
 import { SettingsModal } from "./SettingsModal";
-import { ThemePicker } from "./ThemePicker";
 import { SystemReviewCard } from "./SystemReviewCard";
 import { InstanceDetailPage } from "./InstanceDetail";
+import type { Tab } from "./tabPrefs";
 import { DirectoryPicker } from "./DirectoryPicker";
 import { AnnouncementPopup } from "./AnnouncementModal";
 import { ImportSaveModal } from "./ImportSaveModal";
@@ -37,12 +35,31 @@ import { ThemeToggle } from "./theme";
 import { LangSelect, useI18n, t as translate } from "./i18n";
 import { fmtBytes, fmtDuration, knownCpuSample } from "./PerformanceTab";
 import { WORLD_PRESETS, type WorldPreset } from "@palserver/shared";
-import { EmptyState, InstallProgress, Overlay, Select, StatusBadge, btn, btnGhost, card, errorCls, inputCls, labelCls } from "./ui";
+import {
+  AppTopBar,
+  EmptyState,
+  InstallProgress,
+  Overlay,
+  PageHeader,
+  Select,
+  StatCard,
+  StatusBadge,
+  btn,
+  btnGhost,
+  card,
+  errorCls,
+  inputCls,
+  labelCls,
+  pageContainer,
+  statGrid,
+  topBarIconBtn,
+} from "./ui";
 
 export default function App() {
-  // Dev-only MonitorTab fixture preview (never exposed in production builds).
-  if (import.meta.env.DEV && window.location.pathname.replace(/\/+$/, "") === "/__dev-monitor") {
-    return <DevMonitorPreview />;
+  // Dev-only fixture previews (never exposed in production builds; the dynamic import is
+  // dead-code-eliminated when import.meta.env.DEV is false).
+  if (import.meta.env.DEV && window.location.pathname.startsWith("/__dev-")) {
+    return <DevPreviewLoader />;
   }
 
   // 全螢幕地圖是前端的另一個入口(/map?instance=<id>),從主介面地圖的外連按鈕開新分頁。
@@ -76,6 +93,17 @@ export default function App() {
     </>
   );
 }
+
+/** Dev-only: lazy-load the fixture preview module (/__dev-monitor, /__dev-home, /__dev-instance). */
+function DevPreviewLoader() {
+  const [Comp, setComp] = useState<React.ComponentType | null>(null);
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    void import("./devPreview").then((m) => setComp(() => m.DevPreview));
+  }, []);
+  return Comp ? <Comp /> : null;
+}
+
 /** 全螢幕地圖獨立頁(/map?instance=<id>)。沿用主介面存下的連線,直接把某個實例的
  *  線上地圖鋪滿整個視窗;沒有連線或沒帶 instance 時提示回主介面開啟。 */
 function MapPage() {
@@ -96,57 +124,51 @@ function MapPage() {
   return <MapTab client={client} instanceId={instanceId} fullscreen />;
 }
 
-/** Dev-only preview harness for MonitorTab fixture verification (not exposed in production). */
-function DevMonitorPreview() {
-  const client = useRef(new AgentClient({ url: "http://127.0.0.1:1", token: "" }, () => {})).current;
-  const params = new URLSearchParams(window.location.search);
-  const initialView = params.get("view");
-  const initialModal = params.get("modal");
-  const [showSettings, setShowSettings] = useState(initialModal === "settings");
-  const [showThemes, setShowThemes] = useState(initialModal === "themes");
-  try {
-    if (initialView === "pals" || initialView === "ops" || initialView === "warehouse") {
-      localStorage.setItem("palserver.monitor.sectionView", initialView);
-    } else if (!localStorage.getItem("palserver.monitor.sectionView")) {
-      localStorage.setItem("palserver.monitor.sectionView", "ops");
-    }
-  } catch {
-    /* ignore */
-  }
+/** 應用頂欄右側的全域操作(語言 / 主題 / 常見問題 / 設定),首頁與詳情頁共用。 */
+export function GlobalTopBarActions({ onOpenSettings }: { onOpenSettings?: () => void }) {
+  const { t } = useI18n();
+  const { faq } = usePromoConfig();
   return (
-    <div className="min-h-screen bg-sky-soft text-ink">
-      {showSettings && (
-        <SettingsModal
-          client={client}
-          conn={{ url: "http://127.0.0.1:8250", token: "dev-preview-token" }}
-          onClose={() => setShowSettings(false)}
-        />
+    <>
+      <LangSelect />
+      <ThemeToggle />
+      <a className={topBarIconBtn} href={faq} target="_blank" rel="noreferrer" title={t("常見問題")} aria-label={t("常見問題")}>
+        <FiHelpCircle className="size-[18px]" />
+      </a>
+      {onOpenSettings && (
+        <button
+          type="button"
+          className={topBarIconBtn}
+          onClick={onOpenSettings}
+          data-testid="open-settings"
+          title={t("設定")}
+          aria-label={t("設定")}
+        >
+          <FiSettings className="size-[18px]" />
+        </button>
       )}
-      {showThemes && <ThemePicker onClose={() => setShowThemes(false)} />}
-      <header className="sticky top-0 z-30 flex h-12 shrink-0 items-center justify-between gap-2 border-b border-line bg-card/95 px-4 backdrop-blur-xs">
-        <div className="flex items-center gap-2 text-sm font-bold">
-          <span>palserver GUI</span>
-          <span className="rounded-full bg-card-soft px-2 py-0.5 text-[10px] text-ink-muted">DEV FIXTURE</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <LangSelect />
-          <ThemeToggle />
-        </div>
-      </header>
-      <div className="mx-auto max-w-[1600px] px-4 py-5 sm:px-6">
-        <MonitorTab client={client} instanceId="dev-fixture" running devSnapshot={DEV_MONITOR_SNAPSHOT} />
-      </div>
-    </div>
+    </>
   );
 }
 
-function Shell({ conn, onDisconnect }: { conn: Connection; onDisconnect: () => void }) {
+export function Shell({
+  conn,
+  onDisconnect,
+  clientOverride,
+  initialSelectedId = null,
+  initialTab,
+}: {
+  conn: Connection;
+  onDisconnect: () => void;
+  /** dev fixture 預覽注入的假 client(正式環境不傳) */
+  clientOverride?: AgentClient;
+  initialSelectedId?: string | null;
+  initialTab?: Tab;
+}) {
   // 把 onDisconnect 當作 401 處理:token 失效(換過/重置)時自動清掉連線、退回
   // 連線畫面重新配對,而不是一直用壞掉的 token 重試。
-  const { t } = useI18n();
-  const { faq } = usePromoConfig();
-  const client = useRef(new AgentClient(conn, onDisconnect)).current;
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const client = useRef(clientOverride ?? new AgentClient(conn, onDisconnect)).current;
+  const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId);
   const [showSettings, setShowSettings] = useState(false);
 
   // 外部觸發打開設定視窗事件。
@@ -155,6 +177,8 @@ function Shell({ conn, onDisconnect }: { conn: Connection; onDisconnect: () => v
     window.addEventListener(OPEN_SETTINGS_EVENT, open);
     return () => window.removeEventListener(OPEN_SETTINGS_EVENT, open);
   }, []);
+
+  const globalActions = <GlobalTopBarActions onOpenSettings={() => setShowSettings(true)} />;
 
   return (
     <>
@@ -168,45 +192,17 @@ function Shell({ conn, onDisconnect }: { conn: Connection; onDisconnect: () => v
             instanceId={selectedId}
             onBack={() => setSelectedId(null)}
             onDeleted={() => setSelectedId(null)}
-            onOpenSettings={() => setShowSettings(true)}
+            topBarActions={globalActions}
+            initialTab={initialTab}
           />
         </div>
       ) : (
-        // data-content-root:左下角的 SiteFooter 靠它判斷自己有沒有蓋到內容。
-        <div data-content-root className="mx-auto max-w-[1280px] px-4 py-4 sm:px-6 sm:py-5">
-          <header className="mb-6 flex flex-wrap items-center justify-between gap-2.5 border-b border-line pb-4">
-            <button className="flex items-center gap-2.5 text-left" onClick={() => setSelectedId(null)}>
-              <img src="/logo.png" alt="" className="size-8 rounded-lg border border-line" />
-              <div className="flex items-baseline gap-2">
-                <h1 className="text-base font-bold tracking-tight sm:text-lg">palserver GUI</h1>
-                <span className="hidden rounded border border-line bg-card-soft px-1.5 py-0.5 font-mono text-[10px] font-medium text-ink-muted sm:inline">
-                  CONSOLE
-                </span>
-              </div>
-            </button>
-            <div className="flex flex-wrap items-center gap-2">
-              <LangSelect />
-              <ThemeToggle />
-              <a
-                className={`${btnGhost} inline-flex h-8 items-center gap-1.5 !px-2.5`}
-                href={faq}
-                target="_blank"
-                rel="noreferrer"
-                title={t("常見問題")}
-              >
-                <FiHelpCircle className="size-3.5" /> <span className="hidden sm:inline">{t("常見問題")}</span>
-              </a>
-              <button
-                className={`${btnGhost} inline-flex h-8 items-center gap-1.5 !px-2.5`}
-                onClick={() => setShowSettings(true)}
-                data-testid="open-settings"
-                title={t("設定")}
-              >
-                <FiSettings className="size-3.5" /> <span className="hidden sm:inline">{t("設定")}</span>
-              </button>
-            </div>
-          </header>
-          <Dashboard client={client} onOpen={(id) => setSelectedId(id)} />
+        <div className="min-h-screen bg-sky-soft">
+          <AppTopBar actions={globalActions} />
+          {/* data-content-root:左下角的 SiteFooter 靠它判斷自己有沒有蓋到內容。 */}
+          <main data-content-root className={pageContainer}>
+            <Dashboard client={client} onOpen={(id) => setSelectedId(id)} />
+          </main>
         </div>
       )}
     </>
@@ -329,49 +325,68 @@ function Dashboard({ client, onOpen }: { client: AgentClient; onOpen: (id: strin
 
   return (
     <>
-      <AnnouncementPopup />
+      {!(import.meta.env.DEV && window.location.pathname.startsWith("/__dev-")) && <AnnouncementPopup />}
       {error && <p className={errorCls}>{error}</p>}
-      {/* 與實例內頁的標題列(啟動/日誌那排)同一水平線:上方不留 margin;
-          下方 mb-6 與 header 的 mb-6 對稱,列表到按鈕列、按鈕列到感謝名單距離相同 */}
-      <div className="mb-6 flex items-center justify-between">
-        <h2 className="text-[17px] font-extrabold">{t("伺服器")}</h2>
-        <div className="flex items-center gap-2">
-          <button
-            className={`${btnGhost} inline-flex items-center gap-1.5 ${advanced ? "border-pal text-pal" : "opacity-70"}`}
-            onClick={toggleAdvanced}
-            title={t("在首頁卡片直接顯示在線玩家數與資源用量")}
-          >
-            <FiActivity className="size-4" /> {t("進階顯示")}
-          </button>
-          <button
-            className={`${btn} inline-flex items-center gap-1.5`}
-            onClick={() => setShowCreate(true)}
-            data-testid="create-server"
-          >
-            <FiPlus className="size-4" /> {t("建立伺服器")}
-          </button>
-          <button
-            className={`${btnGhost} inline-flex items-center gap-1.5`}
-            onClick={() => setShowImport(true)}
-            data-testid="import-save"
-          >
-            <FiDownload className="size-4" /> {t("匯入存檔")}
-          </button>
-        </div>
-      </div>
-      {advanced && instances && instances.length > 0 && (
-        <DashboardOverview instances={instances} extras={extras} />
+      {(() => {
+        const total = instances?.length ?? 0;
+        const runningN = instances?.filter((i) => i.status === "running").length ?? 0;
+        return (
+          <PageHeader
+            title={t("伺服器")}
+            meta={
+              instances
+                ? t("共 {n} 台 · {m} 台運作中", { n: total, m: runningN })
+                : t("載入中…")
+            }
+            actions={
+              <>
+                <button
+                  className={`${btnGhost} inline-flex h-9 items-center gap-1.5 ${advanced ? "!border-pal !text-pal" : ""}`}
+                  onClick={toggleAdvanced}
+                  aria-pressed={advanced}
+                  title={t("在首頁卡片直接顯示在線玩家數與資源用量")}
+                >
+                  <FiActivity className="size-4" /> {t("進階顯示")}
+                </button>
+                {advanced && (
+                  <button
+                    className={`${btnGhost} inline-flex h-9 items-center gap-1.5`}
+                    onClick={() => setShowReview(true)}
+                  >
+                    <FiCheckCircle className="size-4" /> {translate("配置評估健檢")}
+                  </button>
+                )}
+                <button
+                  className={`${btnGhost} inline-flex h-9 items-center gap-1.5`}
+                  onClick={() => setShowImport(true)}
+                  data-testid="import-save"
+                >
+                  <FiDownload className="size-4" /> {t("匯入存檔")}
+                </button>
+                <button
+                  className={`${btn} inline-flex h-9 items-center gap-1.5`}
+                  onClick={() => setShowCreate(true)}
+                  data-testid="create-server"
+                >
+                  <FiPlus className="size-4" /> {t("建立伺服器")}
+                </button>
+              </>
+            }
+          />
+        );
+      })()}
+      {instances && instances.length > 0 && (
+        <DashboardOverview instances={instances} extras={extras} advanced={advanced} />
       )}
-      {/* 配置評估健檢:同屬進階顯示。刻意做成不醒目的一行小字入口,
-          有需要才點開彈窗跑檢測(檢測會實寫磁碟+對外連線,不適合常駐輪詢)。 */}
-      {advanced && (
-        <div className="-mt-1.5 mb-2 flex justify-end">
-          <button
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-ink-muted transition hover:text-ink"
-            onClick={() => setShowReview(true)}
-          >
-            <FiActivity className="size-3.5" /> {translate("配置評估健檢")}
-          </button>
+      {instances && instances.length > 6 && (
+        <div className="relative w-72 max-w-full">
+          <FiSearch className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-ink-muted" />
+          <input
+            className={`${inputCls} h-10 w-full rounded-full pl-10`}
+            value={listSearch}
+            onChange={(e) => setListSearch(e.target.value)}
+            placeholder={t("搜尋伺服器名稱…")}
+          />
         </div>
       )}
       {showReview && (
@@ -397,7 +412,7 @@ function Dashboard({ client, onOpen }: { client: AgentClient; onOpen: (id: strin
       ) : (
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
           <SortableContext items={filtered.map((i) => i.id)} strategy={rectSortingStrategy}>
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(290px,100%),1fr))] gap-3.5">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(340px,100%),1fr))] gap-4">
               {filtered.map((inst) => (
                 <SortableServerCard
                   key={inst.id}
@@ -444,13 +459,15 @@ function Dashboard({ client, onOpen }: { client: AgentClient; onOpen: (id: strin
   );
 }
 
-/** 進階顯示的總覽板塊:所有運作中伺服器的加總(玩家/CPU/記憶體/最低 FPS)。 */
+/** 首頁統計區(與監控台 KPI 共用 StatCard):基本數字常駐,進階顯示再加上即時加總。 */
 function DashboardOverview({
   instances,
   extras,
+  advanced,
 }: {
   instances: InstanceSummary[];
   extras: Record<string, CardExtra>;
+  advanced: boolean;
 }) {
   useI18n();
   const running = instances.filter((i) => i.status === "running");
@@ -467,37 +484,84 @@ function DashboardOverview({
   const mem = statsList.reduce((sum, s) => sum + s.memoryBytes, 0);
   const fpsList = lives.map((l) => l.metrics?.serverfps).filter((n): n is number => n != null);
   const minFps = fpsList.length ? Math.min(...fpsList) : null;
-  // 更多進階數字(都來自既有輪詢資料,零額外請求):
   const daysList = lives.map((l) => l.metrics?.days).filter((n): n is number => n != null);
   const uptimeList = lives.map((l) => l.metrics?.uptime).filter((n): n is number => n != null);
   const memLimit = Math.max(0, ...statsList.map((s) => s.memoryLimitBytes));
   const memPressure = memLimit > 0 && statsList.length ? (mem / memLimit) * 100 : null;
-  const fmtUp = (sec: number) => {
-    const d = Math.floor(sec / 86400);
-    const h = Math.floor((sec % 86400) / 3600);
-    return d > 0 ? `${d}d ${h}h` : `${h}h ${Math.floor((sec % 3600) / 60)}m`;
-  };
+  const updates = instances.filter((i) => i.updateAvailable).length;
+  const failed = instances.filter((i) => i.installError || i.status === "exited" || i.status === "missing").length;
 
-  const tiles: { icon: React.ReactNode; label: string; value: string }[] = [
-    { icon: <FiServer className="size-4" />, label: translate("運作中伺服器"), value: `${running.length} / ${instances.length}` },
-    { icon: <FiUsers className="size-4" />, label: translate("在線玩家總數"), value: lives.length ? `${players}${maxPlayers ? ` / ${maxPlayers}` : ""}` : "—" },
-    { icon: <FiCpu className="size-4" />, label: translate("CPU 合計"), value: cpuKnown.length ? `${cpu.toFixed(0)}%` : "—" },
-    { icon: <FiHardDrive className="size-4" />, label: translate("記憶體合計"), value: statsList.length ? fmtBytes(mem) : "—" },
-    { icon: <FiZap className="size-4" />, label: translate("最低 FPS"), value: minFps != null ? String(minFps) : "—" },
-    { icon: <FiActivity className="size-4" />, label: translate("主機記憶體壓力"), value: memPressure != null ? `${memPressure.toFixed(0)}%` : "—" },
-    { icon: <FiClock className="size-4" />, label: translate("最長運行時間"), value: uptimeList.length ? fmtUp(Math.max(...uptimeList)) : "—" },
-    { icon: <GiEggClutch className="size-4" />, label: translate("最久世界天數"), value: daysList.length ? translate("第 {n} 天", { n: Math.max(...daysList) }) : "—" },
-  ];
   return (
-    <div className={`${card} mb-3.5 grid grid-cols-2 gap-3 sm:grid-cols-4`}>
-      {tiles.map((tl) => (
-        <div key={tl.label} className="flex flex-col gap-0.5">
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink-muted">
-            <span className="text-pal">{tl.icon}</span> {tl.label}
-          </span>
-          <span className="text-lg font-extrabold">{tl.value}</span>
-        </div>
-      ))}
+    <div className={statGrid(advanced ? 8 : 3)}>
+      <StatCard
+        icon={<FiServer />}
+        label={translate("運作中伺服器")}
+        value={running.length}
+        suffix={`/ ${instances.length}`}
+        tone={running.length > 0 ? "good" : "muted"}
+      />
+      {advanced ? (
+        <>
+          <StatCard
+            icon={<FiUsers />}
+            label={translate("在線玩家總數")}
+            value={lives.length ? players : "—"}
+            suffix={lives.length && maxPlayers ? `/ ${maxPlayers}` : undefined}
+          />
+          <StatCard icon={<FiCpu />} label={translate("CPU 合計")} value={cpuKnown.length ? `${cpu.toFixed(0)}%` : "—"} />
+          <StatCard icon={<FiHardDrive />} label={translate("記憶體合計")} value={statsList.length ? fmtBytes(mem) : "—"} />
+          <StatCard
+            icon={<FiZap />}
+            label={translate("最低 FPS")}
+            value={minFps != null ? minFps : "—"}
+            tone={minFps == null ? "default" : minFps < 20 ? "bad" : minFps < 40 ? "warn" : "good"}
+          />
+          <StatCard
+            icon={<FiActivity />}
+            label={translate("主機記憶體壓力")}
+            value={memPressure != null ? `${memPressure.toFixed(0)}%` : "—"}
+            tone={memPressure == null ? "default" : memPressure > 90 ? "bad" : memPressure > 75 ? "warn" : "default"}
+          />
+          <StatCard
+            icon={<FiClock />}
+            label={translate("最長運行時間")}
+            value={uptimeList.length ? fmtDuration(Math.max(...uptimeList)) : "—"}
+          />
+          <StatCard
+            icon={<GiEggClutch />}
+            label={translate("最久世界天數")}
+            value={daysList.length ? translate("第 {n} 天", { n: Math.max(...daysList) }) : "—"}
+          />
+        </>
+      ) : (
+        <>
+          <StatCard
+            icon={<FiDownload />}
+            label={translate("可更新")}
+            value={updates}
+            tone={updates > 0 ? "warn" : "muted"}
+          />
+          <StatCard
+            icon={<FiAlertTriangle />}
+            label={translate("已停止 / 異常")}
+            value={failed}
+            tone={failed > 0 ? "bad" : "muted"}
+          />
+        </>
+      )}
+    </div>
+  );
+}
+
+/** 伺服器卡片上的一格即時數據(標籤 12px + 數值 15px)。 */
+function CardMetric({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted">
+        <span className="text-pal [&_svg]:size-3.5">{icon}</span>
+        {label}
+      </span>
+      <span className="truncate text-[15px] font-semibold text-ink tabular-nums">{value}</span>
     </div>
   );
 }
@@ -518,72 +582,87 @@ function SortableServerCard({
     id: inst.id,
   });
   const style = { transform: CSS.Transform.toString(transform), transition };
+  const isRunning = inst.status === "running";
   return (
     <button
       ref={setNodeRef}
       style={style}
       {...attributes}
       {...listeners}
-      className={`${card} touch-none cursor-grab text-left transition-shadow hover:shadow-(--shadow-cute-hover) active:cursor-grabbing ${
-        isDragging ? "z-10 opacity-60 shadow-(--shadow-cute-hover)" : ""
-      }`}
+      className={`flex touch-none cursor-grab flex-col gap-4 rounded-(--radius-cute) border bg-card p-5 text-left shadow-(--shadow-cute) transition hover:border-pal/50 hover:shadow-(--shadow-cute-hover) active:cursor-grabbing ${
+        "border-line"
+      } ${isDragging ? "z-10 opacity-60 shadow-(--shadow-cute-hover)" : ""}`}
       onClick={() => onOpen(inst.id)}
     >
-      <div className="flex items-center justify-between gap-2">
-        <strong className="text-base font-extrabold">{inst.name}</strong>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <strong className="block truncate text-lg leading-snug font-semibold text-ink">{inst.name}</strong>
+          <p className="mt-1 text-secondary text-ink-muted tabular-nums">
+            {inst.enhancements.length > 0 ? translate("強化") : translate("原味")} · UDP {inst.gamePort}
+            {inst.gameVersion && ` · ${inst.gameVersion}`}
+          </p>
+        </div>
         <StatusBadge status={inst.status} />
       </div>
-      <p className="mt-1 text-[13px] text-ink-muted">
-        {inst.enhancements.length > 0 ? translate("強化") : translate("原味")} · UDP {inst.gamePort}
-        {inst.gameVersion && ` · ${inst.gameVersion}`}
-      </p>
       {extra !== undefined && (
         <div
-          className={`mt-2 grid grid-cols-2 gap-x-3 gap-y-1 rounded-xl bg-card-soft px-3 py-2 text-xs font-bold text-ink-muted ${
-            inst.status === "running" ? "" : "opacity-50"
-          }`}
+          className={`grid grid-cols-3 gap-x-4 gap-y-3 border-t border-line pt-4 ${isRunning ? "" : "opacity-55"}`}
         >
-            <span className="inline-flex items-center gap-1.5" title={translate("在線玩家")}>
-              <FiUsers className="size-3.5 shrink-0 text-pal" />
-              {extra?.live?.available
+          <CardMetric
+            icon={<FiUsers />}
+            label={translate("在線玩家")}
+            value={
+              extra?.live?.available
                 ? `${extra.live.players.length}${extra.live.metrics ? ` / ${extra.live.metrics.maxplayernum}` : ""}`
-                : "—"}
-            </span>
-            <span className="inline-flex items-center gap-1.5" title={translate("伺服器 FPS")}>
-              <FiZap className="size-3.5 shrink-0 text-pal" />
-              {extra?.live?.metrics ? `${extra.live.metrics.serverfps} FPS` : "—"}
-            </span>
-            <span className="inline-flex items-center gap-1.5" title="CPU">
-              <FiCpu className="size-3.5 shrink-0 text-pal" />
-              {extra?.stats && knownCpuSample(extra.stats.cpuPercent) ? `${extra.stats.cpuPercent.toFixed(0)}%` : "—"}
-            </span>
-            <span className="inline-flex items-center gap-1.5" title={translate("記憶體")}>
-              <FiHardDrive className="size-3.5 shrink-0 text-pal" />
-              {extra?.stats ? fmtBytes(extra.stats.memoryBytes) : "—"}
-            </span>
-            <span className="inline-flex items-center gap-1.5" title={translate("運行時間")}>
-              <FiClock className="size-3.5 shrink-0 text-pal" />
-              {extra?.stats?.uptimeSeconds != null
+                : "—"
+            }
+          />
+          <CardMetric
+            icon={<FiZap />}
+            label={translate("伺服器 FPS")}
+            value={extra?.live?.metrics ? String(extra.live.metrics.serverfps) : "—"}
+          />
+          <CardMetric
+            icon={<FiCpu />}
+            label="CPU"
+            value={extra?.stats && knownCpuSample(extra.stats.cpuPercent) ? `${extra.stats.cpuPercent.toFixed(0)}%` : "—"}
+          />
+          <CardMetric
+            icon={<FiHardDrive />}
+            label={translate("記憶體")}
+            value={extra?.stats ? fmtBytes(extra.stats.memoryBytes) : "—"}
+          />
+          <CardMetric
+            icon={<FiClock />}
+            label={translate("運行時間")}
+            value={
+              extra?.stats?.uptimeSeconds != null
                 ? fmtDuration(extra.stats.uptimeSeconds)
                 : extra?.live?.metrics
                   ? fmtDuration(extra.live.metrics.uptime)
-                  : "—"}
-            </span>
-            <span className="inline-flex items-center gap-1.5" title={translate("影格時間")}>
-              <FiActivity className="size-3.5 shrink-0 text-pal" />
-              {extra?.live?.metrics ? `${extra.live.metrics.serverframetime.toFixed(1)} ms` : "—"}
-            </span>
+                  : "—"
+            }
+          />
+          <CardMetric
+            icon={<FiActivity />}
+            label={translate("影格時間")}
+            value={extra?.live?.metrics ? `${extra.live.metrics.serverframetime.toFixed(1)} ms` : "—"}
+          />
         </div>
       )}
-      {inst.updateAvailable && (
-        <p className="mt-2 inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-sun/40 bg-sun/15 px-2.5 py-1 text-xs font-bold text-sun">
-          <FiDownload className="size-3.5" /> {translate("有新版本可更新")}
-        </p>
-      )}
-      {inst.installError && (
-        <p className="mt-2 inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-berry/40 bg-berry/10 px-2.5 py-1 text-xs font-bold text-berry">
-          <FiAlertTriangle className="size-3.5" /> {translate("安裝失敗")}
-        </p>
+      {(inst.updateAvailable || inst.installError) && (
+        <div className="flex flex-wrap gap-2">
+          {inst.updateAvailable && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-sun/15 px-3 py-1 text-xs font-semibold text-sun-text">
+              <FiDownload className="size-3.5" /> {translate("有新版本可更新")}
+            </span>
+          )}
+          {inst.installError && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-berry/12 px-3 py-1 text-xs font-semibold text-berry">
+              <FiAlertTriangle className="size-3.5" /> {translate("安裝失敗")}
+            </span>
+          )}
+        </div>
       )}
       {inst.status === "installing" && <InstallProgress percent={inst.installProgress} />}
     </button>
@@ -691,7 +770,7 @@ function CreateDialog({
         className={`${card} flex max-h-[90vh] w-[520px] max-w-full flex-col gap-3 overflow-y-auto`}
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="inline-flex items-center gap-2 text-lg font-extrabold">
+        <h2 className="inline-flex items-center gap-2 text-lg font-semibold">
           <GiEggClutch className="size-5 text-pal" /> {t(importWorld ? "建立伺服器並匯入存檔" : "建立伺服器")}
         </h2>
 
@@ -723,7 +802,7 @@ function CreateDialog({
         {step === 0 && (
           <>
             {importWorld && (
-              <div className="rounded-xl border-2 border-pal/30 bg-pal/5 px-3 py-2 text-xs">
+              <div className="rounded-xl border border-pal/30 bg-pal/5 px-3 py-2 text-xs">
                 <p className="font-bold text-ink-muted">{t("將匯入的世界")}</p>
                 <p className="mt-0.5 font-mono text-[13px] font-bold">{importWorld.guid}</p>
                 <p className="text-ink-muted">
@@ -739,7 +818,7 @@ function CreateDialog({
               </div>
             )}
             {isMac && (
-              <p className="rounded-xl border-2 border-sun/40 bg-sun/10 px-3 py-2 text-xs text-sun">
+              <p className="rounded-xl border border-sun/40 bg-sun/10 px-3 py-2 text-xs text-sun">
                 {t("這台 agent 執行在 macOS 上,")}<b>{t("無法實際執行 Palworld 伺服器")}</b>
                 {t("(SteamCMD/PalServer 在 macOS 不支援)。請把 agent 裝在 Windows 或 Linux 主機上;這裡僅供開發或管理遠端主機。")}
               </p>
@@ -779,7 +858,7 @@ function CreateDialog({
               />
             </label>
 
-            <details className="rounded-xl border-2 border-line px-3 py-2">
+            <details className="rounded-xl border border-line px-3 py-2">
               <summary className="cursor-pointer text-[13px] font-extrabold text-ink-muted">
                 {t("進階設定(運行方式 / 埠 / 安裝位置)— 新手用預設值就好")}
               </summary>
@@ -862,7 +941,7 @@ function CreateDialog({
                 )}
                 {backend === "k8s" && (
                   <>
-                    <p className="rounded-xl border-2 border-pal/30 bg-pal/5 px-3 py-2 text-xs text-ink-muted">
+                    <p className="rounded-xl border border-pal/30 bg-pal/5 px-3 py-2 text-xs text-ink-muted">
                       {t("k8s 模式不會幫你部署伺服器,而是遙控叢集裡「已存在」的 PalServer StatefulSet:啟動/停止會把副本數在 1 / 0 之間切換,存檔備份等透過 kubectl exec 進 Pod 操作。agent 會依序用 PALSERVER_KUBECONFIG、Pod 內 ServiceAccount、或 ~/.kube/config 連上叢集。")}
                     </p>
                     <label className={labelCls}>
@@ -966,7 +1045,7 @@ function CreateDialog({
                 key={p.id}
                 type="button"
                 onClick={() => setPreset(p.id)}
-                className={`rounded-xl border-2 px-3 py-2.5 text-left transition ${
+                className={`rounded-xl border px-3 py-2.5 text-left transition ${
                   preset === p.id ? "border-pal bg-pal/5" : "border-line bg-card-soft/40 hover:border-pal/50"
                 }`}
               >
@@ -975,7 +1054,7 @@ function CreateDialog({
                 {p.highlights.length > 0 && (
                   <span className="mt-1.5 flex flex-wrap gap-1">
                     {p.highlights.map((h) => (
-                      <span key={h} className="rounded-full bg-card-soft px-1.5 py-0.5 text-[11px] font-bold text-ink-muted">
+                      <span key={h} className="rounded-full bg-card-soft px-1.5 py-0.5 text-xs font-bold text-ink-muted">
                         {t(h)}
                       </span>
                     ))}
@@ -994,7 +1073,7 @@ function CreateDialog({
             <button
               type="button"
               onClick={() => setEnhanced(false)}
-              className={`rounded-xl border-2 px-3 py-2.5 text-left transition ${
+              className={`rounded-xl border px-3 py-2.5 text-left transition ${
                 !enhanced ? "border-pal bg-pal/5" : "border-line bg-card-soft/40 hover:border-pal/50"
               }`}
             >
@@ -1009,7 +1088,7 @@ function CreateDialog({
               type="button"
               onClick={() => enhanceAvailable && setEnhanced(true)}
               disabled={!enhanceAvailable}
-              className={`rounded-xl border-2 px-3 py-2.5 text-left transition ${
+              className={`rounded-xl border px-3 py-2.5 text-left transition ${
                 enhanced ? "border-pal bg-pal/5" : "border-line bg-card-soft/40"
               } ${enhanceAvailable ? "hover:border-pal/50" : "cursor-not-allowed opacity-60"}`}
             >
@@ -1041,7 +1120,7 @@ function CreateDialog({
               </p>
             )}
             {backend === "native" && (
-              <p className="inline-flex items-start gap-2 rounded-xl border-2 border-pal/30 bg-pal/5 px-3 py-2 text-xs text-ink-muted">
+              <p className="inline-flex items-start gap-2 rounded-xl border border-pal/30 bg-pal/5 px-3 py-2 text-xs text-ink-muted">
                 <FiDownload className="mt-0.5 size-4 shrink-0 text-pal" />
                 <span>
                   {t("首次安裝會下載 Palworld 伺服器檔案,")}

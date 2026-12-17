@@ -135,7 +135,7 @@ export function ConfigBackupPanel({
         </button>
       </div>
 
-      <div className="flex flex-wrap items-end gap-2 rounded-xl border-2 border-line bg-card-soft p-3">
+      <div className="flex flex-wrap items-end gap-2 rounded-xl border border-line bg-card-soft p-3">
         <label className="min-w-60 flex-1 text-xs font-extrabold text-ink-muted">
           {t("手動建立快照原因（可選）")}
           <input
@@ -177,7 +177,7 @@ export function ConfigBackupPanel({
                   {SNAPSHOT_FILES.map((name) => (
                     <span
                       key={name}
-                      className={`rounded-full px-2 py-1 text-[11px] font-extrabold ${
+                      className={`rounded-full px-2 py-1 text-xs font-extrabold ${
                         hasFile(snapshot, name) ? "bg-grass/15 text-grass" : "bg-berry/10 text-berry"
                       }`}
                     >

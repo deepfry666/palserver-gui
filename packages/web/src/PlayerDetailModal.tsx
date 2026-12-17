@@ -165,7 +165,7 @@ export function PlayerDetailModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-2">
-          <h2 className="truncate text-lg font-extrabold">{displayLabel}</h2>
+          <h2 className="truncate text-lg font-semibold">{displayLabel}</h2>
           <div className="flex items-center gap-2">
             <DetailsToggle
               show={showDetails}
@@ -208,7 +208,7 @@ export function PlayerDetailModal({
         {!detail && !error && <p className="text-ink-muted">{t("載入中…")}</p>}
 
         {detail && !restAvailable && !profile && (
-          <div className="rounded-(--radius-cute) border-2 border-dashed border-line px-6 py-8 text-center text-ink-muted">
+          <div className="rounded-(--radius-cute) border border-dashed border-line px-6 py-8 text-center text-ink-muted">
             <GiShield className="mx-auto mb-2 size-11" />
             <p className="font-bold">{t("無法讀取玩家細節")}</p>
             <p className="mt-1 text-[13px]">{detail.reason}</p>
@@ -337,7 +337,7 @@ function MergedBody({
       {deep && profile?.paldeck && <PaldeckPanel paldeck={profile.paldeck} gameData={gameData} />}
       {deep && detail?.available && detail.techs && (
         <div>
-          <h3 className="mb-1 inline-flex items-center gap-1.5 text-sm font-extrabold text-ink-muted">
+          <h3 className="mb-1 inline-flex items-center gap-1.5 text-section-title text-ink">
             <FiCpu className="size-4 text-pal" /> {t("已解鎖科技")}
           </h3>
           <p className="text-[13px]">
@@ -418,7 +418,7 @@ function GuildPanel({
 }) {
   return (
     <div>
-      <h3 className="mb-2 flex items-center gap-2 text-sm font-extrabold text-ink-muted">
+      <h3 className="mb-2 flex items-center gap-2 text-section-title text-ink">
         <FiHome className="size-4 text-pal" /> {t("公會")}
         <span className="truncate font-bold text-ink">{guild.name}</span>
         <span
@@ -443,7 +443,7 @@ function GuildPanel({
               return (
                 <button
                   key={b.id}
-                  className={`inline-flex items-center gap-1 rounded-full border-2 px-2.5 py-1 text-xs font-bold transition ${
+                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-bold transition ${
                     onShowOnMap
                       ? "border-line text-ink-muted hover:border-pal hover:text-pal"
                       : "cursor-default border-line text-ink-muted"
@@ -491,7 +491,7 @@ const STATUS_LABELS: Record<string, () => string> = {
 function StatusPointsPanel({ points, unused }: { points: { name: string; points: number }[]; unused: number | null }) {
   return (
     <div>
-      <h3 className="mb-2 inline-flex items-center gap-1.5 text-sm font-extrabold text-ink-muted">
+      <h3 className="mb-2 inline-flex items-center gap-1.5 text-section-title text-ink">
         <FiTrendingUp className="size-4 text-pal" /> {t("加點分配")}
         {unused !== null && unused > 0 && (
           <span className="rounded-full bg-sun/15 px-2 py-0.5 text-xs font-bold text-sun">
@@ -524,7 +524,7 @@ function PaldeckPanel({ paldeck, gameData }: { paldeck: string[]; gameData: Game
   const pct = Math.min(100, Math.round((owned.size / total) * 100));
   return (
     <div>
-      <h3 className="mb-2 inline-flex items-center gap-1.5 text-sm font-extrabold text-ink-muted">
+      <h3 className="mb-2 inline-flex items-center gap-1.5 text-section-title text-ink">
         <FiBookOpen className="size-4 text-pal" /> {t("圖鑑收集")}
       </h3>
       <div className="rounded-cute bg-card-soft/60 p-3">
@@ -552,7 +552,7 @@ function Progression({ prog }: { prog: NonNullable<PlayerDetail["progression"]> 
   ];
   return (
     <div>
-      <h3 className="mb-2 inline-flex items-center gap-1.5 text-sm font-extrabold text-ink-muted">
+      <h3 className="mb-2 inline-flex items-center gap-1.5 text-section-title text-ink">
         <FiTrendingUp className="size-4 text-pal" /> {t("進度")}
       </h3>
       <div className="grid grid-cols-2 gap-2 rounded-cute bg-card-soft/60 p-3 text-sm sm:grid-cols-3">
@@ -635,7 +635,7 @@ function PalSection({
   return (
     <div>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="inline-flex items-center gap-1.5 text-sm font-extrabold text-ink-muted">
+        <h3 className="inline-flex items-center gap-1.5 text-section-title text-ink">
           <FiZap className="size-4 text-pal" /> {t("帕魯")}
           {totalHint !== undefined && totalHint > pals.length && (
             <span className="text-xs font-normal">
@@ -659,7 +659,7 @@ function PalSection({
               setPicked(id);
               setShowAll(false);
             }}
-            className={`rounded-full border-2 px-3 py-1 text-xs font-bold transition ${
+            className={`rounded-full border px-3 py-1 text-xs font-bold transition ${
               tab === id
                 ? "border-pal bg-pal/10 text-pal"
                 : "border-line text-ink-muted hover:border-ink-muted"
@@ -702,7 +702,7 @@ function PalCard({ p, gameData, deep }: { p: MergedPal; gameData: GameData | nul
   const hit = findCharacter(gameData, p.speciesId);
   const s = deep ? p.save : null;
   return (
-    <div className="rounded-xl border-2 border-line p-2.5 transition-colors hover:border-pal/50">
+    <div className="rounded-xl border border-line p-2.5 transition-colors hover:border-pal/50">
       <div className="flex items-center gap-2.5">
         <span
           className={`flex size-11 shrink-0 items-center justify-center rounded-lg bg-card-soft ${
@@ -720,7 +720,7 @@ function PalCard({ p, gameData, deep }: { p: MergedPal; gameData: GameData | nul
           <p className="truncate text-[13px] font-extrabold">
             {p.nickname || (hit ? displayName(hit.entity) : p.speciesId)}
             {hit?.unknown && (
-              <span className="ml-1 text-[11px] text-ink-muted" title={t("此帕魯不在圖鑑中，為推估名稱")}>?</span>
+              <span className="ml-1 text-xs text-ink-muted" title={t("此帕魯不在圖鑑中，為推估名稱")}>?</span>
             )}
           </p>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-ink-muted">
@@ -745,8 +745,8 @@ function PalCard({ p, gameData, deep }: { p: MergedPal; gameData: GameData | nul
             return (
               <div key={key} className="rounded-md bg-card-soft px-1.5 py-1">
                 <div className="flex items-baseline justify-between">
-                  <span className="text-[10px] font-bold text-ink-muted">{label}</span>
-                  <span className={`text-[11px] font-extrabold ${v >= 90 ? "text-grass" : ""}`}>{v}</span>
+                  <span className="text-xs font-bold text-ink-muted">{label}</span>
+                  <span className={`text-xs font-extrabold ${v >= 90 ? "text-grass" : ""}`}>{v}</span>
                 </div>
                 <div className="mt-0.5 h-1 overflow-hidden rounded-full bg-line/70">
                   <div
@@ -768,7 +768,7 @@ function PalCard({ p, gameData, deep }: { p: MergedPal; gameData: GameData | nul
             return (
               <span
                 key={id}
-                className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                className={`rounded-full px-1.5 py-0.5 text-xs font-bold ${
                   rank < 0 ? "bg-berry/10 text-berry" : rank >= 3 ? "bg-amber-400/15 text-amber-600" : "bg-grass/10 text-grass"
                 }`}
                 title={rank !== 0 ? `${rank > 0 ? "+" : ""}${rank}` : undefined}
@@ -821,7 +821,7 @@ function ItemSection({
       .map(([itemId, count]) => ({ itemId, count }));
     return (
       <div>
-        <h3 className="mb-2 flex items-center gap-2 text-sm font-extrabold text-ink-muted">
+        <h3 className="mb-2 flex items-center gap-2 text-section-title text-ink">
           <FiPackage className="size-4 text-pal" /> {t("背包")}
           <span className="rounded-full bg-card-soft px-2 py-0.5 text-xs font-bold">{rows.length}</span>
         </h3>
@@ -841,7 +841,7 @@ function ItemSection({
 
   return (
     <div>
-      <h3 className="mb-2 inline-flex items-center gap-1.5 text-sm font-extrabold text-ink-muted">
+      <h3 className="mb-2 inline-flex items-center gap-1.5 text-section-title text-ink">
         <FiPackage className="size-4 text-pal" /> {t("物品")}
       </h3>
       <div className="mb-2 flex flex-wrap gap-1">
@@ -849,7 +849,7 @@ function ItemSection({
           <button
             key={id}
             onClick={() => setTab(id)}
-            className={`rounded-full border-2 px-3 py-1 text-xs font-bold transition ${
+            className={`rounded-full border px-3 py-1 text-xs font-bold transition ${
               tab === id ? "border-pal bg-pal/10 text-pal" : "border-line text-ink-muted hover:border-ink-muted"
             }`}
           >
@@ -873,7 +873,7 @@ function ItemGrid({ rows, gameData }: { rows: { itemId: string; count: number }[
       {rows.map(({ itemId, count }, i) => {
         const entity = gameData?.itemById.get(itemId);
         return (
-          <div key={`${itemId}-${i}`} className="flex items-center gap-2 rounded-xl border-2 border-line p-2">
+          <div key={`${itemId}-${i}`} className="flex items-center gap-2 rounded-xl border border-line p-2">
             {entity?.icon ? (
               <img src={itemIconUrl(entity.icon)} alt="" className="size-8 shrink-0" />
             ) : (

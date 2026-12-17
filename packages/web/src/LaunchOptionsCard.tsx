@@ -94,7 +94,7 @@ export function LaunchOptionsCard({
 
   return (
     <div className={`${card} flex flex-col gap-3`}>
-      <h3 className="inline-flex items-center gap-2 text-sm font-extrabold">
+      <h3 className="inline-flex items-center gap-2 text-section-title">
         <FiTerminal className="size-4 text-pal" /> {t(LAUNCH_CATEGORY_LABELS[category])}
       </h3>
 
@@ -135,7 +135,7 @@ export function LaunchOptionsCard({
       </div>
 
       {dirtyCount > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-sun/50 bg-card-soft p-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sun/50 bg-card-soft p-3">
           <span className="text-[13px] font-bold text-ink-muted">
             {t("小心~您有 {n} 項變更尚未儲存!(重啟伺服器後生效)", { n: dirtyCount })}
           </span>

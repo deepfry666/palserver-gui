@@ -167,7 +167,7 @@ export function LeaderboardTab({ client, instanceId }: { client: AgentClient; in
                 value: t("評分 {score}", { score: p.topPal ? Math.round(topPalScore(p.topPal) * 10) / 10 : 0 }),
                 detail: (
                   <div className="flex flex-col gap-1">
-                    <p className="text-[11px] font-bold text-ink-muted">
+                    <p className="text-xs font-bold text-ink-muted">
                       {t("Lv.{lv} · IV {iv} · 主人 {name}", {
                         lv: p.topPal?.level ?? "—",
                         iv: p.topPal?.ivTotal ?? 0,
@@ -212,7 +212,7 @@ function PlayerAvatar({ seed, gameData, size = 24 }: { seed: string; gameData: G
   const pal = withIcons.length ? withIcons[hash % withIcons.length] : null;
   return (
     <span
-      className="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-line bg-card-soft"
+      className="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-card-soft"
       style={{ width: size, height: size }}
     >
       {pal?.icon ? <img src={palIconUrl(pal.icon)} alt="" className="size-full object-cover" /> : null}
@@ -228,7 +228,7 @@ function PalFace({ p, gameData, size = 24 }: { p: SaveScanPlayerStat; gameData: 
   if (!species?.icon) return <PlayerAvatar seed={p.uid} gameData={gameData} size={size} />;
   return (
     <span
-      className="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-line bg-card-soft"
+      className="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-card-soft"
       style={{ width: size, height: size }}
     >
       <img src={palIconUrl(species.icon)} alt="" className="size-full object-cover" />
@@ -264,7 +264,7 @@ function GuildStatChips({ g }: { g: SaveScanGuildStat }) {
   return (
     <div className="flex flex-wrap gap-1">
       {chips.map((c) => (
-        <span key={c} className="rounded-full bg-card-soft px-1.5 py-0.5 text-[11px] font-bold text-ink-muted">
+        <span key={c} className="rounded-full bg-card-soft px-1.5 py-0.5 text-xs font-bold text-ink-muted">
           {c}
         </span>
       ))}
@@ -280,7 +280,7 @@ function PassiveChips({ ids, gameData }: { ids: string[]; gameData: GameData | n
       {ids.map((id) => {
         const entry = gameData?.passiveById.get(id);
         return (
-          <span key={id} className="rounded-full bg-card-soft px-1.5 py-0.5 text-[11px] font-bold text-ink-muted">
+          <span key={id} className="rounded-full bg-card-soft px-1.5 py-0.5 text-xs font-bold text-ink-muted">
             {entry ? displayName(entry) : id}
           </span>
         );
@@ -388,7 +388,7 @@ function ServerDigest({ history }: { history: SaveScanStats[] }) {
           <FiAward className="size-4" />
         </span>
         <p className="text-sm font-extrabold">{t("伺服器大事")}</p>
-        <span className="rounded-full bg-card-soft px-2 py-0.5 text-[11px] font-bold text-ink-muted">
+        <span className="rounded-full bg-card-soft px-2 py-0.5 text-xs font-bold text-ink-muted">
           {t("自 {when} 起", { when: new Date(base.scannedAt).toLocaleString() })}
         </span>
       </div>
@@ -431,8 +431,8 @@ function MoneySparkline({ series, latestLabel }: { series: number[]; latestLabel
   return (
     <div className="w-full shrink-0 rounded-xl bg-card-soft/60 p-3 sm:w-56">
       <div className="flex items-baseline justify-between">
-        <p className="text-[11px] font-bold text-ink-muted">{t("全服金錢趨勢")}</p>
-        <p className="font-mono text-[11px] font-extrabold tabular-nums text-ink">{latestLabel}</p>
+        <p className="text-xs font-bold text-ink-muted">{t("全服金錢趨勢")}</p>
+        <p className="font-mono text-xs font-extrabold tabular-nums text-ink">{latestLabel}</p>
       </div>
       <svg viewBox="0 0 100 32" preserveAspectRatio="none" className="mt-1 h-12 w-full">
         <defs>
@@ -475,7 +475,7 @@ function HelpTip({ text }: { text: string }) {
         <FiHelpCircle className="size-3.5" />
       </button>
       {open && (
-        <div className="absolute top-6 right-0 z-20 w-64 max-w-[75vw] rounded-xl border-2 border-line bg-card p-3 text-[12px] leading-relaxed font-bold text-ink shadow-(--shadow-cute) sm:right-auto sm:left-0">
+        <div className="absolute top-6 right-0 z-20 w-64 max-w-[75vw] rounded-xl border border-line bg-card p-3 text-xs leading-relaxed font-bold text-ink shadow-(--shadow-cute) sm:right-auto sm:left-0">
           {text}
         </div>
       )}
@@ -517,7 +517,7 @@ function Board({
             <li key={r.key} className="flex flex-col gap-1 text-[13px]">
               <div className="flex items-center gap-2">
                 <span
-                  className={`inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-extrabold ${
+                  className={`inline-flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${
                     i === 0 ? "bg-sun/25 text-sun" : i < 3 ? "bg-pal/15 text-pal" : "bg-card-soft text-ink-muted"
                   }`}
                 >

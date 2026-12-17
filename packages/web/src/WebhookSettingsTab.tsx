@@ -343,7 +343,7 @@ export function WebhookSettingsTab({ client, instanceId }: { client: AgentClient
           {webhooks.map((wh) => (
             <div key={wh.id} className={`${card} flex flex-col gap-3`}>
               {newSecret?.id === wh.id && (
-                <div className="flex flex-col gap-1.5 rounded-xl border-2 border-sun/40 bg-sun/10 px-3 py-2">
+                <div className="flex flex-col gap-1.5 rounded-xl border border-sun/40 bg-sun/10 px-3 py-2">
                   <p className="text-xs font-bold text-sun">
                     {t("密鑰只會顯示這一次,請立即複製保存;之後將無法再次查看,只能重新產生。")}
                   </p>
@@ -376,11 +376,11 @@ export function WebhookSettingsTab({ client, instanceId }: { client: AgentClient
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="rounded-full bg-card-soft px-2 py-0.5 text-[11px] font-bold text-ink-muted">
+                      <span className="rounded-full bg-card-soft px-2 py-0.5 text-xs font-bold text-ink-muted">
                         {formatLabel(wh.format)}
                       </span>
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                        className={`rounded-full px-2 py-0.5 text-xs font-bold ${
                           wh.enabled ? "bg-grass/15 text-grass" : "bg-card-soft text-ink-muted"
                         }`}
                       >
@@ -391,7 +391,7 @@ export function WebhookSettingsTab({ client, instanceId }: { client: AgentClient
 
                   <div className="flex flex-wrap gap-1.5">
                     {wh.events.map((ev) => (
-                      <span key={ev} className="rounded-full bg-card-soft px-2 py-0.5 font-mono text-[11px] text-ink-muted">
+                      <span key={ev} className="rounded-full bg-card-soft px-2 py-0.5 font-mono text-xs text-ink-muted">
                         {ev}
                       </span>
                     ))}
@@ -474,7 +474,7 @@ export function WebhookSettingsTab({ client, instanceId }: { client: AgentClient
                   </div>
 
                   {expandedId === wh.id && (
-                    <div className="rounded-xl border-2 border-line p-3">
+                    <div className="rounded-xl border border-line p-3">
                       <DeliveryList deliveries={deliveries[wh.id]} />
                     </div>
                   )}
@@ -503,7 +503,7 @@ export function EventPicker({
         const allSelected = leaves.length > 0 && leaves.every((l) => selected.has(l));
         const someSelected = !allSelected && leaves.some((l) => selected.has(l));
         return (
-          <div key={group.namespace} className="rounded-xl border-2 border-line p-3">
+          <div key={group.namespace} className="rounded-xl border border-line p-3">
             <label className="mb-2 inline-flex cursor-pointer items-center gap-2 text-sm font-extrabold">
               <input
                 type="checkbox"
@@ -540,7 +540,7 @@ export function EventPicker({
                   />
                   {t(ev.label)}
                   {ev.requires && (
-                    <span className="text-[10px] font-normal text-sun">({t(REQUIRES_HINT[ev.requires])})</span>
+                    <span className="text-xs font-normal text-sun">({t(REQUIRES_HINT[ev.requires])})</span>
                   )}
                 </label>
               ))}
@@ -603,7 +603,7 @@ function WebhookForm({
           <option value="googlechat">{t("Google Chat(Incoming Webhook)")}</option>
           <option value="telegram">{t("Telegram(Bot)")}</option>
         </Select>
-        <span className="text-[11px] font-normal text-ink-muted">{formatHelp(draft.format)}</span>
+        <span className="text-xs font-normal text-ink-muted">{formatHelp(draft.format)}</span>
       </label>
       {draft.format === "telegram" && (
         <label className={labelCls}>
@@ -628,7 +628,7 @@ function WebhookForm({
         <span className="text-xs font-bold text-ink-muted">{t("訂閱事件")}</span>
         <EventPicker selected={draft.selected} onChange={(next) => setDraft({ ...draft, selected: next })} />
         {draft.selected.size === 0 && (
-          <span className="text-[11px] font-bold text-sun">{t("請至少選擇一個事件")}</span>
+          <span className="text-xs font-bold text-sun">{t("請至少選擇一個事件")}</span>
         )}
       </div>
       <div className="flex justify-end gap-2">

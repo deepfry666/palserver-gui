@@ -71,7 +71,7 @@ function ServerFilesCard({ client, instanceId }: { client: AgentClient; instance
   return (
     <div className={card}>
       <div className="mb-2 flex items-center justify-between gap-2">
-        <h3 className="inline-flex items-center gap-2 text-sm font-extrabold">
+        <h3 className="inline-flex items-center gap-2 text-section-title">
           <FiFolder className="size-4 text-pal" /> {t("伺服器檔案")}
         </h3>
         <button
@@ -105,7 +105,7 @@ function OverviewCardsCard() {
 
   const section = (title: string, items: { id: string; label: string }[]) => (
     <div className="flex flex-col gap-2">
-      <p className="text-[12px] font-bold text-ink-muted">{t(title)}</p>
+      <p className="text-xs font-bold text-ink-muted">{t(title)}</p>
       {items.map((c) => (
         <label key={c.id} className="inline-flex cursor-pointer items-center gap-2 text-[13px] font-bold">
           <input
@@ -122,7 +122,7 @@ function OverviewCardsCard() {
 
   return (
     <div className={`${card} flex flex-col gap-3`}>
-      <h3 className="inline-flex items-center gap-2 text-sm font-extrabold">
+      <h3 className="inline-flex items-center gap-2 text-section-title">
         <FiLayout className="size-4 text-pal" /> {t("卡片隱藏")}
       </h3>
       <p className="text-[13px] text-ink-muted">
@@ -181,7 +181,7 @@ function ServerPathCard({
 
   return (
     <form className={`${card} flex flex-col gap-3`} onSubmit={save}>
-      <h3 className="inline-flex items-center gap-2 text-sm font-extrabold">
+      <h3 className="inline-flex items-center gap-2 text-section-title">
         <FiHardDrive className="size-4 text-pal" /> {t("伺服器路徑")}
       </h3>
 
@@ -191,7 +191,7 @@ function ServerPathCard({
           <CopyPath
             value={effectiveServerDir}
             secret
-            className="w-full rounded-lg border-2 border-line bg-card-soft px-3 py-2 font-mono text-[13px]"
+            className="w-full rounded-lg border border-line bg-card-soft px-3 py-2 font-mono text-[13px]"
           />
         ) : (
           <span className="text-[13px] text-ink-muted">{t("agent 管理")}</span>
@@ -273,7 +273,7 @@ function ExportDuplicateCard({
 
   return (
     <div className={`${card} flex flex-col gap-4`}>
-      <h3 className="inline-flex items-center gap-2 text-sm font-extrabold">
+      <h3 className="inline-flex items-center gap-2 text-section-title">
         <FiDownloadCloud className="size-4 text-pal" /> {t("匯出與複製")}
       </h3>
 
@@ -312,7 +312,7 @@ function ExportDuplicateCard({
             </button>
           </div>
         ) : (
-          <div className="flex flex-col gap-2 rounded-xl border-2 border-line bg-card-soft p-3">
+          <div className="flex flex-col gap-2 rounded-xl border border-line bg-card-soft p-3">
             <label className={labelCls}>
               {t("新伺服器名稱")}
               <input
@@ -393,7 +393,7 @@ function DangerZone({
 
   return (
     <div className={`${card} flex flex-col gap-3 border-berry/40`}>
-      <h3 className="inline-flex items-center gap-2 text-sm font-extrabold text-berry">
+      <h3 className="inline-flex items-center gap-2 text-section-title text-berry">
         <FiAlertTriangle className="size-4" /> {t("刪除伺服器")}
       </h3>
       <p className="text-[13px] text-ink-muted">
@@ -415,7 +415,7 @@ function DangerZone({
           </button>
         </div>
       ) : (
-        <div className="flex flex-col gap-3 rounded-xl border-2 border-berry/30 bg-berry/5 p-3">
+        <div className="flex flex-col gap-3 rounded-xl border border-berry/30 bg-berry/5 p-3">
           <p className="text-[13px] font-bold text-ink">
             {t("為確認,請輸入伺服器名稱與管理員密碼。")}
           </p>
@@ -489,7 +489,7 @@ function AutoStartCard({ client, detail }: { client: AgentClient; detail: Instan
   return (
     <div className={`${card} flex flex-wrap items-center justify-between gap-3`}>
       <div className="min-w-0">
-        <h3 className="text-sm font-extrabold">{t("自動啟動")}</h3>
+        <h3 className="text-section-title">{t("自動啟動")}</h3>
         <p className="mt-0.5 text-xs text-ink-muted">
           {t("agent 啟動時自動開這台伺服器。搭配「設定 → 系統 → 開機自動啟動 agent」,主機開機就會自動開服。")}
         </p>

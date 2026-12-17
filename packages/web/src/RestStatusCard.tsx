@@ -33,7 +33,7 @@ export function RestStatusCard({
   return (
     <div className={`${card} flex flex-col gap-3`}>
       <div className="flex items-center justify-between gap-3">
-        <h3 className="inline-flex items-center gap-2 text-sm font-extrabold">
+        <h3 className="inline-flex items-center gap-2 text-section-title">
           <FiServer className="size-4 text-pal" /> PalDefender REST API
         </h3>
         <button

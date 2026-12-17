@@ -99,7 +99,7 @@ export function PublicMapModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex shrink-0 items-center justify-between">
-          <h2 className="inline-flex items-center gap-2 text-lg font-extrabold">
+          <h2 className="inline-flex items-center gap-2 text-lg font-semibold">
             <FiGlobe className="size-5 text-pal" /> {t("公開地圖")}
           </h2>
           <button className="text-ink-muted transition hover:text-ink" onClick={onClose} aria-label={t("關閉")}>
@@ -112,7 +112,7 @@ export function PublicMapModal({
 
         {settings && (
           <div className="flex flex-col gap-3">
-            <div className="flex items-start justify-between gap-3 rounded-xl border-2 border-line bg-card-soft px-3 py-2.5">
+            <div className="flex items-start justify-between gap-3 rounded-xl border border-line bg-card-soft px-3 py-2.5">
               <div className="min-w-0">
                 <p className="text-sm font-extrabold">{t("公開這個地圖")}</p>
                 {enabled && (
@@ -213,7 +213,7 @@ export function PublicMapModal({
                     <option value="5">{t("延遲 5 分鐘")}</option>
                     <option value="15">{t("延遲 15 分鐘")}</option>
                   </Select>
-                  <span className="text-[11px] font-normal text-ink-muted">
+                  <span className="text-xs font-normal text-ink-muted">
                     {t("防止其他玩家即時追蹤位置")}
                   </span>
                 </label>
@@ -298,7 +298,7 @@ function ToggleRow({
   disabled?: boolean;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl border-2 border-line px-3 py-2">
+    <div className="flex items-center justify-between gap-3 rounded-xl border border-line px-3 py-2">
       <span className="inline-flex min-w-0 items-center gap-2 text-sm font-bold">
         {icon}
         <span className="truncate">{label}</span>

@@ -29,7 +29,7 @@ function DeleteBaseConfirm({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgb(35_32_48/0.6)] p-6 backdrop-blur-[3px]">
       <div className={`${card} w-[460px] max-w-full border-berry/60`}>
-        <h2 className="inline-flex items-center gap-2 text-lg font-extrabold text-berry">
+        <h2 className="inline-flex items-center gap-2 text-lg font-semibold text-berry">
           <FiAlertTriangle className="size-5 shrink-0" /> {t("刪除據點")}
         </h2>
         <div className="mt-3 space-y-2 text-[13px] leading-relaxed text-ink">
@@ -89,7 +89,7 @@ export function BasePeekModal({
       <div className={`${card} flex w-96 max-w-full flex-col gap-3`} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="inline-flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-line bg-card-soft">
+            <span className="inline-flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-card-soft">
               <img src="/game-data/landmark-icons/palbox.webp" alt="" className="size-6" />
             </span>
             <div className="min-w-0">
@@ -173,7 +173,7 @@ export function BaseDetailModal({
           onClick={(e) => e.stopPropagation()}
         >
           <div className="flex items-center justify-between gap-2">
-            <h2 className="inline-flex min-w-0 items-center gap-2 text-lg font-extrabold">
+            <h2 className="inline-flex min-w-0 items-center gap-2 text-lg font-semibold">
               <FiMapPin className="size-5 shrink-0 text-pal" />
               <span className="truncate">{baseName}</span>
             </h2>
@@ -377,7 +377,7 @@ export function GuildDetailModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-2">
-          <h2 className="inline-flex min-w-0 items-center gap-2 text-lg font-extrabold">
+          <h2 className="inline-flex min-w-0 items-center gap-2 text-lg font-semibold">
             <FiHome className="size-5 shrink-0 text-pal" />
             <span className="truncate">{guild.name}</span>
           </h2>
@@ -426,7 +426,7 @@ export function GuildDetailModal({
             <FiUsers className="size-4 text-pal" /> {t("成員")}
             <span className="rounded-full bg-card-soft px-2 py-0.5 text-xs font-bold">{guild.members.length}</span>
           </h4>
-          <div className="flex flex-col divide-y divide-line rounded-cute border-2 border-line">
+          <div className="flex flex-col divide-y divide-line rounded-cute border border-line">
             {guild.members.map((m) => {
               const isAdmin = m.uid.replace(/[^0-9a-f]/gi, "").toLowerCase() === adminNorm;
               return (
@@ -455,7 +455,7 @@ export function GuildDetailModal({
               {guild.bases.map((b, i) => {
                 const m = savToMap(b.x, b.y);
                 return (
-                  <div key={b.id} className="rounded-cute border-2 border-line p-2.5">
+                  <div key={b.id} className="rounded-cute border border-line p-2.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-[13px] font-bold">{localizeBaseName(b.name, i)}</span>
                       <span className="font-mono text-xs text-ink-muted">
@@ -463,14 +463,14 @@ export function GuildDetailModal({
                       </span>
                       {onShowOnMap && (
                         <button
-                          className="inline-flex items-center gap-1 rounded-full border-2 border-line px-2 py-0.5 text-xs font-bold text-ink-muted transition hover:border-pal hover:text-pal"
+                          className="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 text-xs font-bold text-ink-muted transition hover:border-pal hover:text-pal"
                           onClick={() => onShowOnMap(m.x, m.y)}
                         >
                           <FiMapPin className="size-3" /> {t("在地圖上查看")}
                         </button>
                       )}
                       <button
-                        className="inline-flex items-center gap-1 rounded-full border-2 border-line px-2 py-0.5 text-xs font-bold text-ink-muted transition hover:border-berry hover:text-berry"
+                        className="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 text-xs font-bold text-ink-muted transition hover:border-berry hover:text-berry"
                         onClick={() => {
                           setDeleteError(null);
                           setDeleteTarget({ id: b.id, name: localizeBaseName(b.name, i) });
@@ -527,7 +527,7 @@ export function GuildDetailModal({
                 {guild.storage.map(({ itemId, count }, i) => {
                   const entity = gameData?.itemById.get(itemId);
                   return (
-                    <div key={`${itemId}-${i}`} className="flex items-center gap-2 rounded-xl border-2 border-line p-2">
+                    <div key={`${itemId}-${i}`} className="flex items-center gap-2 rounded-xl border border-line p-2">
                       {entity?.icon ? (
                         <img src={itemIconUrl(entity.icon)} alt="" className="size-8 shrink-0" />
                       ) : (

@@ -125,7 +125,7 @@ export function EngineTab({
       )}
 
       <div className={`${card} flex flex-col gap-3`}>
-        <h3 className="inline-flex items-center gap-2 text-sm font-extrabold">
+        <h3 className="inline-flex items-center gap-2 text-section-title">
           <FiZap className="size-4 text-pal" /> {t("效能預設組合")}
         </h3>
         <p className="text-[13px] text-ink-muted">
@@ -154,9 +154,9 @@ export function EngineTab({
 
       {/* 推廣:不想自己顧效能/維運,交給我們的代管服務(可按叉叉收起,設定→卡片隱藏恢復) */}
       {!hiddenCards.includes("promo-maintenance") && (
-      <div className="flex flex-col gap-3 rounded-(--radius-cute) border-2 border-pal/30 bg-pal/5 p-4">
+      <div className="flex flex-col gap-3 rounded-(--radius-cute) border border-pal/30 bg-pal/5 p-4">
         <div className="flex items-start justify-between gap-2">
-          <h3 className="inline-flex min-w-0 items-center gap-2 text-sm font-extrabold">
+          <h3 className="inline-flex min-w-0 items-center gap-2 text-section-title">
             <FiServer className="size-4 shrink-0 text-pal" /> {t("調校很煩?交給我們維護")}
           </h3>
           <button
@@ -193,7 +193,7 @@ export function EngineTab({
 
       {[...grouped.entries()].map(([category, keys]) => (
         <div key={category} className={card}>
-          <h3 className="mb-1 text-sm font-extrabold text-ink-muted">{category}</h3>
+          <h3 className="mb-1 text-section-title text-ink">{category}</h3>
           <div className="flex flex-col divide-y divide-line">
             {keys.map((key) => (
               <OptionRow
@@ -211,7 +211,7 @@ export function EngineTab({
       <LaunchOptionsCard client={client} instanceId={instanceId} category="perf" />
 
       {dirtyKeys.length > 0 && (
-        <div className="sticky bottom-4 flex flex-wrap items-center justify-between gap-3 rounded-(--radius-cute) border-2 border-sun/50 bg-card p-3 shadow-(--shadow-cute)">
+        <div className="sticky bottom-4 flex flex-wrap items-center justify-between gap-3 rounded-(--radius-cute) border border-sun/50 bg-card p-3 shadow-(--shadow-cute)">
           <span className="text-[13px] font-bold text-ink-muted">
             {t("小心~您有 {n} 項變更尚未儲存!(重啟伺服器後生效)", { n: dirtyKeys.length })}
           </span>

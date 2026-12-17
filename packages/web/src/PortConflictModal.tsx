@@ -66,7 +66,7 @@ export function PortConflictModal({
         className={`${card} flex max-h-[85vh] w-120 max-w-full flex-col gap-3 overflow-y-auto`}
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="inline-flex items-center gap-2 text-lg font-extrabold">
+        <h2 className="inline-flex items-center gap-2 text-lg font-semibold">
           <FiAlertTriangle className="size-5 text-sun" /> {t("有埠被占用了")}
         </h2>
         <p className="text-[13px] text-ink-muted">
@@ -74,7 +74,7 @@ export function PortConflictModal({
         </p>
 
         {conflicts.map((p) => (
-          <div key={p.key} className="rounded-xl border-2 border-line px-3 py-2">
+          <div key={p.key} className="rounded-xl border border-line px-3 py-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="min-w-0">
                 <p className="text-[13px] font-extrabold">{t(PORT_INFO[p.key].label)}</p>

@@ -250,7 +250,7 @@ export function PalDefenderTab({
 
       <div className={`${card} flex flex-col gap-2`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="inline-flex items-center gap-2 text-sm font-extrabold">
+          <h3 className="inline-flex items-center gap-2 text-section-title">
             <FiMessageSquare className="size-4 text-pal" /> {t("登入公告 (MOTD)")}
           </h3>
           {motdDirty && <span className="text-xs font-bold text-sun">{t("未儲存")}</span>}
@@ -283,7 +283,7 @@ export function PalDefenderTab({
 
       {[...grouped.entries()].map(([category, keys]) => (
         <div key={category} className={card}>
-          <h3 className="mb-1 text-sm font-extrabold text-ink-muted">{category}</h3>
+          <h3 className="mb-1 text-section-title text-ink">{category}</h3>
           {PALDEFENDER_OPTIONS[keys[0]].category === "webhook" && (
             <p className="mb-1 text-xs text-ink-muted">
               {t("由 PalDefender 直接推送到 Discord,不需要 GUI 在線。留空 = 停用該項。")}
@@ -309,7 +309,7 @@ export function PalDefenderTab({
       ))}
 
       {dirtyCount > 0 && (
-        <div className="sticky bottom-4 flex flex-wrap items-center justify-between gap-3 rounded-(--radius-cute) border-2 border-sun/50 bg-card p-3 shadow-(--shadow-cute)">
+        <div className="sticky bottom-4 flex flex-wrap items-center justify-between gap-3 rounded-(--radius-cute) border border-sun/50 bg-card p-3 shadow-(--shadow-cute)">
           <span className="text-[13px] font-bold text-ink-muted">
             {t("小心~您有 {n} 項變更尚未儲存!", { n: dirtyCount })}
           </span>

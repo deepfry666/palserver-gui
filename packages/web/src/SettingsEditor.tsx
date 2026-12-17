@@ -150,7 +150,7 @@ export function SettingsEditor({
               className={
                 c === category
                   ? "rounded-full bg-pal px-4 py-1.5 text-[13px] font-extrabold text-white"
-                  : "rounded-full border-2 border-line bg-card-soft px-4 py-1.5 text-[13px] font-extrabold text-ink-muted transition hover:border-pal"
+                  : "rounded-full border border-line bg-card-soft px-4 py-1.5 text-[13px] font-extrabold text-ink-muted transition hover:border-pal"
               }
               onClick={() => setCategory(c)}
             >
@@ -176,7 +176,7 @@ export function SettingsEditor({
 
       {error && <p className={errorCls}>{error}</p>}
       {dirtyKeys.length > 0 && (
-        <div className="sticky bottom-4 flex items-center justify-between gap-3 rounded-(--radius-cute) border-2 border-sun/50 bg-card p-3 shadow-(--shadow-cute)">
+        <div className="sticky bottom-4 flex items-center justify-between gap-3 rounded-(--radius-cute) border border-sun/50 bg-card p-3 shadow-(--shadow-cute)">
           <span className="text-[13px] font-bold text-ink-muted">
             {t("小心~您有 {n} 項變更尚未儲存!(重啟伺服器後生效)", { n: dirtyKeys.length })}
           </span>
@@ -279,7 +279,7 @@ function OptionRow({
                   />
                 </div>
                 {outOfRange && (
-                  <p className="inline-flex items-center gap-1 text-[11px] font-bold text-sun">
+                  <p className="inline-flex items-center gap-1 text-xs font-bold text-sun">
                     <FiAlertTriangle className="size-3 shrink-0" />
                     {t("超出建議範圍 {min}–{max},遊戲可能有非預期行為", { min: meta.min, max: meta.max })}
                   </p>

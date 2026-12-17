@@ -74,7 +74,7 @@ export function ImportSaveModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex shrink-0 items-center justify-between">
-          <h2 className="inline-flex items-center gap-2 text-lg font-extrabold">
+          <h2 className="inline-flex items-center gap-2 text-lg font-semibold">
             <FiDownload className="size-5 text-pal" /> {t("匯入存檔")}
           </h2>
           <button className="text-ink-muted transition hover:text-ink" onClick={onClose} aria-label={t("關閉")}>
@@ -90,7 +90,7 @@ export function ImportSaveModal({
             <button
               key={o.kind}
               type="button"
-              className={`rounded-cute border-2 px-3 py-1.5 text-[13px] font-bold transition ${
+              className={`rounded-cute border px-3 py-1.5 text-[13px] font-bold transition ${
                 kind === o.kind ? "border-pal bg-pal/10 text-pal" : "border-line text-ink-muted hover:border-ink-muted"
               }`}
               onClick={() => setKind(o.kind)}
@@ -130,7 +130,7 @@ export function ImportSaveModal({
             {worlds.map((w) => (
               <label
                 key={w.path}
-                className={`flex cursor-pointer items-center gap-3 rounded-cute border-2 px-3 py-2 transition ${
+                className={`flex cursor-pointer items-center gap-3 rounded-cute border px-3 py-2 transition ${
                   picked === w.path ? "border-pal bg-pal/5" : "border-line hover:border-ink-muted"
                 }`}
               >

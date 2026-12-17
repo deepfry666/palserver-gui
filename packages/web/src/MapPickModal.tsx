@@ -94,7 +94,7 @@ export function MapPickModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex shrink-0 items-center justify-between">
-          <h2 className="inline-flex items-center gap-2 text-lg font-extrabold">
+          <h2 className="inline-flex items-center gap-2 text-lg font-semibold">
             <FiMapPin className="size-5 text-pal" /> {t("在地圖上選座標")}
           </h2>
           <button className={btnGhost} onClick={onClose} aria-label={t("關閉")}>
@@ -104,7 +104,7 @@ export function MapPickModal({
         <p className="shrink-0 text-xs text-ink-muted">
           {t("點地圖任一處放置圖釘,選好按「使用此座標」。Z 留空則由伺服器自動找地面高度。")}
         </p>
-        <div ref={elRef} className="min-h-0 flex-1 overflow-hidden rounded-cute border-2 border-line" />
+        <div ref={elRef} className="min-h-0 flex-1 overflow-hidden rounded-cute border border-line" />
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3 font-mono text-sm text-ink-muted">
             <span>{world ? `X ${world.x}` : t("X —")}</span>

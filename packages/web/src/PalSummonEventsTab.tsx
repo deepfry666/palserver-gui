@@ -157,7 +157,7 @@ function EntryRow({
     kind === "exp" ? "EXP" : kind === "tech" ? "TechnologyPoints" : kind === "ancientTech" ? "AncientTechnologyPoints" : null;
 
   return (
-    <div className="flex flex-col gap-2 rounded-cute border-2 border-line p-2.5">
+    <div className="flex flex-col gap-2 rounded-cute border border-line p-2.5">
       <div className="flex flex-wrap items-center gap-2">
         <Select
           className="w-32"
@@ -304,7 +304,7 @@ function PoolCard({
   const ctx = { weight: spec.weight, chance: spec.entryChance, unique: spec.unique };
 
   return (
-    <div className="flex flex-col gap-2 rounded-cute border-2 border-pal/30 bg-pal/5 p-3">
+    <div className="flex flex-col gap-2 rounded-cute border border-pal/30 bg-pal/5 p-3">
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs font-extrabold text-ink-muted">{t("抽獎池 {n}", { n: index + 1 })}</span>
         <input
@@ -397,7 +397,7 @@ function RewardEditor({
   useI18n();
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-col gap-2 rounded-cute border-2 border-line p-3">
+      <div className="flex flex-col gap-2 rounded-cute border border-line p-3">
         <span className="text-xs font-extrabold text-ink-muted">{t("保證給的(不用擲骰)")}</span>
         <div className="flex flex-wrap gap-4">
           <AmountInput value={def.EXP} onChange={(v) => onChange({ ...def, EXP: v })} label="經驗值" />
@@ -734,7 +734,7 @@ export function PalSummonEventsTab({
       {selected && enc && (
         <>
           <div className={`${card} flex flex-col gap-3`}>
-            <h3 className="text-sm font-extrabold text-ink-muted">{t("基本設定")}</h3>
+            <h3 className="text-section-title text-ink">{t("基本設定")}</h3>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="flex flex-col gap-1 text-xs font-bold text-ink-muted">
                 {t("頭目範本(PalTemplate)")}
@@ -855,7 +855,7 @@ export function PalSummonEventsTab({
 
           <div className={`${card} flex flex-col gap-3`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-extrabold text-ink-muted">{t("獎勵")}</h3>
+              <h3 className="text-section-title text-ink">{t("獎勵")}</h3>
               <button className={`${btnGhost} inline-flex items-center gap-1.5`} onClick={addRank}>
                 <FiPlus className="size-4" /> {t("加一個名次")}
               </button>
@@ -873,7 +873,7 @@ export function PalSummonEventsTab({
                     <button
                       key={r}
                       type="button"
-                      className={`rounded-full border-2 px-3 py-1 text-xs font-bold transition ${
+                      className={`rounded-full border px-3 py-1 text-xs font-bold transition ${
                         rank === r ? "border-pal bg-pal/10 text-pal" : "border-line text-ink-muted hover:border-pal/50"
                       }`}
                       onClick={() => setRank(r)}
@@ -903,7 +903,7 @@ export function PalSummonEventsTab({
 
           {issues.length > 0 && (
             <div className={`${card} flex flex-col gap-1.5`}>
-              <h3 className="inline-flex items-center gap-2 text-sm font-extrabold text-ink-muted">
+              <h3 className="inline-flex items-center gap-2 text-section-title text-ink">
                 <FiAlertTriangle className="size-4 text-sun" /> {t("檢查結果")}
               </h3>
               {issues.map((issue, i) => (
@@ -917,7 +917,7 @@ export function PalSummonEventsTab({
             </div>
           )}
 
-          <div className="sticky bottom-4 flex flex-wrap items-center justify-between gap-3 rounded-cute border-2 border-line bg-card p-3 shadow-(--shadow-cute)">
+          <div className="sticky bottom-4 flex flex-wrap items-center justify-between gap-3 rounded-cute border border-line bg-card p-3 shadow-(--shadow-cute)">
             <span className="text-[13px] font-bold text-ink-muted">
               {dirty ? t("有未儲存的變更") : t("已與檔案同步")}
               {errorCount > 0 && ` · ${t("{n} 個錯誤", { n: errorCount })}`}

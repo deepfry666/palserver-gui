@@ -74,7 +74,7 @@ export function VersionCard({
 
   return (
     <div className={card}>
-      <h3 className="mb-3 inline-flex items-center gap-2 text-sm font-extrabold text-ink-muted">
+      <h3 className="mb-3 inline-flex items-center gap-2 text-section-title text-ink">
         <FiPackage className="size-4 text-pal" /> {t("遊戲版本")}
       </h3>
 
@@ -94,20 +94,20 @@ export function VersionCard({
       <div className="mt-3">
         {version.updateAvailable === true ? (
           version.autoUpdate ? (
-            <div className="rounded-xl border-2 border-grass/40 bg-grass/10 p-3">
+            <div className="rounded-xl border border-grass/40 bg-grass/10 p-3">
               <p className="text-[13px] font-bold text-grass">
                 {t("偵測到新版本，自動更新已啟用，將自動安全套用。")}
               </p>
             </div>
           ) : (
-            <div className="rounded-xl border-2 border-sun/40 bg-sun/10 p-3">
+            <div className="rounded-xl border border-sun/40 bg-sun/10 p-3">
               <p className="text-[13px] font-bold text-sun">
                 {t("有新版本可更新。更新前建議先到「存檔備份」建立一份備份。")}
               </p>
             </div>
           )
         ) : version.updateAvailable === false ? (
-          <p className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-grass/40 bg-grass/15 px-3 py-1 text-xs font-bold text-grass">
+          <p className="inline-flex items-center gap-1.5 rounded-full border border-grass/40 bg-grass/15 px-3 py-1 text-xs font-bold text-grass">
             <FiCheck className="size-3.5" /> {t("已是最新版本")}
           </p>
         ) : (

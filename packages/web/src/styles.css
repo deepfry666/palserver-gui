@@ -12,15 +12,35 @@
   --color-card: #fffdf8;           /* primary elevated warm white card */
   --color-card-soft: #efe7d6;      /* recessed / secondary button / subtle control surface */
   --color-ink: #3b3226;            /* warm espresso body ink */
-  --color-ink-muted: #736652;      /* accessible warm muted brown (contrast >= 4.5:1 on cream/card) */
+  --color-ink-muted: #665a47;      /* accessible warm muted brown (contrast >= 5:1 on cream/card) */
   --color-pal: #3f8f5a;            /* Palworld meadow grass green accent */
   --color-pal-strong: #327549;     /* deeper grass green hover accent */
   --color-grass: #3f8f5a;          /* success / online */
   --color-berry: #c9483b;          /* danger / critical */
   --color-sun: #d98a1c;            /* warning / amber */
-  --color-sun-text: #b06a0e;       /* high-contrast amber text on warm light cards */
+  --color-sun-text: #a66108;       /* high-contrast amber text on warm light cards */
   --color-hibernated: #2f8a7e;     /* warm calm teal for hibernated background production */
-  --color-line: #e8dfcc;           /* warm sand 1px border / dashed divider */
+  --color-line: #e6dcc7;           /* warm sand 1px border / dashed divider */
+
+  /* Typography & layout rhythm tokens */
+  /* Tailwind v4 font-size namespace -> utilities: text-page-title / text-section-title /
+     text-body / text-secondary / text-min. 12px is the hard floor (see DESIGN.md). */
+  --text-page-title: 1.375rem;     /* 22px */
+  --text-page-title--line-height: 1.35;
+  --text-page-title--font-weight: 600;
+  --text-section-title: 1rem;      /* 16px */
+  --text-section-title--line-height: 1.45;
+  --text-section-title--font-weight: 600;
+  --text-body: 0.875rem;           /* 14px */
+  --text-body--line-height: 1.5;
+  --text-secondary: 0.8125rem;     /* 13px */
+  --text-secondary--line-height: 1.5;
+  --text-min: 0.75rem;             /* 12px hard floor */
+  --text-min--line-height: 1.5;
+  /* Stock scale: lift line-heights to >= 1.45 for CJK readability */
+  --text-xs--line-height: 1.5;
+  --text-sm--line-height: 1.5;
+  --text-base--line-height: 1.5;
 
   --radius-cute: 16px;
   --radius-inner: 12px;
@@ -66,7 +86,7 @@ html:lang(ja) {
     --color-card: #26211a;
     --color-card-soft: #312a21;
     --color-ink: #f3ece1;
-    --color-ink-muted: #b2a48e;
+    --color-ink-muted: #bfb29d;
     --color-pal: #5cb87a;
     --color-pal-strong: #72cc90;
     --color-grass: #5cb87a;
@@ -89,7 +109,7 @@ html:lang(ja) {
   --color-card: #26211a;
   --color-card-soft: #312a21;
   --color-ink: #f3ece1;
-  --color-ink-muted: #b2a48e;
+  --color-ink-muted: #bfb29d;
   --color-pal: #5cb87a;
   --color-pal-strong: #72cc90;
   --color-grass: #5cb87a;
@@ -286,6 +306,8 @@ html:lang(ja) {
 body {
   background-color: var(--color-sky-soft);
   color: var(--color-ink);
+  font-size: 14px;
+  line-height: 1.5;
   font-variant-numeric: tabular-nums;
 }
 

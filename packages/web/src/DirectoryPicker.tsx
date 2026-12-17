@@ -120,7 +120,7 @@ export function DirectoryPicker({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
-          <h2 className="inline-flex items-center gap-2 text-lg font-extrabold">
+          <h2 className="inline-flex items-center gap-2 text-lg font-semibold">
             <FiFolder className="size-5 text-pal" /> {t("選擇資料夾")}
           </h2>
           <button className={btnGhost} onClick={onClose}>

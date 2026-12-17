@@ -363,7 +363,7 @@ export function ConsoleTab({
           {t("{n} 個可用指令", { n: catalog.commands.length })}
         </span>
         {catalog.paldefender ? (
-          <span className="inline-flex items-center gap-1 rounded-full border-[1.5px] border-grass/40 bg-grass/15 px-2 py-0.5 font-bold text-grass">
+          <span className="inline-flex items-center gap-1 rounded-full border border-grass/40 bg-grass/15 px-2 py-0.5 font-bold text-grass">
             <GiShield className="size-3" /> {t("PalDefender 指令已啟用")}
           </span>
         ) : (
@@ -373,7 +373,7 @@ export function ConsoleTab({
 
       <div className="grid min-h-0 flex-1 gap-3 sm:grid-cols-[220px_minmax(0,1fr)]">
         {/* 指令選單:搜尋 + 分類清單,自己捲動 */}
-        <div className="flex min-h-0 flex-col gap-2 rounded-cute border-2 border-line p-2 max-sm:max-h-52">
+        <div className="flex min-h-0 flex-col gap-2 rounded-cute border border-line p-2 max-sm:max-h-52">
           <div className="relative shrink-0">
             <FiSearch className="absolute top-2.5 left-3 size-4 text-ink-muted" />
             <input
@@ -444,9 +444,9 @@ export function ConsoleTab({
         <div className="flex min-h-0 flex-col gap-3">
 
           {selected && selected.args.length > 0 && (
-            <div className="flex shrink-0 flex-col gap-3 rounded-cute border-2 border-line p-3">
+            <div className="flex shrink-0 flex-col gap-3 rounded-cute border border-line p-3">
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                <h3 className="font-mono text-sm font-extrabold">{selected.name}</h3>
+                <h3 className="font-mono text-section-title">{selected.name}</h3>
                 <span className="rounded-full bg-card-soft px-2 py-0.5 text-xs text-ink-muted">
                   {selected.source === "builtin" ? t("內建") : "PalDefender"}
                 </span>
@@ -472,7 +472,7 @@ export function ConsoleTab({
 
           {/* 唯一的指令輸入列:選了指令會自動帶入,也可自己打 */}
           <form
-            className="flex shrink-0 items-center gap-2 rounded-cute border-2 border-line px-3 py-2"
+            className="flex shrink-0 items-center gap-2 rounded-cute border border-line px-3 py-2"
             onSubmit={submitRaw}
           >
             <FiTerminal className="size-4 shrink-0 text-ink-muted" />
@@ -494,7 +494,7 @@ export function ConsoleTab({
           {log.length > 0 && (
             <div className="flex min-h-0 flex-1 flex-col gap-1.5">
               <div className="flex shrink-0 items-center justify-between">
-                <h3 className="text-xs font-extrabold text-ink-muted">{t("輸出")}</h3>
+                <h3 className="text-secondary font-semibold text-ink-muted">{t("輸出")}</h3>
                 <button
                   className="text-ink-muted transition hover:text-berry"
                   onClick={() => setLog([])}

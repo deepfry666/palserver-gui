@@ -229,3 +229,264 @@ export function useDetailsPref(): [boolean, () => void] {
     });
   return [show, toggle];
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Design-system primitives (see /DESIGN.md)
+   三級層級:① AppTopBar(應用頂欄)② PageHeader(頁面頭)③ SectionCard(區塊卡片)。
+   首頁與實例詳情頁共用,不要在各處手寫同類 class。
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/** 統一內容寬度與邊距(首頁、詳情頁主內容區共用)。 */
+export const pageContainer = "mx-auto flex w-full max-w-[1600px] flex-col gap-5 px-4 py-5 sm:px-6 lg:px-8 lg:py-6";
+
+/** 頂欄上的圖示按鈕(主題 / 設定 / 選單)。 */
+export const topBarIconBtn =
+  "inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-line bg-card text-ink-muted " +
+  "transition hover:border-pal/50 hover:bg-card-soft hover:text-ink";
+
+/** ① 應用頂欄:全寬、卡片色底 + 底線;左 logo + 產品名(+ 麵包屑),右側全域操作。 */
+export function AppTopBar({
+  onHome,
+  leading,
+  breadcrumb,
+  actions,
+}: {
+  onHome?: () => void;
+  /** logo 前的元素(例:行動端選單鈕) */
+  leading?: ReactNode;
+  /** 產品名後的麵包屑(例:伺服器名稱) */
+  breadcrumb?: ReactNode;
+  actions?: ReactNode;
+}) {
+  useI18n();
+  const brand = (
+    <>
+      <img src="/logo.png" alt="" className="size-8 shrink-0 rounded-lg border border-line" />
+      <span className="truncate text-[15px] font-semibold tracking-tight text-ink">palserver GUI</span>
+    </>
+  );
+  return (
+    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line bg-card px-4 sm:px-6">
+      <div className="flex min-w-0 items-center gap-2.5">
+        {leading}
+        {onHome ? (
+          <button type="button" className="flex min-w-0 items-center gap-2.5" onClick={onHome} title={t("返回伺服器列表")}>
+            {brand}
+          </button>
+        ) : (
+          <span className="flex min-w-0 items-center gap-2.5">{brand}</span>
+        )}
+        {breadcrumb && (
+          <>
+            <span className="hidden text-ink-muted/60 sm:inline" aria-hidden="true">/</span>
+            <span className="hidden min-w-0 truncate text-sm font-medium text-ink-muted sm:inline">{breadcrumb}</span>
+          </>
+        )}
+      </div>
+      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+    </header>
+  );
+}
+
+/** ② 頁面頭:22px 標題 + 狀態 + 13px 副資訊,右側主操作;底線與下方內容分隔。 */
+export function PageHeader({
+  title,
+  badge,
+  meta,
+  actions,
+  icon,
+}: {
+  title: ReactNode;
+  badge?: ReactNode;
+  meta?: ReactNode;
+  actions?: ReactNode;
+  icon?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-line pb-5">
+      <div className="flex min-w-0 items-center gap-3">
+        {icon && (
+          <span className="grid size-11 shrink-0 place-items-center rounded-(--radius-inner) bg-pal/12 text-pal [&_svg]:size-5">
+            {icon}
+          </span>
+        )}
+        <div className="min-w-0">
+          <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+            <h1 className="truncate text-page-title text-ink">{title}</h1>
+            {badge}
+          </div>
+          {meta && <div className="mt-1 text-secondary text-ink-muted">{meta}</div>}
+        </div>
+      </div>
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+    </div>
+  );
+}
+
+/** ③ 區塊卡片:16px 圓角;標題列(16px/600 + 圖示/計數/副資訊 + 右側工具列)+ 內容。
+ *  flush:內容不留內距(表格/清單),以分隔線接在標題列下。 */
+export function SectionCard({
+  title,
+  icon,
+  count,
+  meta,
+  actions,
+  children,
+  flush = false,
+  className = "",
+  bodyClassName = "",
+  sectionRef,
+  ...rest
+}: {
+  title?: ReactNode;
+  icon?: ReactNode;
+  count?: ReactNode;
+  meta?: ReactNode;
+  actions?: ReactNode;
+  children?: ReactNode;
+  flush?: boolean;
+  className?: string;
+  bodyClassName?: string;
+  sectionRef?: React.Ref<HTMLElement>;
+} & Omit<React.HTMLAttributes<HTMLElement>, "title">) {
+  const hasHead = title != null || actions != null;
+  return (
+    <section
+      ref={sectionRef}
+      className={`rounded-(--radius-cute) border border-line bg-card shadow-(--shadow-cute) ${flush ? "overflow-hidden" : ""} ${className}`}
+      {...rest}
+    >
+      {hasHead && (
+        <div className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 px-5 ${flush ? "py-4" : "pt-5"}`}>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+            {title != null && (
+              <h2 className="inline-flex items-center gap-2 text-section-title text-ink">
+                {icon && <span className="text-pal [&_svg]:size-[18px]">{icon}</span>}
+                {title}
+                {count != null && (
+                  <span className="rounded-full bg-card-soft px-2 py-0.5 text-xs font-semibold text-ink tabular-nums">
+                    {count}
+                  </span>
+                )}
+              </h2>
+            )}
+            {meta && <span className="text-secondary text-ink-muted tabular-nums">{meta}</span>}
+          </div>
+          {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+        </div>
+      )}
+      <div className={flush ? `${hasHead ? "border-t border-line" : ""} ${bodyClassName}` : `p-5 ${hasHead ? "pt-4" : ""} ${bodyClassName}`}>
+        {children}
+      </div>
+    </section>
+  );
+}
+
+export type StatTone = "default" | "good" | "warn" | "bad" | "muted";
+const STAT_TONE_CLS: Record<StatTone, string> = {
+  default: "text-ink",
+  good: "text-grass",
+  warn: "text-sun-text",
+  bad: "text-berry",
+  muted: "text-ink-muted",
+};
+
+/** 統一 KPI 卡(首頁總覽與監控台共用):13px 標籤 + 圖示,24px 數值 + 單位。 */
+export function StatCard({
+  label,
+  icon,
+  value,
+  suffix,
+  hint,
+  tone = "default",
+  onClick,
+  title,
+}: {
+  label: ReactNode;
+  icon?: ReactNode;
+  value: ReactNode;
+  suffix?: ReactNode;
+  hint?: ReactNode;
+  tone?: StatTone;
+  onClick?: () => void;
+  title?: string;
+}) {
+  const body = (
+    <>
+      <span className="flex w-full items-center justify-between gap-2 text-secondary font-medium text-ink-muted">
+        <span className="truncate">{label}</span>
+        {icon && <span className="shrink-0 text-pal [&_img]:size-5 [&_svg]:size-[18px]">{icon}</span>}
+      </span>
+      <span className={`mt-1.5 flex items-baseline gap-1.5 text-2xl leading-tight font-bold tabular-nums ${STAT_TONE_CLS[tone]}`}>
+        {value}
+        {suffix != null && <span className="text-sm font-medium text-ink-muted">{suffix}</span>}
+      </span>
+      {hint != null && <span className="mt-1 truncate text-xs text-ink-muted">{hint}</span>}
+    </>
+  );
+  const cls =
+    "flex min-w-0 flex-col items-start rounded-(--radius-cute) border border-line bg-card px-5 py-4 text-left shadow-(--shadow-cute)";
+  return onClick ? (
+    <button type="button" onClick={onClick} title={title} className={`${cls} transition hover:border-pal/50 active:scale-[0.99]`}>
+      {body}
+    </button>
+  ) : (
+    <div className={cls} title={title}>
+      {body}
+    </div>
+  );
+}
+
+/** KPI 卡網格:依卡片數決定寬螢幕欄數,窄螢幕自動降為 2~3 欄,避免最後一列只剩一張。 */
+export function statGrid(count: number): string {
+  const wide =
+    count >= 8 ? "xl:grid-cols-4 2xl:grid-cols-8" : count === 6 ? "lg:grid-cols-6" : count === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3";
+  return `grid grid-cols-2 gap-3 ${count % 3 === 0 ? "md:grid-cols-3" : "md:grid-cols-4"} ${wide}`;
+}
+
+/** 膠囊式分頁切換(監控台三視圖等)。 */
+export function SegmentedTabs<T extends string>({
+  items,
+  value,
+  onChange,
+  ariaLabel,
+}: {
+  items: readonly { id: T; label: ReactNode; count?: number | null }[];
+  value: T;
+  onChange: (id: T) => void;
+  ariaLabel?: string;
+}) {
+  return (
+    <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-line bg-card-soft p-1" role="tablist" aria-label={ariaLabel}>
+      {items.map((item) => {
+        const active = item.id === value;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            onClick={() => onChange(item.id)}
+            className={`inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm font-semibold transition ${
+              active ? "bg-card text-ink shadow-(--shadow-cute-hover)" : "text-ink-muted hover:text-ink"
+            }`}
+          >
+            {item.label}
+            {item.count != null && (
+              <span
+                className={`rounded-full px-2 py-px text-xs font-semibold tabular-nums ${
+                  active ? "bg-pal/14 text-pal" : "bg-card/70 text-ink-muted"
+                }`}
+              >
+                {item.count.toLocaleString()}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** 小型標籤(詞條 / 狀態),全站最小 12px。 */
+export const chipCls = "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold leading-normal";

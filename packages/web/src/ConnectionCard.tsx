@@ -45,7 +45,7 @@ export function ConnectionCard({
   return (
     <div className={`${card} flex flex-col gap-3`}>
       <div className="flex items-start justify-between gap-2">
-        <h3 className="inline-flex min-w-0 items-center gap-2 text-sm font-extrabold">
+        <h3 className="inline-flex min-w-0 items-center gap-2 text-section-title">
           <FiGlobe className="size-4 shrink-0 text-pal" /> {t("邀請朋友加入")}
         </h3>
         {onDismiss && (
@@ -73,14 +73,14 @@ export function ConnectionCard({
             key={m.id}
             type="button"
             onClick={() => setMethod(m.id)}
-            className={`rounded-xl border-2 px-3 py-2 text-left transition ${
+            className={`rounded-xl border px-3 py-2 text-left transition ${
               method === m.id ? "border-pal bg-pal/5" : "border-line bg-card-soft/40 hover:border-pal/50"
             }`}
           >
             <p className="inline-flex items-center gap-1.5 text-[13px] font-extrabold">
               {m.icon} {m.name}
             </p>
-            <p className="mt-0.5 text-[11px] leading-snug text-ink-muted">{m.tag}</p>
+            <p className="mt-0.5 text-xs leading-snug text-ink-muted">{m.tag}</p>
           </button>
         ))}
       </div>
@@ -163,7 +163,7 @@ export function ConnectionCard({
               <AddressChip address={`${info.publicIp}:${port}`} secret />
             </Section>
           )}
-          <div className="rounded-xl border-2 border-pal/40 bg-pal/5 p-3">
+          <div className="rounded-xl border border-pal/40 bg-pal/5 p-3">
             <p className="inline-flex items-center gap-2 text-[13px] font-extrabold">
               <FiGlobe className="size-4 text-pal" />
               {t("覺得麻煩?交給我們設定")}
@@ -214,7 +214,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-xl border-2 border-line p-3">
+    <div className="rounded-xl border border-line p-3">
       <p className="inline-flex items-center gap-2 text-[13px] font-extrabold">
         {icon}
         {title}
@@ -239,7 +239,7 @@ function AddressChip({ address, secret }: { address: string; secret?: boolean })
   return (
     <button
       onClick={copy}
-      className="inline-flex items-center gap-2 rounded-lg border-2 border-line bg-card-soft px-3 py-1.5 font-mono text-sm font-bold transition hover:border-pal"
+      className="inline-flex items-center gap-2 rounded-lg border border-line bg-card-soft px-3 py-1.5 font-mono text-sm font-bold transition hover:border-pal"
       title={t("點擊複製")}
     >
       <span className={hidden ? "select-none blur-[6px]" : ""}>{address}</span>

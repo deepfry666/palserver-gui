@@ -75,7 +75,7 @@ export function GiveItemsModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex shrink-0 items-center justify-between">
-          <h2 className="inline-flex items-center gap-2 text-lg font-extrabold">
+          <h2 className="inline-flex items-center gap-2 text-lg font-semibold">
             <FiPackage className="size-5 text-pal" /> {t("批量給予道具")}
           </h2>
           <button className="text-ink-muted transition hover:text-ink" onClick={onClose} aria-label={t("關閉")}>
@@ -126,7 +126,7 @@ export function GiveItemsModal({
                 />
                 <button
                   type="button"
-                  className="grid size-9 shrink-0 place-items-center rounded-xl border-2 border-line text-ink-muted transition hover:border-berry hover:text-berry disabled:opacity-40"
+                  className="grid size-9 shrink-0 place-items-center rounded-xl border border-line text-ink-muted transition hover:border-berry hover:text-berry disabled:opacity-40"
                   onClick={() => removeRow(i)}
                   disabled={rows.length === 1}
                   aria-label={t("移除")}

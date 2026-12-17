@@ -85,7 +85,7 @@ export function FindBasesModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex shrink-0 items-center justify-between">
-          <h2 className="inline-flex items-center gap-2 text-lg font-extrabold">
+          <h2 className="inline-flex items-center gap-2 text-lg font-semibold">
             <FiSearch className="size-5 text-pal" /> {t("閒置據點清理")}
           </h2>
           <button className="text-ink-muted transition hover:text-ink" onClick={onClose} aria-label={t("關閉")}>
@@ -101,7 +101,7 @@ export function FindBasesModal({
         </p>
 
         <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-2 rounded-cute border-2 border-line p-3">
+          <div className="flex flex-col gap-2 rounded-cute border border-line p-3">
             <span className="text-xs font-bold text-ink-muted">{t("一、建立佇列")}</span>
             <div className="flex flex-wrap items-end gap-2">
               <label className="flex flex-col gap-1 text-xs font-bold text-ink-muted">
@@ -142,7 +142,7 @@ export function FindBasesModal({
             </div>
           </div>
 
-          <div className="flex flex-col gap-2 rounded-cute border-2 border-line p-3">
+          <div className="flex flex-col gap-2 rounded-cute border border-line p-3">
             <span className="text-xs font-bold text-ink-muted">{t("二、逐個處理")}</span>
             <div className="flex flex-wrap gap-2">
               <button

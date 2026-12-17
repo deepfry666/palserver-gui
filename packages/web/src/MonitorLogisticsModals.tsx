@@ -189,7 +189,7 @@ export function WarehouseTakeModal({
             <div className="min-w-0">
               <h4 className="truncate text-sm font-extrabold text-ink">{t("拿進玩家背包")}</h4>
               <p className="truncate text-xs text-ink-muted">
-                {label} · <span className="font-mono font-bold text-pal">×{item.totalCount.toLocaleString()}</span>
+                {label} · <span className="font-bold text-pal">×{item.totalCount.toLocaleString()}</span>
               </p>
             </div>
           </div>
@@ -217,7 +217,7 @@ export function WarehouseTakeModal({
             <label className="inline-flex items-center gap-1.5 text-xs font-bold text-ink-muted">
               <FiUser className="size-3.5 text-pal" />
               {t("目標在線玩家")}
-              <span className="font-mono text-[11px] text-grass">({onlinePlayers.length} {t("在線")})</span>
+              <span className="text-xs text-grass">({onlinePlayers.length} {t("在線")})</span>
             </label>
             {onlinePlayers.length === 0 ? (
               <div className="rounded-lg border border-sun/45 bg-sun/10 px-3 py-2 text-xs font-semibold text-sun-text">
@@ -243,7 +243,7 @@ export function WarehouseTakeModal({
                   key={q.label}
                   type="button"
                   onClick={() => setCount(Math.max(1, Math.min(item.totalCount, q.value)))}
-                  className={`rounded-md border px-2.5 py-1 font-mono text-xs font-bold transition ${
+                  className={`rounded-md border px-2.5 py-1 text-xs font-bold transition ${
                     count === q.value
                       ? "border-pal bg-pal text-white"
                       : "border-line bg-card-soft text-ink hover:border-pal/60"
@@ -258,7 +258,7 @@ export function WarehouseTakeModal({
                 max={item.totalCount}
                 value={count}
                 onChange={(e) => setCount(Math.max(1, Math.min(item.totalCount, Number(e.target.value) || 1)))}
-                className={`${inputCls} ml-auto w-24 !py-1 text-right font-mono text-xs tabular-nums`}
+                className={`${inputCls} ml-auto w-24 !py-1 text-right text-xs tabular-nums`}
               />
             </div>
           </div>
@@ -496,9 +496,9 @@ export function PlayerInventoryDrawer({
             </EmptyState>
           ) : (
             <div className="flex flex-col gap-2">
-              <div className="flex items-center justify-between text-[11px] font-bold text-ink-muted">
+              <div className="flex items-center justify-between text-xs font-bold text-ink-muted">
                 <span>{t("Common 背包物品")}</span>
-                <span className="font-mono tabular-nums">
+                <span className="tabular-nums">
                   {inventory.usedSlots} / {inventory.slotCount} {t("格")}
                 </span>
               </div>
@@ -515,18 +515,18 @@ export function PlayerInventoryDrawer({
                       <ModalItemThumb ent={ent} size="size-8" />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-xs font-extrabold leading-tight">{label}</p>
-                        <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-ink-muted">
-                          <span className="font-mono font-extrabold text-pal tabular-nums">
+                        <div className="mt-0.5 flex items-center gap-1.5 text-xs text-ink-muted">
+                          <span className="font-extrabold text-pal tabular-nums">
                             ×{slot.count.toLocaleString()}
                           </span>
-                          <span className="font-mono text-[10px]">#{slot.slotIndex}</span>
+                          <span className="text-xs">#{slot.slotIndex}</span>
                         </div>
                       </div>
                       <button
                         type="button"
                         disabled={busyKey !== null}
                         onClick={() => void handleDepositSlot(slot.slotIndex, slot.itemId, slot.count)}
-                        className="shrink-0 rounded-md border border-line bg-card px-2 py-1 text-[11px] font-bold text-ink transition hover:border-pal hover:text-pal disabled:opacity-50"
+                        className="shrink-0 rounded-md border border-line bg-card px-2 py-1 text-xs font-bold text-ink transition hover:border-pal hover:text-pal disabled:opacity-50"
                       >
                         {slotBusy ? "…" : t("存庫")}
                       </button>
@@ -680,7 +680,7 @@ export function RestockContainerModal({
                 className="h-7 w-full rounded-lg border border-line bg-card-soft pr-2.5 pl-7 text-xs text-ink outline-none focus:border-pal"
               />
             </div>
-            <label className="inline-flex shrink-0 cursor-pointer items-center gap-1 text-[11px] font-semibold text-ink-muted">
+            <label className="inline-flex shrink-0 cursor-pointer items-center gap-1 text-xs font-semibold text-ink-muted">
               <input
                 type="checkbox"
                 checked={showAll}
@@ -718,7 +718,7 @@ export function RestockContainerModal({
                     >
                       <ModalItemThumb ent={ent} size="size-7" />
                       <span className="min-w-0 flex-1 truncate text-xs font-bold">{label}</span>
-                      <span className="font-mono text-xs font-extrabold text-pal tabular-nums">
+                      <span className="text-xs font-extrabold text-pal tabular-nums">
                         ×{it.totalCount.toLocaleString()}
                       </span>
                     </button>
@@ -739,7 +739,7 @@ export function RestockContainerModal({
                       key={n}
                       type="button"
                       onClick={() => setCount(v)}
-                      className={`rounded-md border px-2 py-1 font-mono text-xs font-bold transition ${
+                      className={`rounded-md border px-2 py-1 text-xs font-bold transition ${
                         count === v
                           ? "border-pal bg-pal text-white"
                           : "border-line bg-card-soft text-ink hover:border-pal/60"
@@ -768,7 +768,7 @@ export function RestockContainerModal({
                   onChange={(e) =>
                     setCount(Math.max(1, Math.min(selectedItem.totalCount, Number(e.target.value) || 1)))
                   }
-                  className={`${inputCls} ml-auto w-20 !py-1 text-right font-mono text-xs tabular-nums`}
+                  className={`${inputCls} ml-auto w-20 !py-1 text-right text-xs tabular-nums`}
                 />
               </div>
             </div>

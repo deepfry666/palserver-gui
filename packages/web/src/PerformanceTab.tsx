@@ -101,7 +101,7 @@ export function PerformanceTab({
     <div className="flex flex-col gap-4">
       {/* ① 純數字容器 — 所有當前數值快照 */}
       <div className={`${card} flex flex-col gap-3`}>
-        <h3 className="inline-flex items-center gap-2 text-sm font-extrabold">
+        <h3 className="inline-flex items-center gap-2 text-section-title">
           <FiActivity className="size-4 text-pal" /> {t("即時數值")}
         </h3>
         {/* 第一行:CPU / 遊戲時間 / 伺服器運行時間 */}
@@ -121,7 +121,7 @@ export function PerformanceTab({
 
       {/* ② 資源用量容器 — Meter 進度條 */}
       <div className={`${card} flex flex-col gap-4`}>
-        <h3 className="inline-flex items-center gap-2 text-sm font-extrabold">
+        <h3 className="inline-flex items-center gap-2 text-section-title">
           <FiActivity className="size-4 text-pal" /> {t("資源用量")}
         </h3>
         {stats ? (
@@ -144,7 +144,7 @@ export function PerformanceTab({
 
       {/* ③ 即時走勢容器 — 折線圖 + per-thread 框框 */}
       <div className={`${card} flex flex-col gap-4`}>
-        <h3 className="inline-flex items-center gap-2 text-sm font-extrabold">
+        <h3 className="inline-flex items-center gap-2 text-section-title">
           <FiActivity className="size-4 text-pal" /> {t("即時走勢")}
           <span className="text-xs font-normal text-ink-muted">{t("(最近約 5 分鐘)")}</span>
         </h3>
@@ -205,7 +205,7 @@ function ThreadChart({ values, lastVal }: { values: Array<number | null>; lastVa
   return (
     <div className="rounded-lg border border-line bg-card-soft p-1.5" title={lastVal == null ? undefined : `${lastVal.toFixed(0)}%`}>
       <div className="mb-0.5 flex items-baseline justify-end">
-        <span className="text-[8px] font-bold text-ink-muted">{lastVal == null ? "—" : `${lastVal.toFixed(0)}%`}</span>
+        <span className="text-xs font-bold text-ink-muted">{lastVal == null ? "—" : `${lastVal.toFixed(0)}%`}</span>
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} className="h-12 w-full" preserveAspectRatio="none">
         {segments.some((s) => s.length > 1) && (

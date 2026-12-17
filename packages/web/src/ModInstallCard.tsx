@@ -65,19 +65,19 @@ export function ModInstallCard({
         <span className="text-sm font-extrabold text-ink-muted">{title}</span>
         {titleExtra}
         {installed && (
-          <span className="inline-flex items-center gap-1 rounded-full border-[1.5px] border-grass/40 bg-grass/15 px-3 py-1 text-xs font-bold text-grass">
+          <span className="inline-flex items-center gap-1 rounded-full border border-grass/40 bg-grass/15 px-3 py-1 text-xs font-bold text-grass">
             <FiCheck className="size-3.5" />
             {t("已安裝")}{version ? ` ${version}` : ""}
           </span>
         )}
         {installed && enabled === false && (
-          <span className="rounded-full border-[1.5px] border-line bg-card-soft px-3 py-1 text-xs font-bold text-ink-muted">
+          <span className="rounded-full border border-line bg-card-soft px-3 py-1 text-xs font-bold text-ink-muted">
             {t("已停用")}
           </span>
         )}
         {installed && version && latestVersion && latestVersion !== version && (
           <span
-            className="rounded-full border-[1.5px] border-sun/40 bg-sun/10 px-3 py-1 text-xs font-bold text-sun"
+            className="rounded-full border border-sun/40 bg-sun/10 px-3 py-1 text-xs font-bold text-sun"
             title={t("改版後模組常需更新才相容;按「更新到最新版」升級")}
           >
             {t("有新版 {v}", { v: latestVersion })}
