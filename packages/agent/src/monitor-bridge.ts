@@ -524,7 +524,7 @@ export async function readLiveMonitorState(
     }
     const raw = await runtimeReadText(rec, ctx, stateRel);
     const parsed = parseLiveMonitorPayload(raw);
-    if (!parsed) return { state: null, error: "無法解析 PalMonitorBridge 狀態檔" };
+    if (!parsed) return { state: null, error: "无法解析 PalMonitorBridge 状态文件" };
     return { state: parsed, error: null };
   } catch (err) {
     return { state: null, error: err instanceof Error ? err.message : String(err) };
@@ -538,7 +538,7 @@ export async function getMonitorBridgeStatus(
   if (serverPlatform(rec) !== "windows") {
     return {
       supported: false,
-      reason: "PalMonitorBridge 僅支援 Windows 伺服器（需 UE4SS）",
+      reason: "PalMonitorBridge 仅支持 Windows 服务器（需 UE4SS）",
       ue4ssInstalled: false,
       ue4ssVersion: null,
       installed: false,
@@ -553,7 +553,7 @@ export async function getMonitorBridgeStatus(
   if (!(await runtimeExists(rec, ctx, WIN64_REL, "d"))) {
     return {
       supported: false,
-      reason: "伺服器尚未安裝完成 — 先啟動一次讓 agent 下載伺服器",
+      reason: "服务器尚未安装完成 — 先启动一次让 agent 下载服务器",
       ue4ssInstalled: false,
       ue4ssVersion: null,
       installed: false,
@@ -610,14 +610,14 @@ export async function installMonitorBridge(
 ): Promise<MonitorBridgeInstallResult> {
   const statusBefore = await getMonitorBridgeStatus(rec, ctx);
   if (!statusBefore.supported) {
-    throw Object.assign(new Error(statusBefore.reason ?? "不支援安裝 PalMonitorBridge"), { statusCode: 409 });
+    throw Object.assign(new Error(statusBefore.reason ?? "不支持安装 PalMonitorBridge"), { statusCode: 409 });
   }
 
   let ue4ssInstalledNow = false;
   if (!statusBefore.ue4ssInstalled) {
     if (opts.isServerRunning) {
       throw Object.assign(
-        new Error("尚未安裝 UE4SS；請先停止伺服器再安裝（執行中時 DLL 檔案會被鎖定）"),
+        new Error("尚未安装 UE4SS；请先停止服务器再安装（运行中时 DLL 文件会被锁定）"),
         { statusCode: 409 },
       );
     }
@@ -700,10 +700,10 @@ export async function setMonitorBridgeEnabled(
 ): Promise<MonitorBridgeStatus> {
   const status = await getMonitorBridgeStatus(rec, ctx);
   if (!status.supported) {
-    throw Object.assign(new Error(status.reason ?? "不支援 PalMonitorBridge"), { statusCode: 409 });
+    throw Object.assign(new Error(status.reason ?? "不支持 PalMonitorBridge"), { statusCode: 409 });
   }
   if (!status.installed) {
-    throw Object.assign(new Error("尚未安裝 PalMonitorBridge"), { statusCode: 404 });
+    throw Object.assign(new Error("尚未安装 PalMonitorBridge"), { statusCode: 404 });
   }
   const modsRel = await ue4ssModsRel(rec, ctx);
   const modRel = `${modsRel}/${MONITOR_BRIDGE_MOD_NAME}`;
@@ -867,43 +867,43 @@ function mapBridgeError(res: BridgeResponseEnvelope, action: MonitorBridgeComman
     Object.assign(new Error(msg), { statusCode, code: code || undefined });
 
   if (code === "PLAYER_OFFLINE") {
-    return withCode("目標玩家目前不在線，無法操作其背包（PLAYER_OFFLINE）", 409);
+    return withCode("目标玩家目前不在线，无法操作其背包（PLAYER_OFFLINE）", 409);
   }
   if (code === "INVENTORY_FULL") {
-    return withCode("目標背包或容器空間已滿，未能移入物品，源容器未扣減（INVENTORY_FULL）", 409);
+    return withCode("目标背包或容器空间已满，未能移入物品，源容器未扣减（INVENTORY_FULL）", 409);
   }
   if (code === "INSUFFICIENT_ITEMS") {
-    return withCode("源容器中可用物品數量不足或為空（INSUFFICIENT_ITEMS）", 409);
+    return withCode("源容器中可用物品数量不足或为空（INSUFFICIENT_ITEMS）", 409);
   }
   if (code === "CONTAINER_UNAVAILABLE") {
-    return withCode("目標容器目前不可操作（可能因據點休眠或容器尚未載入，CONTAINER_UNAVAILABLE）", 409);
+    return withCode("目标容器目前不可操作（可能因据点休眠或容器尚未加载，CONTAINER_UNAVAILABLE）", 409);
   }
   if (code === "NO_WAREHOUSE_CHEST") {
-    return withCode("目前據點內沒有可用的儲物箱（NO_WAREHOUSE_CHEST）", 404);
+    return withCode("目前据点内没有可用的储物箱（NO_WAREHOUSE_CHEST）", 404);
   }
   if (code === "ACTOR_HIBERNATED") {
     return withCode(
-      "據點帕魯目前處於休眠狀態（尚無玩家在據點附近載入區塊），固定指派需要活躍據點；請有玩家靠近據點後再操作",
+      "据点帕鲁目前处于休眠状态（尚无玩家在据点附近加载区块），固定指派需要活跃据点；请有玩家靠近据点后再操作",
       409,
     );
   }
   if (code === "PALBOX_FULL") {
-    return withCode("公會會長的帕魯箱已滿，無法將帕魯召回至帕魯箱", 409);
+    return withCode("公会会长的帕鲁箱已满，无法将帕鲁召回至帕鲁箱", 409);
   }
   if (code === "CAMP_NOT_FOUND" || code === "PAL_NOT_FOUND" || code === "FACILITY_NOT_FOUND") {
-    return withCode(res.error || res.message || `找不到目標對象 (${code})`, 404);
+    return withCode(res.error || res.message || `找不到目标对象 (${code})`, 404);
   }
   if (code === "INVALID_COUNT" || code === "INVALID_ITEM" || code === "INVALID_UPDATES") {
-    return withCode(res.error || res.message || `請求參數無效 (${code})`, 400);
+    return withCode(res.error || res.message || `请求参数无效 (${code})`, 400);
   }
   if (code === "ASSIGN_REJECTED") {
     return withCode(
-      "此帕魯無法固定指派至該設施（工作適性不符、等級不足或工位已滿）",
+      "此帕鲁无法固定指派至该设施（工作适性不符、等级不足或工位已满）",
       422,
     );
   }
   return withCode(
-    res.error || res.message || `監控台操作失敗 (${action}${code ? `: ${code}` : ""})`,
+    res.error || res.message || `监控台操作失败 (${action}${code ? `: ${code}` : ""})`,
     422,
   );
 }
@@ -953,7 +953,7 @@ export async function dispatchMonitorCommand(
   }
 
   throw Object.assign(
-    new Error(`PalMonitorBridge 沒有在 ${Math.round(timeoutMs / 1000)} 秒內回應操作「${cmd.action}」— 請確認伺服器與 UE4SS 正常運行`),
+    new Error(`PalMonitorBridge 未在 ${Math.round(timeoutMs / 1000)} 秒内响应操作“${cmd.action}” — 请确认服务器与 UE4SS 正常运行`),
     { statusCode: 504 },
   );
 }
@@ -984,12 +984,12 @@ export async function executeMonitorCommand(
     throw Object.assign(
       new Error(
         !status.supported
-          ? (status.reason ?? "此實例不支援 PalMonitorBridge")
+          ? (status.reason ?? "此实例不支持 PalMonitorBridge")
           : !status.installed
-            ? "尚未安裝 PalMonitorBridge — 目前為唯讀模式，請先安裝並重啟伺服器以啟用即時監控台操作"
+            ? "尚未安装 PalMonitorBridge — 当前为只读模式，请先安装并重启服务器以启用实时监控台操作"
             : !status.enabled
-              ? "PalMonitorBridge 已停用 — 請啟用並重啟伺服器"
-              : "PalMonitorBridge 目前未連線（伺服器可能已停止或尚未重啟載入模組）— 目前為唯讀模式",
+              ? "PalMonitorBridge 已停用 — 请启用并重启服务器"
+              : "PalMonitorBridge 当前未连接（服务器可能已停止或尚未重启加载模组）— 当前为只读模式",
       ),
       { statusCode: 409 },
     );

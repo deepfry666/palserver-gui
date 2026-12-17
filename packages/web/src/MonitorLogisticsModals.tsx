@@ -164,7 +164,7 @@ export function WarehouseTakeModal({
       const moved = Number((res.applied as { movedCount?: number } | undefined)?.movedCount ?? safeCount);
       const deductions = (res.applied as { deductions?: Array<{ count: number }> } | undefined)?.deductions ?? [];
       const targetPlayer = onlinePlayers.find((p) => p.playerUId === playerUId)?.playerName ?? playerUId.slice(0, 8);
-      const suffix = deductions.length > 0 ? `（扣減 ${deductions.length} 箱）` : "";
+      const suffix = deductions.length > 0 ? t("（扣減 {n} 箱）", { n: deductions.length }) : "";
       onSuccess(t("已原子搬運 {n} × {item} 至 {player}{suffix}", { n: moved, item: label, player: targetPlayer, suffix }));
       onClose();
     } catch (e) {

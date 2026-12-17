@@ -254,7 +254,7 @@ export function DiscordBotTab({ client, instanceId }: { client: AgentClient; ins
       [
         "DISCORD_TOKEN=（你的 bot token）",
         `AGENT_URL=${agentUrl}`,
-        "AGENT_TOKEN=（貼上下方的存取權杖）",
+        t("AGENT_TOKEN=（貼上下方的存取權杖）"),
         `AGENT_INSTANCE_ID=${instanceId}`,
       ].join("\n"),
     [agentUrl, instanceId],

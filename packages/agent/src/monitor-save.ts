@@ -704,7 +704,7 @@ class MonitorStreamAnalyzer {
         if (e.groupType !== "EPalGroupType::Guild") break;
         this.guilds.push({
           groupId: e.groupId ? formatGuid(e.groupId) : "",
-          name: e.guildName || "(未命名公會)",
+          name: e.guildName || "(未命名公会)",
           baseCampLevel: e.guildBaseCampLevel ?? null,
           baseIds: (e.guildBaseIds ?? []).map(formatGuid),
         });
@@ -1234,7 +1234,7 @@ async function runStreamPass(
     const parser = parserStream({ packValues: true, streamValues: false });
     parser.on("data", (t: Token) => analyzer.token(t));
     parser.on("end", () => resolve(analyzer.result()));
-    parser.on("error", (err: Error) => reject(new Error(`Level.sav JSON 解析失敗: ${err.message}`)));
+    parser.on("error", (err: Error) => reject(new Error(`Level.sav JSON 解析失败: ${err.message}`)));
     source.on("error", (err: Error) => reject(err));
     source.pipe(parser);
   });
@@ -2589,17 +2589,17 @@ function runPalsavConvert(bin: string, savPath: string, jsonPath: string): Promi
     });
     const timer = setTimeout(() => {
       child.kill();
-      reject(new Error(`Level.sav 轉換逾時（超過 ${CONVERT_TIMEOUT_MS / 60_000} 分鐘）`));
+      reject(new Error(`Level.sav 转换超时（超过 ${CONVERT_TIMEOUT_MS / 60_000} 分钟）`));
     }, CONVERT_TIMEOUT_MS);
     child.on("error", (err) => {
       clearTimeout(timer);
-      reject(new Error(`無法執行 palsav 工具: ${err.message}`));
+      reject(new Error(`无法执行 palsav 工具: ${err.message}`));
     });
     child.on("close", (code) => {
       clearTimeout(timer);
       if (code === 0 && fs.existsSync(jsonPath)) return resolve();
       const tail = stderrTail.join("").slice(-400).trim();
-      reject(new Error(`Level.sav 轉換失敗 (exit ${code})${tail ? `: ${tail}` : ""}`));
+      reject(new Error(`Level.sav 转换失败 (exit ${code})${tail ? `: ${tail}` : ""}`));
     });
   });
 }
@@ -2727,7 +2727,7 @@ export function createLevelMonitorLoader(deps?: { convertFn?: LevelConvertFn }) 
         levelSavMtime: null,
         parsedAt: null,
         cached: false,
-        error: "k8s 後端暫不支援直接讀取 Level.sav 監控台快照",
+        error: "k8s 后端暂不支持直接读取 Level.sav 监控台快照",
       };
     }
     const worldGuid = opts.worldGuid ?? (await activeWorldGuidAsync(rec, ctx));
@@ -2739,7 +2739,7 @@ export function createLevelMonitorLoader(deps?: { convertFn?: LevelConvertFn }) 
         levelSavMtime: null,
         parsedAt: null,
         cached: false,
-        error: "尚未偵測到啟用中的世界存檔",
+        error: "尚未检测到启用中的世界存档",
       };
     }
 
@@ -2765,7 +2765,7 @@ export function createLevelMonitorLoader(deps?: { convertFn?: LevelConvertFn }) 
         levelSavMtime: fs.statSync(levelSavPath).mtime.toISOString(),
         parsedAt: null,
         cached: false,
-        error: support.reason ?? "此平台不支援 palsav 解析",
+        error: support.reason ?? "此平台不支持 palsav 解析",
       };
     }
 

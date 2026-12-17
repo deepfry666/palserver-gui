@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { GiSheep, GiEggClutch } from "react-icons/gi";
-import { FiActivity, FiAlertTriangle, FiClock, FiCpu, FiDownload, FiFolder, FiHardDrive, FiHeart, FiHelpCircle, FiPlus, FiServer, FiSettings, FiUsers, FiZap } from "react-icons/fi";
+import { FiActivity, FiAlertTriangle, FiClock, FiCpu, FiDownload, FiFolder, FiHardDrive, FiHelpCircle, FiPlus, FiServer, FiSettings, FiUsers, FiZap } from "react-icons/fi";
 import type { Backend, ExternalWorldCandidate, InstanceStats, InstanceSummary, LiveStatus } from "@palserver/shared";
 import {
   DndContext,
@@ -25,13 +25,11 @@ import { MapTab } from "./MapTab";
 import { ConnectFlow } from "./ConnectFlow";
 import { SettingsModal } from "./SettingsModal";
 import { SystemReviewCard } from "./SystemReviewCard";
-import { CreditsModal } from "./CreditsModal";
 import { InstanceDetailPage } from "./InstanceDetail";
-import { Mascot } from "./Mascot";
 import { DirectoryPicker } from "./DirectoryPicker";
 import { AnnouncementPopup } from "./AnnouncementModal";
 import { ImportSaveModal } from "./ImportSaveModal";
-import { OPEN_SETTINGS_EVENT, SiteFooter } from "./SiteFooter";
+import { OPEN_SETTINGS_EVENT } from "./SiteFooter";
 import { ThemeToggle } from "./theme";
 import { LangSelect, useI18n, t as translate } from "./i18n";
 import { fmtBytes, fmtDuration, knownCpuSample } from "./PerformanceTab";
@@ -67,7 +65,6 @@ export default function App() {
           }}
         />
       )}
-      <SiteFooter conn={conn} />
     </>
   );
 }
@@ -99,9 +96,8 @@ function Shell({ conn, onDisconnect }: { conn: Connection; onDisconnect: () => v
   const client = useRef(new AgentClient(conn, onDisconnect)).current;
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showSettings, setShowSettings] = useState(false);
-  const [showCredits, setShowCredits] = useState(false);
 
-  // 左下角「有新版本」小提醒點下去 → 打開設定視窗(裡頭有 GUI 更新區塊)。
+  // 外部觸發打開設定視窗事件。
   useEffect(() => {
     const open = () => setShowSettings(true);
     window.addEventListener(OPEN_SETTINGS_EVENT, open);
@@ -113,7 +109,6 @@ function Shell({ conn, onDisconnect }: { conn: Connection; onDisconnect: () => v
       {showSettings && (
         <SettingsModal client={client} conn={conn} onClose={() => setShowSettings(false)} />
       )}
-      {showCredits && <CreditsModal onClose={() => setShowCredits(false)} />}
       {selectedId ? (
         <div data-content-root className="min-h-screen bg-sky-soft">
           <InstanceDetailPage
@@ -149,14 +144,6 @@ function Shell({ conn, onDisconnect }: { conn: Connection; onDisconnect: () => v
               >
                 <FiHelpCircle className="size-3.5" /> <span className="hidden sm:inline">{t("常見問題")}</span>
               </a>
-              <button
-                className={`${btnGhost} inline-flex h-8 items-center gap-1.5 !px-2.5`}
-                onClick={() => setShowCredits(true)}
-                data-testid="open-credits"
-                title={t("感謝名單")}
-              >
-                <FiHeart className="size-3.5" /> <span className="hidden sm:inline">{t("感謝名單")}</span>
-              </button>
               <button
                 className={`${btnGhost} inline-flex h-8 items-center gap-1.5 !px-2.5`}
                 onClick={() => setShowSettings(true)}
@@ -290,7 +277,6 @@ function Dashboard({ client, onOpen }: { client: AgentClient; onOpen: (id: strin
 
   return (
     <>
-      <Mascot />
       <AnnouncementPopup />
       {error && <p className={errorCls}>{error}</p>}
       {/* 與實例內頁的標題列(啟動/日誌那排)同一水平線:上方不留 margin;
