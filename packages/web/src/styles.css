@@ -462,14 +462,14 @@ body {
 }
 .pmap-boss .pmap-boss-lv {
   position: absolute;
-  bottom: -6px;
+  bottom: -8px;
   left: 50%;
   transform: translateX(-50%);
-  min-width: 20px;
-  padding: 0 4px;
-  font-size: 10px;
+  min-width: 22px;
+  padding: 0 5px;
+  font-size: 12px;
   font-weight: 800;
-  line-height: 14px;
+  line-height: 16px;
   text-align: center;
   color: #fff;
   background: #e05b5b;
