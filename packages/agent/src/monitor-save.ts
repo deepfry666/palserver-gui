@@ -1543,8 +1543,15 @@ function assembleSaveData(raw: ParsedLevelMonitorRaw): LevelMonitorSaveData {
         const completed = target != null && remain != null ? Math.max(0, target - remain) : null;
         const workAmt = mo.workAmount ?? linkedWorks[0]?.workAmount ?? null;
         const reqAmt = mo.requiredWorkAmount ?? linkedWorks[0]?.requiredWorkAmount ?? null;
+        const isLoopTarget = target != null && target >= 9000;
         let progressPct: number | null = null;
-        if (target != null && target > 0 && completed != null) {
+        if (isLoopTarget) {
+          // Huge/loop queue (e.g. 9813/9999): completed/target is misleadingly 0%;
+          // report single-item work progress if available, otherwise null.
+          if (reqAmt != null && reqAmt > 0 && workAmt != null && workAmt > 0) {
+            progressPct = Math.min(100, Math.round((workAmt / reqAmt) * 100));
+          }
+        } else if (target != null && target > 0 && completed != null) {
           progressPct = Math.min(100, Math.round((completed / target) * 100));
         } else if (reqAmt != null && reqAmt > 0 && workAmt != null) {
           progressPct = Math.min(100, Math.round((workAmt / reqAmt) * 100));

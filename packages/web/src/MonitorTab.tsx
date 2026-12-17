@@ -68,6 +68,7 @@ import {
   type MonitorAlert,
   type MonitorBaseCamp,
   type MonitorBatchSuitabilityEntry,
+  type MonitorCraftingStation,
   type MonitorFacility,
   type MonitorFacilityCategory,
   type MonitorItemStack,
@@ -606,16 +607,20 @@ const FACILITY_PATTERNS: [RegExp, string][] = [
   [/ItemChest/i, "儲物箱"],
 ];
 
-function localizeFacilityName(mapObjectId: string): string {
+function facilityPatternKey(mapObjectId: string): string {
   const clean = mapObjectId
     .replace(/^PalBaseCamp_Work_/i, "")
     .replace(/^BP_BuildObject_/i, "")
     .replace(/_C$/i, "")
     .trim();
   for (const [re, label] of FACILITY_PATTERNS) {
-    if (re.test(clean) || re.test(mapObjectId)) return t(label);
+    if (re.test(clean) || re.test(mapObjectId)) return label;
   }
   return clean.replace(/_/g, " ") || mapObjectId;
+}
+
+function localizeFacilityName(mapObjectId: string): string {
+  return t(facilityPatternKey(mapObjectId));
 }
 
 const FACILITY_CATEGORY_COLOR: Record<MonitorFacilityCategory, string> = {
@@ -772,19 +777,23 @@ export function MonitorTab({
   client,
   instanceId,
   running,
+  devSnapshot,
 }: {
   client: AgentClient;
   instanceId: string;
   running: boolean;
+  devSnapshot?: MonitorSnapshot;
 }) {
   useI18n();
   const gameData = useGameData();
   const itemLowerMap = useMemo(() => buildItemLowerMap(gameData), [gameData]);
 
-  const [snapshot, setSnapshot] = useState<MonitorSnapshot | null>(null);
+  const [snapshot, setSnapshot] = useState<MonitorSnapshot | null>(() =>
+    import.meta.env.DEV && devSnapshot ? devSnapshot : null,
+  );
   const [selectedCampId, setSelectedCampId] = useState<string>("");
-  const [autoRefresh, setAutoRefresh] = useState(true);
-  const [loading, setLoading] = useState(true);
+  const [autoRefresh, setAutoRefresh] = useState(() => !(import.meta.env.DEV && devSnapshot));
+  const [loading, setLoading] = useState(() => !(import.meta.env.DEV && devSnapshot));
   const [refreshing, setRefreshing] = useState(false);
   const [bridgeBusy, setBridgeBusy] = useState(false);
   const [bridgeOpen, setBridgeOpen] = useState(false);
@@ -924,9 +933,14 @@ export function MonitorTab({
 
   // 首次載入
   useEffect(() => {
+    if (import.meta.env.DEV && devSnapshot) {
+      setSnapshot(devSnapshot);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     void fetchSnapshot(false, false);
-  }, [fetchSnapshot]);
+  }, [fetchSnapshot, devSnapshot]);
 
   // 自動更新（每 5 秒，執行寫入操作期間跳過以免畫面跳動）
   useEffect(() => {
@@ -2485,11 +2499,11 @@ export function MonitorTab({
           )}
 
           {/* ════════════════════════════════════════════════════════════════
-              Section C & D: Tighter Production, Logistics & 2D Live Map
+              Section C & D: Compact Production, Logistics & 2D Live Map
              ════════════════════════════════════════════════════════════════ */}
           {showOps && (
-            <div ref={opsRef} className="flex flex-col gap-3">
-              {/* Production Sites & Crafting Stations with Assigned Pal Chips */}
+            <div ref={opsRef} className="flex scroll-mt-16 flex-col gap-2.5">
+              {/* Production Sites & Crafting Stations — High-Density Compact Lists */}
               <ProductionFacilitiesPair
                 camp={camp}
                 workers={workers}
@@ -2504,9 +2518,9 @@ export function MonitorTab({
                 onCollectToPlayer={onCollectProductionToPlayer}
               />
 
-              {/* Logistics + Special Facilities + 2D Base Camp Live Map */}
-              <div className="grid grid-cols-1 items-stretch gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.02fr)]">
-                <CompactLogisticsCard
+              {/* Bottom 2-Column Layout: Left Compact Logistics & Systems, Right Dedicated 2D Map */}
+              <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)]">
+                <CompactLogisticsAndFacilitiesCard
                   camp={camp}
                   gameData={gameData}
                   itemLowerMap={itemLowerMap}
@@ -2514,15 +2528,7 @@ export function MonitorTab({
                   canWrite={canWrite}
                   onOpenRestock={setRestockTarget}
                 />
-                <CompactSpecialFacilitiesCard
-                  camp={camp}
-                  gameData={gameData}
-                  itemLowerMap={itemLowerMap}
-                  highlightAnchor={highlightAnchor}
-                  canWrite={canWrite}
-                  onOpenRestock={setRestockTarget}
-                />
-                <div ref={mapRef}>
+                <div ref={mapRef} className="scroll-mt-16">
                   <BaseCampMapCard
                     camp={camp}
                     campHibernated={campHibernated}
@@ -2546,7 +2552,7 @@ export function MonitorTab({
               Section E: Compact Warehouse Chest Search
              ════════════════════════════════════════════════════════════════ */}
           {showWarehouse && (
-            <section ref={warehouseRef} className={`${surfaceCard} flex flex-col gap-3 p-3.5`}>
+            <section ref={warehouseRef} className={`${surfaceCard} flex scroll-mt-16 flex-col gap-3 p-3.5`}>
               <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
                   <h3 className="inline-flex shrink-0 items-center gap-1.5 text-[13px] font-extrabold">
@@ -4198,29 +4204,35 @@ function AlertStrip({
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   Section D (Part 1): Production Facilities & Crafting Stations (with Assigned Pals!)
+   Section D (Part 1): Production Facilities & Crafting Stations — Compact Lists
    ═══════════════════════════════════════════════════════════════════════════ */
 
 function AssignedPalChips({
   pals,
   gameData,
+  max = 2,
 }: {
   pals: MonitorWorkerPal[];
   gameData: GameData | null;
+  max?: number;
 }) {
-  if (pals.length === 0) return null;
+  if (pals.length === 0) {
+    return <span className="text-xs text-ink-muted/55">—</span>;
+  }
+  const shown = pals.slice(0, max);
+  const overflow = pals.length - shown.length;
   return (
     <div className="flex flex-wrap items-center gap-1">
-      {pals.map((pal) => {
+      {shown.map((pal) => {
         const hit = findCharacter(gameData, pal.characterId);
         const name = pal.nickname || (hit ? displayName(hit.entity) : pal.characterId);
         return (
           <span
             key={pal.instanceId}
-            className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-1.5 py-0.5 text-[10px] font-bold text-ink"
+            className="inline-flex items-center gap-1 rounded-full border border-line/90 bg-card-soft/75 py-0.5 pl-0.5 pr-1.5 text-[11px] font-medium text-ink"
             title={`${name} Lv.${pal.level}`}
           >
-            <span className="grid size-4 shrink-0 place-items-center overflow-hidden rounded-full bg-card-soft">
+            <span className="grid size-4 shrink-0 place-items-center overflow-hidden rounded-full bg-card">
               {hit?.iconUrl ? (
                 <img src={hit.iconUrl} alt="" className="size-full object-cover" />
               ) : (
@@ -4231,6 +4243,11 @@ function AssignedPalChips({
           </span>
         );
       })}
+      {overflow > 0 && (
+        <span className="rounded-full bg-card-soft px-1.5 py-0.5 text-[10px] font-semibold text-ink-muted tabular-nums">
+          +{overflow}
+        </span>
+      )}
     </div>
   );
 }
@@ -4256,6 +4273,147 @@ function resolveFacilityWorkers(
   }
   return out;
 }
+
+/** 依名稱合併重複項目，輸出如「伐木場 II、家畜牧場、番茄農園×3、生菜農園×2」。 */
+function formatGroupedNames(names: string[], maxGroups = 8): string {
+  const counts = new Map<string, number>();
+  for (const n of names) {
+    counts.set(n, (counts.get(n) ?? 0) + 1);
+  }
+  const entries = [...counts.entries()];
+  const shown = entries.slice(0, maxGroups).map(([name, count]) => (count > 1 ? `${name}×${count}` : name));
+  if (entries.length > maxGroups) {
+    shown.push(`+${entries.length - maxGroups}`);
+  }
+  return shown.join("、");
+}
+
+type CraftingStationStatus = "producing" | "missing_materials" | "no_pal" | "done_stock" | "idle";
+
+const CRAFTING_STATUS_ORDER: Record<CraftingStationStatus, number> = {
+  producing: 0,
+  missing_materials: 1,
+  no_pal: 2,
+  done_stock: 3,
+  idle: 4,
+};
+
+const LOOP_TARGET_THRESHOLD = 9000;
+
+function isLoopCraftTarget(targetCount: number | null): boolean {
+  return targetCount !== null && targetCount >= LOOP_TARGET_THRESHOLD;
+}
+
+function classifyCraftingStation(
+  st: MonitorCraftingStation,
+  assignedPals: MonitorWorkerPal[],
+): CraftingStationStatus {
+  if (!st.activeRecipeId) {
+    return st.outputItems.length > 0 ? "done_stock" : "idle";
+  }
+  if (
+    (st.targetCount !== null && st.targetCount <= 0) ||
+    (st.remainingCount !== null &&
+      st.remainingCount <= 0 &&
+      (st.completedCount ?? 0) === 0 &&
+      st.outputItems.length === 0)
+  ) {
+    return "missing_materials";
+  }
+  if (assignedPals.length > 0) {
+    return "producing";
+  }
+  return "no_pal";
+}
+
+function CraftingStatusPill({ status }: { status: CraftingStationStatus }) {
+  if (status === "producing") {
+    return (
+      <span className="inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold bg-grass/12 text-grass">
+        <span className="size-1.5 rounded-full bg-grass" />
+        {t("生產中")}
+      </span>
+    );
+  }
+  if (status === "missing_materials") {
+    return (
+      <span className="inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold bg-berry/12 text-berry">
+        <span className="size-1.5 rounded-full bg-berry" />
+        {t("缺材料")}
+      </span>
+    );
+  }
+  if (status === "no_pal") {
+    return (
+      <span className="inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold bg-sun/12 text-sun-text">
+        <span className="size-1.5 rounded-full bg-sun" />
+        {t("無帕魯")}
+      </span>
+    );
+  }
+  if (status === "done_stock") {
+    return (
+      <span className="inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold bg-pal/12 text-pal">
+        {t("待收取")}
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex shrink-0 items-center rounded px-1.5 py-0.5 text-[10px] font-medium bg-card-soft text-ink-muted">
+      {t("空閒")}
+    </span>
+  );
+}
+
+function CraftingProgressCell({
+  status,
+  isLoop,
+  completedCount,
+  targetCount,
+  progressPct,
+}: {
+  status: CraftingStationStatus;
+  isLoop: boolean;
+  completedCount: number | null;
+  targetCount: number | null;
+  progressPct: number | null;
+}) {
+  const showBar = status === "producing" && progressPct !== null && progressPct > 0;
+  let detailLabel: string | null = null;
+  if (status === "missing_materials" || status === "done_stock" || status === "idle") {
+    detailLabel = null;
+  } else if (isLoop) {
+    detailLabel = t("循環生產");
+  } else if (targetCount !== null && targetCount > 0) {
+    detailLabel = t("已產 {done} / {total}", {
+      done: (completedCount ?? 0).toLocaleString(),
+      total: targetCount.toLocaleString(),
+    });
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
+      <CraftingStatusPill status={status} />
+      {detailLabel && <span className="whitespace-nowrap text-[11px] text-ink-muted">{detailLabel}</span>}
+      {showBar && (
+        <div className="flex items-center gap-1.5">
+          <div className="h-1.5 w-14 overflow-hidden rounded-full bg-line">
+            <div
+              className="h-full rounded-full bg-pal transition-[width]"
+              style={{ width: `${Math.max(0, Math.min(100, progressPct!))}%` }}
+            />
+          </div>
+          <span className="text-[11px] font-medium text-ink-muted tabular-nums">
+            {Math.round(progressPct!)}%
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const compactActionBtnCls =
+  "inline-flex h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-line bg-card px-2 text-[11px] font-medium text-ink transition hover:border-pal/60 hover:text-pal disabled:opacity-40";
 
 function ProductionFacilitiesPair({
   camp,
@@ -4283,43 +4441,55 @@ function ProductionFacilitiesPair({
   onCollectToPlayer: (site: MonitorProductionSite) => void;
 }) {
   const { production } = camp;
-  const [showEmptyIncubators, setShowEmptyIncubators] = useState(false);
-
-  const { activeIncubators, emptyIncubators } = useMemo(() => {
-    const active: typeof production.incubators = [];
-    const empty: typeof production.incubators = [];
-    for (const inc of production.incubators) {
-      if (inc.eggItemId || inc.ready) active.push(inc);
-      else empty.push(inc);
-    }
-    active.sort((a, b) => Number(b.ready) - Number(a.ready));
-    return { activeIncubators: active, emptyIncubators: empty };
-  }, [production.incubators]);
-  const collapseEmptyIncubators = emptyIncubators.length > 2;
-  const visibleIncubators =
-    !collapseEmptyIncubators || showEmptyIncubators
-      ? [...activeIncubators, ...emptyIncubators]
-      : activeIncubators;
+  const [showIdleGathering, setShowIdleGathering] = useState(false);
   const [showIdleStations, setShowIdleStations] = useState(false);
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
 
-  const sortedGatheringSites = useMemo(() => {
-    return [...production.gatheringSites].sort((a, b) => {
-      if (a.isFull9999 !== b.isFull9999) return a.isFull9999 ? -1 : 1;
-      return b.totalCount - a.totalCount;
+  const toggleGroup = (key: string) =>
+    setExpandedGroups((prev) => ({ ...prev, [key]: !prev[key] }));
+
+  // 1. Gathering sites: split into active (has output/stock) vs idle (0 output)
+  const { activeSites, idleSites, fullSitesCount } = useMemo(() => {
+    const active: Array<{ site: MonitorProductionSite; assignedPals: MonitorWorkerPal[] }> = [];
+    const idle: Array<{ site: MonitorProductionSite; assignedPals: MonitorWorkerPal[] }> = [];
+    let full = 0;
+    for (const site of production.gatheringSites) {
+      if (site.isFull9999) full += 1;
+      const assignedPals = resolveFacilityWorkers(
+        site.facilityId,
+        site.assignedWorkers,
+        workers,
+        workerById,
+      );
+      if (site.totalCount > 0 || site.items.length > 0) {
+        active.push({ site, assignedPals });
+      } else {
+        idle.push({ site, assignedPals });
+      }
+    }
+    active.sort((a, b) => {
+      if (a.site.isFull9999 !== b.site.isFull9999) return a.site.isFull9999 ? -1 : 1;
+      return b.site.totalCount - a.site.totalCount;
     });
-  }, [production.gatheringSites]);
+    return { activeSites: active, idleSites: idle, fullSitesCount: full };
+  }, [production.gatheringSites, workers, workerById]);
 
-  const fullSitesCount = production.gatheringSites.filter((s) => s.isFull9999).length;
+  const idleGatheringSummary = formatGroupedNames(
+    idleSites.map((x) => localizeFacilityName(x.site.mapObjectId)),
+  );
 
-  const { activeStations, idleStations } = useMemo(() => {
-    const active: Array<{
-      station: (typeof production.craftingStations)[number];
+  // 2. Crafting stations: classify status accurately + group same facility type & recipe
+  const { stationGroups, idleStations, statusCounts } = useMemo(() => {
+    type Entry = {
+      station: MonitorCraftingStation;
       assignedPals: MonitorWorkerPal[];
-    }> = [];
-    const idle: Array<{
-      station: (typeof production.craftingStations)[number];
-      assignedPals: MonitorWorkerPal[];
-    }> = [];
+      status: CraftingStationStatus;
+      facilityKey: string;
+    };
+    const nonIdle: Entry[] = [];
+    const idle: Entry[] = [];
+    const counts = { producing: 0, missing_materials: 0, no_pal: 0, idle: 0 };
+
     for (const st of production.craftingStations) {
       const assignedPals = resolveFacilityWorkers(
         st.facilityId,
@@ -4327,293 +4497,560 @@ function ProductionFacilitiesPair({
         workers,
         workerById,
       );
-      const isBusy =
-        Boolean(st.activeRecipeId) ||
-        st.progressPct !== null ||
-        st.outputItems.length > 0 ||
-        assignedPals.length > 0;
-      if (isBusy) {
-        active.push({ station: st, assignedPals });
+      const status = classifyCraftingStation(st, assignedPals);
+      const entry: Entry = {
+        station: st,
+        assignedPals,
+        status,
+        facilityKey: facilityPatternKey(st.mapObjectId),
+      };
+      if (status === "idle") {
+        counts.idle += 1;
+        idle.push(entry);
       } else {
-        idle.push({ station: st, assignedPals });
+        if (status === "producing") counts.producing += 1;
+        else if (status === "missing_materials") counts.missing_materials += 1;
+        else if (status === "no_pal") counts.no_pal += 1;
+        nonIdle.push(entry);
       }
     }
-    return { activeStations: active, idleStations: idle };
+
+    // Group by language-independent facility key + activeRecipeId
+    const map = new Map<string, Entry[]>();
+    for (const entry of nonIdle) {
+      const key = `${entry.facilityKey}::${entry.station.activeRecipeId ?? "__none__"}`;
+      const list = map.get(key);
+      if (list) list.push(entry);
+      else map.set(key, [entry]);
+    }
+
+    const groups = [...map.entries()].map(([key, entries]) => {
+      // Determine dominant status for sorting & group badge
+      const sortedByStatus = [...entries].sort(
+        (a, b) => CRAFTING_STATUS_ORDER[a.status] - CRAFTING_STATUS_ORDER[b.status],
+      );
+      const primaryStatus = sortedByStatus[0].status;
+      // Deduplicate assigned pals across group
+      const seenPal = new Set<string>();
+      const allPals: MonitorWorkerPal[] = [];
+      for (const e of entries) {
+        for (const p of e.assignedPals) {
+          if (!seenPal.has(p.instanceId)) {
+            seenPal.add(p.instanceId);
+            allPals.push(p);
+          }
+        }
+      }
+      // Aggregate output items
+      const outAgg = new Map<string, number>();
+      for (const e of entries) {
+        for (const it of e.station.outputItems) {
+          outAgg.set(it.itemId, (outAgg.get(it.itemId) ?? 0) + it.count);
+        }
+      }
+      const totalOutputs: MonitorItemStack[] = [...outAgg.entries()].map(([itemId, count]) => ({
+        itemId,
+        count,
+      }));
+      // Aggregate progress
+      const anyLoop = entries.some((e) => isLoopCraftTarget(e.station.targetCount));
+      let groupCompleted: number | null = null;
+      let groupTarget: number | null = null;
+      let groupProgressPct: number | null = null;
+      if (anyLoop) {
+        const pcts = entries
+          .map((e) => e.station.progressPct)
+          .filter((p): p is number => p !== null && p > 0);
+        groupProgressPct =
+          pcts.length > 0 ? Math.round(pcts.reduce((s, p) => s + p, 0) / pcts.length) : null;
+      } else {
+        const finite = entries.filter(
+          (e) => e.station.targetCount !== null && e.station.targetCount > 0,
+        );
+        if (finite.length > 0) {
+          groupCompleted = finite.reduce((s, e) => s + (e.station.completedCount ?? 0), 0);
+          groupTarget = finite.reduce((s, e) => s + (e.station.targetCount ?? 0), 0);
+          if (groupTarget > 0 && groupCompleted > 0) {
+            groupProgressPct = Math.min(100, Math.round((groupCompleted / groupTarget) * 100));
+          } else {
+            const pcts = finite
+              .map((e) => e.station.progressPct)
+              .filter((p): p is number => p !== null && p > 0);
+            groupProgressPct =
+              pcts.length > 0 ? Math.round(pcts.reduce((s, p) => s + p, 0) / pcts.length) : null;
+          }
+        }
+      }
+
+      return {
+        key,
+        facilityKey: entries[0].facilityKey,
+        activeRecipeId: entries[0].station.activeRecipeId,
+        entries,
+        primaryStatus,
+        allPals,
+        totalOutputs,
+        anyLoop,
+        groupCompleted,
+        groupTarget,
+        groupProgressPct,
+      };
+    });
+
+    groups.sort(
+      (a, b) => CRAFTING_STATUS_ORDER[a.primaryStatus] - CRAFTING_STATUS_ORDER[b.primaryStatus],
+    );
+
+    return { stationGroups: groups, idleStations: idle, statusCounts: counts };
   }, [production.craftingStations, workers, workerById]);
 
+  const idleStationsSummary = formatGroupedNames(idleStations.map((x) => t(x.facilityKey)));
+
   return (
-    <div className="flex flex-col gap-3">
-      {/* 1. Resource Gathering Sites — High-Density Responsive Multi-Column Grid */}
-      <div
+    <div className="flex flex-col gap-2.5">
+      {/* 1. Resource Gathering Sites — Compact List */}
+      <section
         data-monitor-anchor="gathering"
-        className={`${surfaceCard} flex flex-col gap-2.5 p-3.5 ${highlightAnchor === "gathering" ? "console-flash" : ""}`}
+        className={`${surfaceCard} scroll-mt-16 overflow-hidden ${highlightAnchor === "gathering" ? "console-flash" : ""}`}
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h4 className="inline-flex items-center gap-1.5 text-[13px] font-extrabold">
-            <GiOre className="size-4 text-pal" />
-            {t("資源採集與農牧設施")}
-            <span className="rounded-full bg-card-soft px-2 py-0.5 font-mono text-[11px] font-bold text-ink-muted tabular-nums">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3.5 py-1.5">
+          <div className="flex items-center gap-2">
+            <h4 className="inline-flex items-center gap-1.5 text-[13px] font-bold text-ink">
+              <GiOre className="size-4 text-pal" />
+              {t("資源採集與農牧設施")}
+            </h4>
+            <span className="rounded bg-card-soft px-1.5 py-0.5 text-[11px] font-semibold text-ink-muted tabular-nums">
               {production.gatheringSites.length}
             </span>
-          </h4>
+          </div>
           {fullSitesCount > 0 && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-sun/55 bg-sun/15 px-2 py-0.5 text-[11px] font-extrabold text-sun-text">
+            <span className="inline-flex items-center gap-1 rounded border border-sun/40 bg-sun/12 px-2 py-0.5 text-[11px] font-semibold text-sun-text tabular-nums">
               <FiAlertTriangle className="size-3" />
-              {t("{n} 座達 9999 滿倉", { n: fullSitesCount })}
+              {t("滿倉 {n}", { n: fullSitesCount })}
             </span>
           )}
         </div>
 
-        {sortedGatheringSites.length === 0 ? (
-          <EmptyState compact>{t("尚未偵測到採礦、伐木或農牧設施。")}</EmptyState>
+        {production.gatheringSites.length === 0 ? (
+          <div className="p-3">
+            <EmptyState compact>{t("尚未偵測到採礦、伐木或農牧設施。")}</EmptyState>
+          </div>
         ) : (
-          <div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
-            {sortedGatheringSites.map((site) => {
-              const assignedPals = resolveFacilityWorkers(
-                site.facilityId,
-                site.assignedWorkers,
-                workers,
-                workerById,
-              );
-              return (
-                <div
-                  key={site.facilityId}
-                  className={`flex flex-col gap-1.5 rounded-xl border px-2.5 py-2 ${
-                    site.isFull9999
-                      ? "border-sun/60 bg-sun/8"
-                      : "border-line/85 bg-card-soft/50"
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                      <span className="truncate text-xs font-extrabold">
-                        {localizeFacilityName(site.mapObjectId)}
+          <div className="divide-y divide-line/75">
+            {/* Column Header (Desktop) */}
+            {activeSites.length > 0 && (
+              <div className="hidden items-center gap-3 bg-card-soft/55 px-3.5 py-1.5 text-[11px] font-semibold text-ink-muted md:grid md:grid-cols-[minmax(130px,1.15fr)_minmax(110px,0.95fr)_minmax(140px,1.25fr)_minmax(100px,0.8fr)_auto]">
+                <span>{t("設施名")}</span>
+                <span>{t("工作帕魯")}</span>
+                <span>{t("產出")}</span>
+                <span className="text-right">{t("庫存")}</span>
+                <span className="w-[152px] text-right">{t("操作")}</span>
+              </div>
+            )}
+
+            {/* Active Gathering Rows */}
+            {activeSites.map(({ site, assignedPals }) => (
+              <div
+                key={site.facilityId}
+                className="flex flex-col gap-1.5 px-3.5 py-1 transition-colors hover:bg-card-soft/45 md:grid md:min-h-[34px] md:grid-cols-[minmax(130px,1.15fr)_minmax(110px,0.95fr)_minmax(140px,1.25fr)_minmax(100px,0.8fr)_auto] md:items-center md:gap-3"
+              >
+                {/* Line 1 on mobile: Facility + Stock */}
+                <div className="flex min-w-0 items-center justify-between gap-2 md:block">
+                  <span className="truncate text-xs font-semibold text-ink">
+                    {localizeFacilityName(site.mapObjectId)}
+                  </span>
+                  <div className="flex shrink-0 items-center gap-1.5 md:hidden">
+                    {site.isFull9999 && (
+                      <span className="rounded border border-sun/45 bg-sun/12 px-1.5 py-0.5 text-[10px] font-semibold text-sun-text">
+                        {t("滿倉")}
                       </span>
-                      <AssignedPalChips pals={assignedPals} gameData={gameData} />
-                    </div>
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      {site.isFull9999 && (
-                        <span className="whitespace-nowrap rounded-full bg-sun px-1.5 py-0.5 font-mono text-[10px] font-black text-white">
-                          9999 {t("滿倉")}
-                        </span>
-                      )}
-                      <span className="font-mono text-xs font-extrabold text-ink tabular-nums">
-                        {site.totalCount.toLocaleString()}
-                      </span>
-                    </div>
+                    )}
+                    <span className="text-xs font-semibold text-ink tabular-nums">
+                      {site.totalCount.toLocaleString()}
+                    </span>
                   </div>
-                  {(site.items.length > 0 || site.totalCount > 0) && (
-                    <div className="flex flex-wrap items-center justify-between gap-1.5">
-                      <div className="min-w-0 flex-1">
-                        {site.items.length > 0 && (
-                          <ItemChipList
-                            items={site.items}
-                            gameData={gameData}
-                            itemLowerMap={itemLowerMap}
-                            highlightMax={9999}
+                </div>
+
+                {/* Assigned Pals */}
+                <div className="min-w-0">
+                  <AssignedPalChips pals={assignedPals} gameData={gameData} max={2} />
+                </div>
+
+                {/* Output Items */}
+                <div className="min-w-0">
+                  {site.items.length > 0 ? (
+                    <ItemChipList
+                      items={site.items}
+                      gameData={gameData}
+                      itemLowerMap={itemLowerMap}
+                      max={3}
+                      compact
+                    />
+                  ) : (
+                    <span className="text-xs text-ink-muted/55">—</span>
+                  )}
+                </div>
+
+                {/* Stock (Desktop) */}
+                <div className="hidden items-center justify-end gap-1.5 md:flex">
+                  {site.isFull9999 && (
+                    <span className="rounded border border-sun/45 bg-sun/12 px-1.5 py-0.5 text-[10px] font-semibold text-sun-text">
+                      {t("滿倉")}
+                    </span>
+                  )}
+                  <span className="text-xs font-semibold text-ink tabular-nums">
+                    {site.totalCount.toLocaleString()}
+                  </span>
+                </div>
+
+                {/* Actions */}
+                <div className="flex shrink-0 items-center justify-end gap-1.5 md:w-[152px]">
+                  <button
+                    type="button"
+                    disabled={!canWrite || actionBusy !== null}
+                    onClick={() => onCollectToWarehouse(site)}
+                    title={t("將此採集設施產出原子搬運至據點儲物箱")}
+                    className={compactActionBtnCls}
+                  >
+                    <FiBox className="size-3 shrink-0 text-ink-muted" />
+                    {actionBusy === `collect:wh:${site.facilityId}` ? "…" : t("收菜入庫")}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!canWrite || actionBusy !== null}
+                    onClick={() => onCollectToPlayer(site)}
+                    title={
+                      onlinePlayerCount > 0
+                        ? t("將產出直接收進在線玩家背包")
+                        : t("需要至少一名在線玩家才可收進背包")
+                    }
+                    className={compactActionBtnCls}
+                  >
+                    <FiArrowDown className="size-3 shrink-0 text-ink-muted" />
+                    {actionBusy === `collect:pl:${site.facilityId}` ? "…" : t("收進背包")}
+                  </button>
+                </div>
+              </div>
+            ))}
+
+            {/* Collapsed Idle Gathering Summary Row */}
+            {idleSites.length > 0 && (
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setShowIdleGathering((v) => !v)}
+                  className="flex min-h-9 w-full items-center justify-between gap-2 bg-card-soft/30 px-3.5 py-1.5 text-left text-xs text-ink-muted transition-colors hover:bg-card-soft/60 hover:text-ink"
+                >
+                  <span className="min-w-0 truncate">
+                    <span className="font-semibold text-ink-muted">{t("空閒")}：</span>
+                    <span>{idleGatheringSummary}</span>
+                  </span>
+                  <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-ink-muted tabular-nums">
+                    <span>{t("{n} 座", { n: idleSites.length })}</span>
+                    <FiChevronDown
+                      className={`size-3.5 transition-transform ${showIdleGathering ? "rotate-180" : ""}`}
+                    />
+                  </span>
+                </button>
+                {showIdleGathering && (
+                  <div className="divide-y divide-line/60 border-t border-line/70 bg-card-soft/20">
+                    {idleSites.map(({ site, assignedPals }) => (
+                      <div
+                        key={site.facilityId}
+                        className="flex min-h-8 items-center justify-between gap-3 px-3.5 py-1 pl-6 text-xs text-ink-muted md:grid md:grid-cols-[minmax(130px,1.15fr)_minmax(110px,0.95fr)_minmax(140px,1.25fr)_minmax(100px,0.8fr)_auto]"
+                      >
+                        <span className="truncate font-medium text-ink/80">
+                          {localizeFacilityName(site.mapObjectId)}
+                        </span>
+                        <div className="min-w-0">
+                          <AssignedPalChips pals={assignedPals} gameData={gameData} max={2} />
+                        </div>
+                        <span className="hidden text-ink-muted/55 md:inline">—</span>
+                        <span className="text-right tabular-nums">0</span>
+                        <span className="hidden w-[152px] text-right text-ink-muted/55 md:inline">—</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+
+      {/* 2. Crafting, Smelting & Cooking Stations — Compact Grouped List */}
+      <section className={`${surfaceCard} scroll-mt-16 overflow-hidden`}>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3.5 py-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <h4 className="inline-flex items-center gap-1.5 text-[13px] font-bold text-ink">
+              <GiAnvil className="size-4 text-pal" />
+              {t("烹飪、冶煉與製造產線")}
+            </h4>
+            <span className="rounded bg-card-soft px-1.5 py-0.5 text-[11px] font-semibold text-ink-muted tabular-nums">
+              {production.craftingStations.length}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold tabular-nums">
+            {statusCounts.producing > 0 && (
+              <span className="inline-flex items-center gap-1 rounded bg-grass/12 px-2 py-0.5 text-grass">
+                <span className="size-1.5 rounded-full bg-grass" />
+                {t("生產中 {n}", { n: statusCounts.producing })}
+              </span>
+            )}
+            {statusCounts.no_pal > 0 && (
+              <span className="inline-flex items-center gap-1 rounded bg-sun/12 px-2 py-0.5 text-sun-text">
+                <span className="size-1.5 rounded-full bg-sun" />
+                {t("無帕魯 {n}", { n: statusCounts.no_pal })}
+              </span>
+            )}
+            {statusCounts.missing_materials > 0 && (
+              <span className="inline-flex items-center gap-1 rounded bg-berry/12 px-2 py-0.5 text-berry">
+                <span className="size-1.5 rounded-full bg-berry" />
+                {t("缺材料 {n}", { n: statusCounts.missing_materials })}
+              </span>
+            )}
+            {statusCounts.idle > 0 && (
+              <span className="rounded bg-card-soft px-2 py-0.5 text-ink-muted">
+                {t("空閒 {n}", { n: statusCounts.idle })}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {production.craftingStations.length === 0 ? (
+          <div className="p-3">
+            <EmptyState compact>{t("尚未偵測到烹飪、熔爐或流水線設施。")}</EmptyState>
+          </div>
+        ) : (
+          <div className="divide-y divide-line/75">
+            {/* Column Header (Desktop) */}
+            {stationGroups.length > 0 && (
+              <div className="hidden items-center gap-3 bg-card-soft/55 px-3.5 py-1.5 text-[11px] font-semibold text-ink-muted md:grid md:grid-cols-[minmax(130px,1.15fr)_minmax(115px,1fr)_minmax(120px,1.05fr)_minmax(175px,1.45fr)_minmax(95px,0.85fr)_64px]">
+                <span>{t("設施名")}</span>
+                <span>{t("工作帕魯")}</span>
+                <span>{t("配方 / 產出")}</span>
+                <span>{t("進度")}</span>
+                <span>{t("庫存")}</span>
+                <span className="text-right">{t("操作")}</span>
+              </div>
+            )}
+
+            {/* Active / Configured Station Rows (Grouped by Facility + Recipe) */}
+            {stationGroups.map((group) => {
+              const isMulti = group.entries.length > 1;
+              const isExpanded = Boolean(expandedGroups[group.key]);
+              const facilityName = t(group.facilityKey);
+              const recipeEnt = group.activeRecipeId
+                ? findItem(gameData, itemLowerMap, group.activeRecipeId)
+                : undefined;
+              const recipeLabel = group.activeRecipeId
+                ? recipeEnt
+                  ? displayName(recipeEnt)
+                  : group.activeRecipeId
+                : null;
+
+              return (
+                <div key={group.key}>
+                  <div
+                    onClick={isMulti ? () => toggleGroup(group.key) : undefined}
+                    className={`flex flex-col gap-1.5 px-3.5 py-1 transition-colors hover:bg-card-soft/45 md:grid md:min-h-[34px] md:grid-cols-[minmax(130px,1.15fr)_minmax(115px,1fr)_minmax(120px,1.05fr)_minmax(175px,1.45fr)_minmax(95px,0.85fr)_64px] md:items-center md:gap-3 ${
+                      isMulti ? "cursor-pointer" : ""
+                    }`}
+                  >
+                    {/* Col 1: Facility Name (+ count if grouped) */}
+                    <div className="flex min-w-0 items-center justify-between gap-2 md:justify-start">
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        {isMulti && (
+                          <FiChevronDown
+                            className={`size-3.5 shrink-0 text-ink-muted transition-transform ${
+                              isExpanded ? "rotate-0" : "-rotate-90"
+                            }`}
                           />
                         )}
+                        <span className="truncate text-xs font-semibold text-ink">
+                          {facilityName}
+                        </span>
+                        {isMulti && (
+                          <span className="shrink-0 rounded bg-pal/10 px-1.5 py-0.5 text-[10px] font-semibold text-pal tabular-nums">
+                            ×{group.entries.length}
+                          </span>
+                        )}
+                        {isMulti && recipeLabel && (
+                          <span className="hidden truncate text-[11px] text-ink-muted sm:inline md:hidden">
+                            · {recipeLabel}
+                          </span>
+                        )}
                       </div>
-                      {site.totalCount > 0 && (
-                        <div className="flex shrink-0 items-center gap-1">
-                          <button
-                            type="button"
-                            disabled={!canWrite || actionBusy !== null}
-                            onClick={() => onCollectToWarehouse(site)}
-                            title={t("將此採集設施產出原子搬運至據點儲物箱")}
-                            className={`inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-md border px-2 py-0.5 text-[10px] font-bold transition disabled:opacity-40 ${
-                              site.isFull9999
-                                ? "border-sun/60 bg-sun text-white hover:opacity-90"
-                                : "border-line bg-card text-ink hover:border-pal hover:text-pal"
-                            }`}
-                          >
-                            <FiBox className="size-2.5 shrink-0" />
-                            {actionBusy === `collect:wh:${site.facilityId}` ? "…" : t("收菜入庫")}
-                          </button>
-                          <button
-                            type="button"
-                            disabled={!canWrite || actionBusy !== null}
-                            onClick={() => onCollectToPlayer(site)}
-                            title={
-                              onlinePlayerCount > 0
-                                ? t("將產出直接收進在線玩家背包")
-                                : t("需要至少一名在線玩家才可收進背包")
-                            }
-                            className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-md border border-pal/40 bg-pal/10 px-2 py-0.5 text-[10px] font-bold text-pal transition hover:bg-pal hover:text-white disabled:opacity-40"
-                          >
-                            <FiArrowDown className="size-2.5 shrink-0" />
-                            {actionBusy === `collect:pl:${site.facilityId}` ? "…" : t("收進背包")}
-                          </button>
-                        </div>
+                      {isMulti && (
+                        <span className="shrink-0 text-[11px] font-medium text-ink-muted md:hidden">
+                          {isExpanded ? t("收起") : t("明細")}
+                        </span>
                       )}
+                    </div>
+
+                    {/* Col 2: Assigned Pals */}
+                    <div className="min-w-0">
+                      <AssignedPalChips pals={group.allPals} gameData={gameData} max={2} />
+                    </div>
+
+                    {/* Col 3: Recipe */}
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      {recipeLabel ? (
+                        <>
+                          {recipeEnt?.icon && (
+                            <img
+                              src={itemIconUrl(recipeEnt.icon)}
+                              alt=""
+                              className="size-4 shrink-0 object-contain"
+                            />
+                          )}
+                          <span className="truncate text-xs font-medium text-ink">{recipeLabel}</span>
+                        </>
+                      ) : (
+                        <span className="text-xs text-ink-muted/55">—</span>
+                      )}
+                    </div>
+
+                    {/* Col 4: Status & Progress */}
+                    <div className="min-w-0">
+                      <CraftingProgressCell
+                        status={group.primaryStatus}
+                        isLoop={group.anyLoop}
+                        completedCount={group.groupCompleted}
+                        targetCount={group.groupTarget}
+                        progressPct={group.groupProgressPct}
+                      />
+                    </div>
+
+                    {/* Col 5: Output Stock */}
+                    <div className="min-w-0">
+                      {group.totalOutputs.length > 0 ? (
+                        <ItemChipList
+                          items={group.totalOutputs}
+                          gameData={gameData}
+                          itemLowerMap={itemLowerMap}
+                          max={2}
+                          compact
+                        />
+                      ) : (
+                        <span className="text-xs text-ink-muted/55">—</span>
+                      )}
+                    </div>
+
+                    {/* Col 6: Expand Action */}
+                    <div className="hidden justify-end md:flex">
+                      {isMulti ? (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleGroup(group.key);
+                          }}
+                          className="inline-flex h-6 items-center gap-0.5 rounded-md border border-line bg-card px-2 text-[11px] font-medium text-ink-muted transition hover:border-pal/60 hover:text-pal"
+                        >
+                          {isExpanded ? t("收起") : t("明細")}
+                        </button>
+                      ) : (
+                        <span className="text-xs text-ink-muted/40">—</span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Expanded Per-Unit Detail Rows */}
+                  {isMulti && isExpanded && (
+                    <div className="divide-y divide-line/60 border-t border-line/70 bg-card-soft/30">
+                      {group.entries.map(({ station: st, assignedPals, status }, idx) => (
+                        <div
+                          key={st.facilityId}
+                          className="flex flex-col gap-1 px-3.5 py-1.5 pl-8 text-xs md:grid md:min-h-8 md:grid-cols-[minmax(130px,1.15fr)_minmax(115px,1fr)_minmax(120px,1.05fr)_minmax(175px,1.45fr)_minmax(95px,0.85fr)_64px] md:items-center md:gap-3"
+                        >
+                          <span className="truncate font-medium text-ink-muted tabular-nums">
+                            {facilityName} #{idx + 1}
+                          </span>
+                          <div className="min-w-0">
+                            <AssignedPalChips pals={assignedPals} gameData={gameData} max={2} />
+                          </div>
+                          <span className="truncate text-[11px] text-ink-muted">
+                            {recipeLabel ?? "—"}
+                          </span>
+                          <div className="min-w-0">
+                            <CraftingProgressCell
+                              status={status}
+                              isLoop={isLoopCraftTarget(st.targetCount)}
+                              completedCount={st.completedCount}
+                              targetCount={st.targetCount}
+                              progressPct={st.progressPct}
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            {st.outputItems.length > 0 ? (
+                              <ItemChipList
+                                items={st.outputItems}
+                                gameData={gameData}
+                                itemLowerMap={itemLowerMap}
+                                max={2}
+                                compact
+                              />
+                            ) : (
+                              <span className="text-xs text-ink-muted/55">—</span>
+                            )}
+                          </div>
+                          <span className="hidden text-right text-ink-muted/40 md:inline">—</span>
+                        </div>
+                      ))}
                     </div>
                   )}
                 </div>
               );
             })}
-          </div>
-        )}
-      </div>
 
-      {/* 2. Crafting, Smelting & Cooking Stations — Active-First Compact Grid + Collapsible Idle */}
-      <div className={`${surfaceCard} flex flex-col gap-2.5 p-3.5`}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <h4 className="inline-flex items-center gap-1.5 text-[13px] font-extrabold">
-              <GiAnvil className="size-4 text-pal" />
-              {t("烹飪、冶煉與製造產線")}
-              <span className="rounded-full bg-card-soft px-2 py-0.5 font-mono text-[11px] font-bold text-ink-muted tabular-nums">
-                {production.craftingStations.length}
-              </span>
-            </h4>
-            {activeStations.length > 0 && (
-              <span className="rounded-full bg-pal/12 px-2 py-0.5 font-mono text-[10px] font-extrabold text-pal tabular-nums">
-                {t("工作中 {n}", { n: activeStations.length })}
-              </span>
-            )}
+            {/* Collapsed Idle Crafting Stations Summary Row */}
             {idleStations.length > 0 && (
-              <span className="rounded-full bg-card-soft px-2 py-0.5 font-mono text-[10px] font-bold text-ink-muted tabular-nums">
-                {t("空閒 {n}", { n: idleStations.length })}
-              </span>
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setShowIdleStations((v) => !v)}
+                  className="flex min-h-9 w-full items-center justify-between gap-2 bg-card-soft/30 px-3.5 py-1.5 text-left text-xs text-ink-muted transition-colors hover:bg-card-soft/60 hover:text-ink"
+                >
+                  <span className="min-w-0 truncate">
+                    <span className="font-semibold text-ink-muted">{t("空閒")}：</span>
+                    <span>{idleStationsSummary}</span>
+                  </span>
+                  <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-ink-muted tabular-nums">
+                    <span>{t("{n} 座", { n: idleStations.length })}</span>
+                    <FiChevronDown
+                      className={`size-3.5 transition-transform ${showIdleStations ? "rotate-180" : ""}`}
+                    />
+                  </span>
+                </button>
+                {showIdleStations && (
+                  <div className="divide-y divide-line/60 border-t border-line/70 bg-card-soft/20">
+                    {idleStations.map(({ station: st, facilityKey }) => (
+                      <div
+                        key={st.facilityId}
+                        className="flex min-h-8 items-center justify-between gap-3 px-3.5 py-1 pl-6 text-xs text-ink-muted"
+                      >
+                        <span className="truncate font-medium text-ink/80">{t(facilityKey)}</span>
+                        <CraftingStatusPill status="idle" />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             )}
           </div>
-
-          {idleStations.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setShowIdleStations((v) => !v)}
-              className="inline-flex h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-line bg-card-soft px-2 text-[11px] font-bold text-ink-muted transition hover:border-pal/60 hover:text-ink"
-            >
-              <FiChevronDown
-                className={`size-3 transition-transform ${showIdleStations ? "rotate-180" : ""}`}
-              />
-              {showIdleStations
-                ? t("收起 {n} 座空閒產線", { n: idleStations.length })
-                : t("展開 {n} 座空閒產線", { n: idleStations.length })}
-            </button>
-          )}
-        </div>
-
-        {production.craftingStations.length === 0 ? (
-          <EmptyState compact>{t("尚未偵測到烹飪、熔爐或流水線設施。")}</EmptyState>
-        ) : (
-          <>
-            {activeStations.length > 0 ? (
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
-                {activeStations.map(({ station: st, assignedPals }) => {
-                  const recipeEnt = st.activeRecipeId
-                    ? findItem(gameData, itemLowerMap, st.activeRecipeId)
-                    : undefined;
-                  const recipeLabel = st.activeRecipeId
-                    ? recipeEnt
-                      ? displayName(recipeEnt)
-                      : st.activeRecipeId
-                    : null;
-                  return (
-                    <div
-                      key={st.facilityId}
-                      className="flex flex-col gap-1.5 rounded-xl border border-pal/30 bg-card-soft/65 px-2.5 py-2"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-1.5">
-                        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                          <span className="truncate text-xs font-extrabold">
-                            {localizeFacilityName(st.mapObjectId)}
-                          </span>
-                          <AssignedPalChips pals={assignedPals} gameData={gameData} />
-                        </div>
-                        {recipeLabel ? (
-                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-pal/12 px-2 py-0.5 text-[11px] font-extrabold text-pal">
-                            {recipeEnt?.icon && (
-                              <img src={itemIconUrl(recipeEnt.icon)} alt="" className="size-3.5" />
-                            )}
-                            <span className="max-w-[140px] truncate">{recipeLabel}</span>
-                            {st.targetCount !== null && (
-                              <span className="font-mono tabular-nums">
-                                ({st.completedCount ?? 0}/{st.targetCount})
-                              </span>
-                            )}
-                          </span>
-                        ) : (
-                          <span className="shrink-0 text-[11px] font-bold text-ink-muted">
-                            {t("待命")}
-                          </span>
-                        )}
-                      </div>
-                      {st.progressPct !== null && (
-                        <div className="flex items-center gap-2">
-                          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
-                            <div
-                              className="h-full rounded-full bg-pal transition-[width]"
-                              style={{ width: `${Math.max(0, Math.min(100, st.progressPct))}%` }}
-                            />
-                          </div>
-                          <span className="font-mono text-[10px] font-extrabold text-ink-muted tabular-nums">
-                            {Math.round(st.progressPct)}%
-                          </span>
-                        </div>
-                      )}
-                      {st.outputItems.length > 0 && (
-                        <ItemChipList
-                          items={st.outputItems}
-                          gameData={gameData}
-                          itemLowerMap={itemLowerMap}
-                          max={4}
-                        />
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              !showIdleStations && (
-                <div className="flex items-center justify-between gap-2 rounded-xl border border-dashed border-line bg-card-soft/40 px-3 py-2 text-xs text-ink-muted">
-                  <span>
-                    {t("目前沒有運作中的製造產線（已摺疊 {n} 座空閒設施）。", {
-                      n: idleStations.length,
-                    })}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setShowIdleStations(true)}
-                    className="shrink-0 font-bold text-pal hover:underline"
-                  >
-                    {t("全部展開")}
-                  </button>
-                </div>
-              )
-            )}
-
-            {showIdleStations && idleStations.length > 0 && (
-              <div className="flex flex-col gap-1.5 border-t border-line/70 pt-2">
-                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-                  {idleStations.map(({ station: st }) => (
-                    <div
-                      key={st.facilityId}
-                      className="flex items-center justify-between gap-1.5 rounded-lg border border-line/75 bg-card-soft/40 px-2.5 py-1.5"
-                    >
-                      <span className="min-w-0 truncate text-[11px] font-bold text-ink">
-                        {localizeFacilityName(st.mapObjectId)}
-                      </span>
-                      <span className="shrink-0 whitespace-nowrap rounded bg-card px-1.5 py-0.5 text-[10px] font-semibold text-ink-muted">
-                        {t("空閒")}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </>
         )}
-      </div>
+      </section>
     </div>
   );
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   Section D (Part 2): Compact Logistics Card (Feed + Medicine + Beds/Hot Springs)
+   Section D (Part 2): Unified Compact Logistics & Base Systems Card
    ═══════════════════════════════════════════════════════════════════════════ */
 
-function CompactLogisticsCard({
+function CompactLogisticsAndFacilitiesCard({
   camp,
   gameData,
   itemLowerMap,
@@ -4628,249 +5065,10 @@ function CompactLogisticsCard({
   canWrite: boolean;
   onOpenRestock: (target: RestockTarget) => void;
 }) {
-  const { logistics } = camp;
+  const { logistics, production } = camp;
   const medEmpty = !logistics.hasMedicineBox || logistics.medicineTotalCount === 0;
   const feedEmpty = logistics.totalFoodCount === 0;
   const feedLow = !feedEmpty && logistics.totalFoodCount < 100;
-
-  return (
-    <section className={`${surfaceCard} flex flex-col divide-y divide-line p-3.5`}>
-      {/* Feed Box */}
-      <div
-        data-monitor-anchor="feed"
-        className={`flex flex-col gap-2 rounded-lg pb-3 ${highlightAnchor === "feed" ? "console-flash p-1.5 -m-1.5 mb-1.5" : ""}`}
-      >
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="inline-flex items-center gap-1.5 text-[13px] font-extrabold">
-            <GiMeal className="size-4 text-sun" />
-            {t("飼料箱")}
-            <span className="text-[11px] font-bold text-ink-muted">
-              ({t("{n} 座", { n: logistics.feedBoxes.length })})
-            </span>
-          </h3>
-          <div className="flex items-center gap-1.5">
-            {logistics.feedBoxes.length > 0 && (
-              <button
-                type="button"
-                disabled={!canWrite}
-                onClick={() =>
-                  onOpenRestock({
-                    targetType: "feed_box",
-                    title: t("飼料箱"),
-                    targetFacilityId: logistics.feedBoxes[0]?.facilityId,
-                    targetContainerId: logistics.feedBoxes[0]?.containerId,
-                  })
-                }
-                title={t("從據點倉庫補充料理到飼料箱")}
-                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-line bg-card px-2 py-0.5 text-[10px] font-bold text-ink transition hover:border-pal hover:text-pal disabled:opacity-40"
-              >
-                <FiArrowUp className="size-2.5" />
-                {t("從倉庫補貨")}
-              </button>
-            )}
-            <span
-              className={`rounded-full px-2 py-0.5 font-mono text-[11px] font-extrabold tabular-nums ${
-                feedEmpty
-                  ? "bg-berry/15 text-berry"
-                  : feedLow
-                    ? "bg-sun/15 text-sun"
-                    : "bg-grass/15 text-grass"
-              }`}
-            >
-              {t("共 {n} 份", { n: logistics.totalFoodCount.toLocaleString() })}
-            </span>
-          </div>
-        </div>
-        {logistics.foodBreakdown.length > 0 ? (
-          <ItemChipList
-            items={logistics.foodBreakdown}
-            gameData={gameData}
-            itemLowerMap={itemLowerMap}
-            max={8}
-          />
-        ) : (
-          <p className="rounded-xl bg-berry/10 px-2.5 py-1.5 text-xs font-bold text-berry">
-            {t("飼料箱目前沒有食物！請儘快補充以免帕魯飢餓掉 SAN。")}
-          </p>
-        )}
-      </div>
-
-      {/* Medicine Box */}
-      <div
-        data-monitor-anchor="med"
-        className={`flex flex-col gap-2 rounded-lg py-3 ${highlightAnchor === "med" ? "console-flash px-1.5 -mx-1.5" : ""}`}
-      >
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="inline-flex items-center gap-1.5 text-[13px] font-extrabold">
-            <GiMedicines className={`size-4 ${medEmpty ? "text-berry" : "text-teal-500"}`} />
-            {t("醫藥箱")}
-          </h3>
-          <div className="flex items-center gap-1.5">
-            {logistics.hasMedicineBox && (
-              <button
-                type="button"
-                disabled={!canWrite}
-                onClick={() =>
-                  onOpenRestock({
-                    targetType: "medicine_box",
-                    title: t("醫藥箱"),
-                    targetFacilityId: logistics.medicineBoxes[0]?.facilityId,
-                    targetContainerId: logistics.medicineBoxes[0]?.containerId,
-                  })
-                }
-                title={t("從據點倉庫補充藥品到醫藥箱")}
-                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-line bg-card px-2 py-0.5 text-[10px] font-bold text-ink transition hover:border-pal hover:text-pal disabled:opacity-40"
-              >
-                <FiArrowUp className="size-2.5" />
-                {t("從倉庫補貨")}
-              </button>
-            )}
-            {medEmpty ? (
-              <span className="inline-flex items-center gap-1 rounded-full border border-berry/45 bg-berry/12 px-2 py-0.5 text-[11px] font-extrabold text-berry">
-                <FiAlertCircle className="size-3" />
-                {logistics.hasMedicineBox ? t("已空 · 請補藥") : t("未建造")}
-              </span>
-            ) : (
-              <span className="rounded-full bg-grass/15 px-2 py-0.5 font-mono text-[11px] font-extrabold text-grass tabular-nums">
-                {t("共 {n} 份", { n: logistics.medicineTotalCount.toLocaleString() })}
-              </span>
-            )}
-          </div>
-        </div>
-        {logistics.medicineItems.length > 0 ? (
-          <ItemChipList
-            items={logistics.medicineItems}
-            gameData={gameData}
-            itemLowerMap={itemLowerMap}
-            max={6}
-          />
-        ) : (
-          <p className="rounded-xl bg-berry/10 px-2.5 py-1.5 text-[11px] font-bold text-berry">
-            {logistics.hasMedicineBox
-              ? t("醫藥箱庫存為 0，生病帕魯將無法自行服藥康復！")
-              : t("尚未偵測到醫藥箱設施，建議建造並備妥各類藥品。")}
-          </p>
-        )}
-      </div>
-
-      {/* Beds & Hot Springs */}
-      <div className="flex flex-col gap-2 pt-3">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="inline-flex items-center gap-1.5 text-[13px] font-extrabold">
-            <FiHome className="size-3.5 text-pal" />
-            {t("生活與恢復設施")}
-          </h3>
-          <span
-            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
-              logistics.monitoringStandPresent
-                ? "bg-grass/15 text-grass"
-                : "bg-card-soft text-ink-muted"
-            }`}
-          >
-            {logistics.monitoringStandPresent ? (
-              <>
-                <FiCheck className="size-3" /> {t("已建造監控台")}
-              </>
-            ) : (
-              t("未偵測到監控台建築")
-            )}
-          </span>
-        </div>
-
-        <div className="grid grid-cols-2 gap-2">
-          <div
-            data-monitor-anchor="beds"
-            className={`rounded-lg border p-2.5 ${
-              logistics.beds.deficit > 0
-                ? "border-berry/50 bg-berry/5"
-                : "border-line bg-card-soft/50"
-            } ${highlightAnchor === "beds" ? "console-flash" : ""}`}
-          >
-            <div className="flex items-center justify-between text-[11px] font-bold text-ink-muted">
-              <span className="inline-flex items-center gap-1">
-                <GiBed className="size-3.5 text-pal" /> {t("床位 / 帕魯")}
-              </span>
-              {logistics.beds.deficit > 0 && (
-                <span className="rounded bg-berry/15 px-1 font-mono text-[10px] font-extrabold text-berry">
-                  -{logistics.beds.deficit}
-                </span>
-              )}
-            </div>
-            <p className="mt-0.5 font-mono text-base font-extrabold tabular-nums">
-              {logistics.beds.total}{" "}
-              <span className="text-xs font-bold text-ink-muted">/ {logistics.beds.workers}</span>
-            </p>
-            {Object.keys(logistics.beds.byType).length > 0 && (
-              <div className="mt-1 flex flex-wrap gap-1">
-                {Object.entries(logistics.beds.byType).map(([k, count]) => (
-                  <span key={k} className="rounded bg-card px-1.5 py-0.5 text-[10px] font-bold text-ink-muted">
-                    {localizeFacilityName(k)} ×{count}
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div
-            data-monitor-anchor="springs"
-            className={`rounded-lg border border-line bg-card-soft/50 p-2.5 ${highlightAnchor === "springs" ? "console-flash" : ""}`}
-          >
-            <div className="flex items-center justify-between text-[11px] font-bold text-ink-muted">
-              <span className="inline-flex items-center gap-1">
-                <GiHotSurface className="size-3.5 text-cyan-500" /> {t("溫泉配置")}
-              </span>
-              {logistics.hotSprings.workersPerSpring !== null && (
-                <span className="rounded bg-card px-1 font-mono text-[10px] font-bold tabular-nums">
-                  1:{logistics.hotSprings.workersPerSpring.toFixed(1)}
-                </span>
-              )}
-            </div>
-            <p className="mt-0.5 font-mono text-base font-extrabold tabular-nums">
-              {logistics.hotSprings.total}{" "}
-              <span className="text-xs font-bold text-ink-muted">{t("座")}</span>
-            </p>
-            <div className="mt-1 flex flex-wrap gap-1">
-              {logistics.hotSprings.highGrade > 0 && (
-                <span className="rounded bg-cyan-500/15 px-1.5 py-0.5 text-[10px] font-bold text-cyan-500">
-                  {t("高級溫泉")} ×{logistics.hotSprings.highGrade}
-                </span>
-              )}
-              {logistics.hotSprings.regular > 0 && (
-                <span className="rounded bg-card px-1.5 py-0.5 text-[10px] font-bold text-ink-muted">
-                  {t("溫泉")} ×{logistics.hotSprings.regular}
-                </span>
-              )}
-              {logistics.hotSprings.total === 0 && (
-                <span className="text-[10px] font-bold text-sun">{t("尚未建造溫泉")}</span>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   Section D (Part 3): Compact Power / Lab / Expedition / Incubator / Breeding Card
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-function CompactSpecialFacilitiesCard({
-  camp,
-  gameData,
-  itemLowerMap,
-  highlightAnchor,
-  canWrite,
-  onOpenRestock,
-}: {
-  camp: MonitorBaseCamp;
-  gameData: GameData | null;
-  itemLowerMap: Map<string, GameEntity>;
-  highlightAnchor: string | null;
-  canWrite: boolean;
-  onOpenRestock: (target: RestockTarget) => void;
-}) {
-  const { production } = camp;
   const [showEmptyIncubators, setShowEmptyIncubators] = useState(false);
 
   const { activeIncubators, emptyIncubators } = useMemo(() => {
@@ -4883,301 +5081,515 @@ function CompactSpecialFacilitiesCard({
     active.sort((a, b) => Number(b.ready) - Number(a.ready));
     return { activeIncubators: active, emptyIncubators: empty };
   }, [production.incubators]);
-  const collapseEmptyIncubators = emptyIncubators.length > 2;
+  const collapseEmptyIncubators = emptyIncubators.length > 0;
   const visibleIncubators =
     !collapseEmptyIncubators || showEmptyIncubators
       ? [...activeIncubators, ...emptyIncubators]
       : activeIncubators;
 
-  return (
-    <section className={`${surfaceCard} flex flex-col gap-2.5 p-3.5`}>
-      <h4 className="inline-flex items-center gap-1.5 text-[13px] font-bold">
-        <FiTool className="size-3.5 text-pal" />
-        {t("電力、研究與繁育")}
-      </h4>
+  const powerPct = production.power.chargePct;
+  const powerTone =
+    powerPct !== null && powerPct < 20
+      ? { text: "text-berry", bar: "bg-berry" }
+      : powerPct !== null && powerPct < 50
+        ? { text: "text-sun-text", bar: "bg-sun" }
+        : { text: "text-grass", bar: "bg-grass" };
 
-      {/* Power Generator */}
-      <div
-        data-monitor-anchor="power"
-        className={`rounded-lg border border-line bg-card-soft/50 p-2.5 ${highlightAnchor === "power" ? "console-flash" : ""}`}
-      >
-        <div className="flex items-center justify-between gap-2 text-xs">
-          <span className="inline-flex items-center gap-1.5 font-extrabold">
-            <FiBatteryCharging className="size-3.5 text-sun" />
-            {t("電力系統")}
+  return (
+    <section className={`${surfaceCard} overflow-hidden`}>
+      <div className="flex items-center justify-between gap-2 border-b border-line px-3.5 py-2">
+        <h3 className="inline-flex items-center gap-1.5 text-[13px] font-bold text-ink">
+          <FiHome className="size-3.5 text-pal" />
+          {t("後勤與基礎設施")}
+        </h3>
+        <span
+          className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+            logistics.monitoringStandPresent
+              ? "bg-grass/12 text-grass"
+              : "bg-card-soft text-ink-muted"
+          }`}
+        >
+          {logistics.monitoringStandPresent ? (
+            <>
+              <FiCheck className="size-3" /> {t("已建造監控台")}
+            </>
+          ) : (
+            t("未偵測到監控台建築")
+          )}
+        </span>
+      </div>
+
+      <div className="divide-y divide-line/75 text-xs">
+        {/* 1. Feed Box */}
+        <div
+          data-monitor-anchor="feed"
+          className={`flex scroll-mt-16 flex-col gap-1.5 px-3.5 py-2.5 ${highlightAnchor === "feed" ? "console-flash" : ""}`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <GiMeal className="size-3.5 shrink-0 text-pal" />
+              <span className="font-semibold text-ink">{t("飼料箱")}</span>
+              <span className="text-[11px] text-ink-muted tabular-nums">
+                ({t("{n} 座", { n: logistics.feedBoxes.length })})
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span
+                className={`rounded px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${
+                  feedEmpty
+                    ? "bg-berry/12 text-berry"
+                    : feedLow
+                      ? "bg-sun/12 text-sun-text"
+                      : "bg-grass/12 text-grass"
+                }`}
+              >
+                {t("共 {n} 份", { n: logistics.totalFoodCount.toLocaleString() })}
+              </span>
+              {logistics.feedBoxes.length > 0 && (
+                <button
+                  type="button"
+                  disabled={!canWrite}
+                  onClick={() =>
+                    onOpenRestock({
+                      targetType: "feed_box",
+                      title: t("飼料箱"),
+                      targetFacilityId: logistics.feedBoxes[0]?.facilityId,
+                      targetContainerId: logistics.feedBoxes[0]?.containerId,
+                    })
+                  }
+                  title={t("從據點倉庫補充料理到飼料箱")}
+                  className={compactActionBtnCls}
+                >
+                  <FiArrowUp className="size-3 text-ink-muted" />
+                  {t("從倉庫補貨")}
+                </button>
+              )}
+            </div>
+          </div>
+          {logistics.foodBreakdown.length > 0 ? (
+            <ItemChipList
+              items={logistics.foodBreakdown}
+              gameData={gameData}
+              itemLowerMap={itemLowerMap}
+              max={6}
+              compact
+            />
+          ) : (
+            <p className="text-[11px] font-medium text-berry">
+              {t("飼料箱目前沒有食物！請儘快補充以免帕魯飢餓掉 SAN。")}
+            </p>
+          )}
+        </div>
+
+        {/* 2. Medicine Box */}
+        <div
+          data-monitor-anchor="med"
+          className={`flex scroll-mt-16 flex-col gap-1.5 px-3.5 py-2.5 ${highlightAnchor === "med" ? "console-flash" : ""}`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <GiMedicines className={`size-3.5 shrink-0 ${medEmpty ? "text-berry" : "text-pal"}`} />
+              <span className="font-semibold text-ink">{t("醫藥箱")}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              {medEmpty ? (
+                <span className="inline-flex items-center gap-1 rounded bg-berry/12 px-1.5 py-0.5 text-[11px] font-semibold text-berry">
+                  <FiAlertCircle className="size-3" />
+                  {logistics.hasMedicineBox ? t("已空 · 請補藥") : t("未建造")}
+                </span>
+              ) : (
+                <span className="rounded bg-grass/12 px-1.5 py-0.5 text-[11px] font-semibold text-grass tabular-nums">
+                  {t("共 {n} 份", { n: logistics.medicineTotalCount.toLocaleString() })}
+                </span>
+              )}
+              {logistics.hasMedicineBox && (
+                <button
+                  type="button"
+                  disabled={!canWrite}
+                  onClick={() =>
+                    onOpenRestock({
+                      targetType: "medicine_box",
+                      title: t("醫藥箱"),
+                      targetFacilityId: logistics.medicineBoxes[0]?.facilityId,
+                      targetContainerId: logistics.medicineBoxes[0]?.containerId,
+                    })
+                  }
+                  title={t("從據點倉庫補充藥品到醫藥箱")}
+                  className={compactActionBtnCls}
+                >
+                  <FiArrowUp className="size-3 text-ink-muted" />
+                  {t("從倉庫補貨")}
+                </button>
+              )}
+            </div>
+          </div>
+          {logistics.medicineItems.length > 0 ? (
+            <ItemChipList
+              items={logistics.medicineItems}
+              gameData={gameData}
+              itemLowerMap={itemLowerMap}
+              max={6}
+              compact
+            />
+          ) : (
+            <p className="text-[11px] font-medium text-berry">
+              {logistics.hasMedicineBox
+                ? t("醫藥箱庫存為 0，生病帕魯將無法自行服藥康復！")
+                : t("尚未偵測到醫藥箱設施，建議建造並備妥各類藥品。")}
+            </p>
+          )}
+        </div>
+
+        {/* 3. Life & Recovery (Beds & Hot Springs) */}
+        <div className="grid grid-cols-1 divide-y divide-line/70 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+          <div
+            data-monitor-anchor="beds"
+            className={`flex scroll-mt-16 flex-col gap-1 px-3.5 py-2.5 ${
+              logistics.beds.deficit > 0 ? "bg-berry/5" : ""
+            } ${highlightAnchor === "beds" ? "console-flash" : ""}`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
+                <GiBed className="size-3.5 text-pal" />
+                {t("床位 / 帕魯")}
+              </span>
+              <div className="flex items-center gap-1.5 tabular-nums">
+                <span className="font-semibold text-ink">
+                  {logistics.beds.total}
+                  <span className="font-normal text-ink-muted"> / {logistics.beds.workers}</span>
+                </span>
+                {logistics.beds.deficit > 0 && (
+                  <span className="rounded bg-berry/12 px-1 py-0.5 text-[10px] font-semibold text-berry">
+                    -{logistics.beds.deficit}
+                  </span>
+                )}
+              </div>
+            </div>
+            {Object.keys(logistics.beds.byType).length > 0 && (
+              <p className="truncate text-[11px] text-ink-muted tabular-nums">
+                {Object.entries(logistics.beds.byType)
+                  .map(([k, count]) => `${localizeFacilityName(k)} ×${count}`)
+                  .join(" · ")}
+              </p>
+            )}
+          </div>
+
+          <div
+            data-monitor-anchor="springs"
+            className={`flex scroll-mt-16 flex-col gap-1 px-3.5 py-2.5 ${highlightAnchor === "springs" ? "console-flash" : ""}`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
+                <GiHotSurface className="size-3.5 text-pal" />
+                {t("溫泉配置")}
+              </span>
+              <div className="flex items-center gap-1.5 tabular-nums">
+                <span className="font-semibold text-ink">
+                  {logistics.hotSprings.total}{" "}
+                  <span className="font-normal text-ink-muted">{t("座")}</span>
+                </span>
+                {logistics.hotSprings.workersPerSpring !== null && (
+                  <span className="rounded bg-card-soft px-1.5 py-0.5 text-[10px] font-medium text-ink-muted">
+                    1:{logistics.hotSprings.workersPerSpring.toFixed(1)}
+                  </span>
+                )}
+              </div>
+            </div>
+            <p className="truncate text-[11px] text-ink-muted tabular-nums">
+              {logistics.hotSprings.total === 0 ? (
+                <span className="font-medium text-sun-text">{t("尚未建造溫泉")}</span>
+              ) : (
+                [
+                  logistics.hotSprings.highGrade > 0
+                    ? `${t("高級溫泉")} ×${logistics.hotSprings.highGrade}`
+                    : null,
+                  logistics.hotSprings.regular > 0
+                    ? `${t("溫泉")} ×${logistics.hotSprings.regular}`
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")
+              )}
+            </p>
+          </div>
+        </div>
+
+        {/* 4. Power System */}
+        <div
+          data-monitor-anchor="power"
+          className={`flex scroll-mt-16 items-center justify-between gap-3 px-3.5 py-2.5 ${highlightAnchor === "power" ? "console-flash" : ""}`}
+        >
+          <div className="flex items-center gap-1.5">
+            <FiBatteryCharging className="size-3.5 shrink-0 text-pal" />
+            <span className="font-semibold text-ink">{t("電力系統")}</span>
             {production.power.generators.length > 0 && (
-              <span className="font-mono text-[11px] text-ink-muted">
+              <span className="text-[11px] text-ink-muted tabular-nums">
                 ({production.power.generators.length})
               </span>
             )}
-          </span>
-          <span
-            className={`font-mono font-extrabold tabular-nums ${
-              production.power.chargePct !== null && production.power.chargePct < 20
-                ? "text-berry"
-                : production.power.chargePct !== null && production.power.chargePct < 50
-                  ? "text-sun"
-                  : "text-grass"
-            }`}
-          >
-            {production.power.hasGenerator && production.power.chargePct !== null
-              ? `${Math.round(production.power.chargePct)}%`
-              : t("無發電機")}
-          </span>
-        </div>
-        {production.power.hasGenerator && production.power.chargePct !== null && (
-          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line">
-            <div
-              className={`h-full rounded-full transition-[width] ${
-                production.power.chargePct < 20
-                  ? "bg-berry"
-                  : production.power.chargePct < 50
-                    ? "bg-sun"
-                    : "bg-grass"
-              }`}
-              style={{ width: `${Math.max(0, Math.min(100, production.power.chargePct))}%` }}
-            />
           </div>
-        )}
-      </div>
-
-      {/* Lab Research */}
-      <div
-        data-monitor-anchor="lab"
-        className={`rounded-lg border p-2.5 ${
-          production.labResearch?.readyToClaim
-            ? "border-grass/55 bg-grass/8"
-            : "border-line bg-card-soft/50"
-        } ${highlightAnchor === "lab" ? "console-flash" : ""}`}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="inline-flex items-center gap-1.5 font-extrabold">
-            <GiRoundBottomFlask className="size-3.5 text-pal" />
-            {t("帕魯工作研究所")}
-          </span>
-          {production.labResearch?.readyToClaim ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-grass px-2 py-0.5 text-[10px] font-extrabold text-white">
-              <FiCheckCircle className="size-3" /> {t("100% 可領取！")}
-            </span>
-          ) : production.labResearch?.hasLab ? (
-            <span className="text-[11px] font-bold text-ink-muted">
-              {t("已完成 {n} 項", { n: production.labResearch.completedCount })}
-            </span>
+          {production.power.hasGenerator && powerPct !== null ? (
+            <div className="flex items-center gap-2.5">
+              <div className="h-1.5 w-24 overflow-hidden rounded-full bg-line sm:w-32">
+                <div
+                  className={`h-full rounded-full transition-[width] ${powerTone.bar}`}
+                  style={{ width: `${Math.max(0, Math.min(100, powerPct))}%` }}
+                />
+              </div>
+              <span className={`w-9 text-right font-semibold tabular-nums ${powerTone.text}`}>
+                {Math.round(powerPct)}%
+              </span>
+            </div>
           ) : (
-            <span className="text-[11px] text-ink-muted">{t("未建造")}</span>
+            <span className="text-[11px] text-ink-muted">{t("無發電機")}</span>
           )}
         </div>
-        {production.labResearch?.hasLab && (
-          <div className="mt-1">
-            {production.labResearch.currentResearchId ? (
+
+        {/* 5. Lab Research */}
+        <div
+          data-monitor-anchor="lab"
+          className={`flex scroll-mt-16 flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 ${
+            production.labResearch?.readyToClaim ? "bg-grass/6" : ""
+          } ${highlightAnchor === "lab" ? "console-flash" : ""}`}
+        >
+          <div className="flex min-w-0 items-center gap-1.5">
+            <GiRoundBottomFlask className="size-3.5 shrink-0 text-pal" />
+            <span className="shrink-0 font-semibold text-ink">{t("帕魯工作研究所")}</span>
+            {production.labResearch?.hasLab && production.labResearch.currentResearchId && (
+              <span className="truncate text-[11px] text-ink-muted">
+                ·{" "}
+                {(() => {
+                  const r =
+                    gameData?.researchById.get(production.labResearch.currentResearchId!) ??
+                    gameData?.researchById.get(
+                      production.labResearch.currentResearchId!.toLowerCase(),
+                    );
+                  return r ? displayName(r) : production.labResearch.currentResearchId;
+                })()}
+              </span>
+            )}
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2 tabular-nums">
+            {production.labResearch?.readyToClaim ? (
+              <span className="inline-flex items-center gap-1 rounded bg-grass/15 px-1.5 py-0.5 text-[10px] font-semibold text-grass">
+                <FiCheckCircle className="size-3" /> {t("100% 可領取！")}
+              </span>
+            ) : production.labResearch?.hasLab ? (
               <>
-                <div className="flex items-center justify-between text-[11px]">
-                  <span className="truncate font-bold">
-                    {(() => {
-                      const r =
-                        gameData?.researchById.get(production.labResearch.currentResearchId!) ??
-                        gameData?.researchById.get(
-                          production.labResearch.currentResearchId!.toLowerCase(),
-                        );
-                      return r ? displayName(r) : production.labResearch.currentResearchId;
-                    })()}
-                  </span>
-                  <span className="font-mono font-extrabold text-pal tabular-nums">
-                    {production.labResearch.progressPct !== null
-                      ? `${Math.round(production.labResearch.progressPct)}%`
-                      : "—"}
-                  </span>
-                </div>
-                {production.labResearch.progressPct !== null && (
-                  <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-line">
-                    <div
-                      className={`h-full rounded-full ${
-                        production.labResearch.readyToClaim ? "bg-grass" : "bg-pal"
-                      }`}
-                      style={{
-                        width: `${Math.max(0, Math.min(100, production.labResearch.progressPct))}%`,
-                      }}
-                    />
-                  </div>
-                )}
+                {production.labResearch.currentResearchId &&
+                  production.labResearch.progressPct !== null && (
+                    <div className="flex items-center gap-1.5">
+                      <div className="h-1.5 w-16 overflow-hidden rounded-full bg-line">
+                        <div
+                          className="h-full rounded-full bg-pal"
+                          style={{
+                            width: `${Math.max(0, Math.min(100, production.labResearch.progressPct))}%`,
+                          }}
+                        />
+                      </div>
+                      <span className="text-[11px] font-semibold text-pal">
+                        {Math.round(production.labResearch.progressPct)}%
+                      </span>
+                    </div>
+                  )}
+                <span className="text-[11px] text-ink-muted">
+                  {t("已完成 {n} 項", { n: production.labResearch.completedCount })}
+                </span>
               </>
             ) : (
-              <p className="text-[11px] text-ink-muted">{t("目前沒有進行中的研究項目。")}</p>
+              <span className="text-[11px] text-ink-muted">{t("未建造")}</span>
             )}
-          </div>
-        )}
-      </div>
-
-      {/* Expeditions */}
-      {production.expeditions.map((exp) => (
-        <div
-          key={exp.facilityId}
-          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line/85 bg-card-soft/50 px-2.5 py-1.5 text-xs"
-        >
-          <span className="inline-flex items-center gap-1.5 font-extrabold">
-            <GiCompass className="size-3.5 text-teal-500" />
-            {t("帕魯遠征所")}
-            {exp.expeditionId && (
-              <span className="font-normal text-ink-muted">· {exp.expeditionId}</span>
-            )}
-          </span>
-          {exp.status === "completed" ? (
-            <span className="rounded-full bg-grass/15 px-2 py-0.5 text-[10px] font-extrabold text-grass">
-              {t("已完成 · 可領取")}
-            </span>
-          ) : exp.status === "running" ? (
-            <span className="font-mono text-[11px] font-bold text-pal tabular-nums">
-              {exp.progressPct !== null ? `${Math.round(exp.progressPct)}% · ` : ""}
-              {fmtSeconds(exp.remainingSeconds)}
-            </span>
-          ) : (
-            <span className="text-[11px] text-ink-muted">{t("待命中")}</span>
-          )}
-        </div>
-      ))}
-
-      {/* Incubators & Breeding Farms */}
-      <div className="flex flex-col gap-1.5 border-t border-line/70 pt-2">
-        <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-ink-muted">
-          <span className="inline-flex items-center gap-1">
-            <GiEggClutch className="size-3.5 text-pink-500" />
-            {t("孵化器與配種牧場")}
-          </span>
-          <div className="flex items-center gap-1.5">
-            {collapseEmptyIncubators && (
-              <button
-                type="button"
-                onClick={() => setShowEmptyIncubators((v) => !v)}
-                className="inline-flex items-center gap-0.5 whitespace-nowrap rounded border border-line bg-card-soft px-1.5 py-0.5 text-[10px] font-bold text-ink-muted transition hover:border-pal/60 hover:text-ink"
-              >
-                {showEmptyIncubators
-                  ? t("收起空孵化器")
-                  : t("+{n} 空孵化器", { n: emptyIncubators.length })}
-              </button>
-            )}
-            <span className="font-mono tabular-nums">
-              {production.incubators.length} / {production.breedingFarms.length}
-            </span>
           </div>
         </div>
 
-        {visibleIncubators.length > 0 && (
-          <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-            {visibleIncubators.map((inc) => {
-              const eggEnt = inc.eggItemId
-                ? findItem(gameData, itemLowerMap, inc.eggItemId)
-                : undefined;
-              return (
-                <div
-                  key={inc.facilityId}
-                  className={`flex items-center gap-2 rounded-xl border px-2 py-1.5 text-[11px] ${
-                    inc.ready
-                      ? "border-grass/55 bg-grass/10"
-                      : "border-line/85 bg-card-soft/50"
-                  }`}
+        {/* 6. Expeditions */}
+        {production.expeditions.map((exp) => (
+          <div
+            key={exp.facilityId}
+            className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5"
+          >
+            <div className="flex min-w-0 items-center gap-1.5">
+              <GiCompass className="size-3.5 shrink-0 text-pal" />
+              <span className="shrink-0 font-semibold text-ink">{t("帕魯遠征所")}</span>
+              {exp.expeditionId && (
+                <span className="truncate text-[11px] text-ink-muted">· {exp.expeditionId}</span>
+              )}
+            </div>
+            <div className="flex shrink-0 items-center gap-2 tabular-nums">
+              {exp.status === "completed" ? (
+                <span className="rounded bg-grass/12 px-1.5 py-0.5 text-[10px] font-semibold text-grass">
+                  {t("已完成 · 可領取")}
+                </span>
+              ) : exp.status === "running" ? (
+                <>
+                  {exp.progressPct !== null && (
+                    <div className="flex items-center gap-1.5">
+                      <div className="h-1.5 w-14 overflow-hidden rounded-full bg-line">
+                        <div
+                          className="h-full rounded-full bg-pal"
+                          style={{ width: `${Math.max(0, Math.min(100, exp.progressPct))}%` }}
+                        />
+                      </div>
+                      <span className="text-[11px] font-semibold text-pal">
+                        {Math.round(exp.progressPct)}%
+                      </span>
+                    </div>
+                  )}
+                  <span className="text-[11px] text-ink-muted">
+                    {fmtSeconds(exp.remainingSeconds)}
+                  </span>
+                </>
+              ) : (
+                <span className="text-[11px] text-ink-muted">{t("待命中")}</span>
+              )}
+            </div>
+          </div>
+        ))}
+
+        {/* 7. Incubators & Breeding Farms */}
+        <div className="flex flex-col gap-2 px-3.5 py-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
+              <GiEggClutch className="size-3.5 text-pal" />
+              {t("孵化器與配種牧場")}
+            </span>
+            <div className="flex items-center gap-2 text-[11px] text-ink-muted tabular-nums">
+              {collapseEmptyIncubators && (
+                <button
+                  type="button"
+                  onClick={() => setShowEmptyIncubators((v) => !v)}
+                  className="rounded border border-line bg-card px-1.5 py-0.5 text-[10px] font-medium text-ink-muted transition hover:border-pal/60 hover:text-pal"
                 >
-                  <ItemThumb
-                    ent={eggEnt}
-                    size="size-7"
-                    fallback={<GiEggClutch className="size-3.5 text-pink-400" />}
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-extrabold leading-tight">
-                      {inc.eggItemId ? (eggEnt ? displayName(eggEnt) : inc.eggItemId) : t("空孵化器")}
-                    </p>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[10px] text-ink-muted">
+                  {showEmptyIncubators
+                    ? t("收起空孵化器")
+                    : t("+{n} 空孵化器", { n: emptyIncubators.length })}
+                </button>
+              )}
+              <span>
+                {production.incubators.length} / {production.breedingFarms.length}
+              </span>
+            </div>
+          </div>
+
+          {visibleIncubators.length > 0 && (
+            <div className="flex flex-col gap-1">
+              {visibleIncubators.map((inc) => {
+                const eggEnt = inc.eggItemId
+                  ? findItem(gameData, itemLowerMap, inc.eggItemId)
+                  : undefined;
+                return (
+                  <div
+                    key={inc.facilityId}
+                    className={`flex items-center justify-between gap-2 rounded-md border px-2 py-1 text-[11px] ${
+                      inc.ready
+                        ? "border-grass/40 bg-grass/8"
+                        : "border-line/75 bg-card-soft/45"
+                    }`}
+                  >
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <ItemThumb
+                        ent={eggEnt}
+                        size="size-5"
+                        fallback={<GiEggClutch className="size-3 text-ink-muted" />}
+                      />
+                      <span className="truncate font-medium text-ink">
+                        {inc.eggItemId ? (eggEnt ? displayName(eggEnt) : inc.eggItemId) : t("空孵化器")}
+                      </span>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2 text-[11px] text-ink-muted tabular-nums">
                       {inc.ready ? (
-                        <span className="font-extrabold text-grass">{t("可孵化！")}</span>
+                        <span className="font-semibold text-grass">{t("可孵化！")}</span>
                       ) : inc.eggItemId ? (
                         <>
-                          <span className="font-mono font-bold text-pal tabular-nums">
+                          {inc.temperatureStatus && (
+                            <span className="inline-flex items-center gap-0.5">
+                              <FiThermometer className="size-3" />
+                              {localizeTemperatureStatus(inc.temperatureStatus)}
+                            </span>
+                          )}
+                          <span className="font-semibold text-pal">
                             {inc.progressPct !== null
                               ? `${Math.round(inc.progressPct)}%`
                               : fmtSeconds(inc.remainingSeconds)}
                           </span>
-                          {inc.temperatureStatus && (
-                            <span className="inline-flex items-center gap-0.5">
-                              <FiThermometer className="size-2.5" />
-                              {localizeTemperatureStatus(inc.temperatureStatus)}
-                            </span>
-                          )}
                         </>
                       ) : (
                         <span>{t("未放置帕魯蛋")}</span>
                       )}
                     </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
+                );
+              })}
+            </div>
+          )}
 
-        {production.breedingFarms.length > 0 && (
-          <div className="flex flex-col gap-1">
-            {production.breedingFarms.map((bf, idx) => (
-              <div
-                key={bf.facilityId}
-                className="flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-line/85 bg-card-soft/50 px-2.5 py-1.5 text-[11px]"
-              >
-                <div className="flex items-center gap-1.5">
-                  <GiCrown className="size-3.5 text-pink-400" />
-                  <span className="font-extrabold">{t("配種牧場 #{n}", { n: idx + 1 })}</span>
-                  <span className="text-ink-muted">
-                    {t("親代 {n}/2", { n: bf.parentInstanceIds.length })}
-                  </span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <span
-                    className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-extrabold tabular-nums ${
-                      bf.cakeCount === 0 ? "bg-sun/15 text-sun" : "bg-card text-ink"
-                    }`}
-                  >
-                    {t("蛋糕 ×{n}", { n: bf.cakeCount })}
-                  </span>
-                  {bf.eggCount > 0 && (
-                    <span className="rounded-full bg-pink-500/15 px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-pink-500 tabular-nums">
-                      {t("蛋 ×{n}", { n: bf.eggCount })}
+          {production.breedingFarms.length > 0 && (
+            <div className="flex flex-col gap-1">
+              {production.breedingFarms.map((bf, idx) => (
+                <div
+                  key={bf.facilityId}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line/75 bg-card-soft/45 px-2 py-1 text-[11px]"
+                >
+                  <div className="flex items-center gap-1.5">
+                    <GiCrown className="size-3.5 text-pal" />
+                    <span className="font-medium text-ink">{t("配種牧場 #{n}", { n: idx + 1 })}</span>
+                    <span className="text-ink-muted tabular-nums">
+                      {t("親代 {n}/2", { n: bf.parentInstanceIds.length })}
                     </span>
-                  )}
-                  {bf.progressPct !== null && (
-                    <span className="font-mono text-[10px] font-bold text-pal tabular-nums">
-                      {Math.round(bf.progressPct)}%
+                  </div>
+                  <div className="flex items-center gap-1.5 tabular-nums">
+                    <span
+                      className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                        bf.cakeCount === 0
+                          ? "bg-sun/12 text-sun-text"
+                          : "bg-card text-ink-muted"
+                      }`}
+                    >
+                      {t("蛋糕 ×{n}", { n: bf.cakeCount })}
                     </span>
-                  )}
-                  <button
-                    type="button"
-                    disabled={!canWrite}
-                    onClick={() =>
-                      onOpenRestock({
-                        targetType: "breeding",
-                        title: t("配種牧場 #{n}", { n: idx + 1 }),
-                        targetFacilityId: bf.facilityId,
-                        targetContainerId: bf.containerId,
-                      })
-                    }
-                    title={t("從據點倉庫補充蛋糕到配種牧場")}
-                    className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-md border border-line bg-card px-1.5 py-0.5 text-[10px] font-bold text-ink transition hover:border-pal hover:text-pal disabled:opacity-40"
-                  >
-                    <FiArrowUp className="size-2.5" />
-                    {t("補貨")}
-                  </button>
+                    {bf.eggCount > 0 && (
+                      <span className="rounded bg-pal/12 px-1.5 py-0.5 text-[10px] font-semibold text-pal">
+                        {t("蛋 ×{n}", { n: bf.eggCount })}
+                      </span>
+                    )}
+                    {bf.progressPct !== null && (
+                      <span className="font-semibold text-pal">{Math.round(bf.progressPct)}%</span>
+                    )}
+                    <button
+                      type="button"
+                      disabled={!canWrite}
+                      onClick={() =>
+                        onOpenRestock({
+                          targetType: "breeding",
+                          title: t("配種牧場 #{n}", { n: idx + 1 }),
+                          targetFacilityId: bf.facilityId,
+                          targetContainerId: bf.containerId,
+                        })
+                      }
+                      title={t("從據點倉庫補充蛋糕到配種牧場")}
+                      className={compactActionBtnCls}
+                    >
+                      <FiArrowUp className="size-2.5 text-ink-muted" />
+                      {t("補貨")}
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        )}
+              ))}
+            </div>
+          )}
 
-        {production.incubators.length === 0 && production.breedingFarms.length === 0 && (
-          <p className="text-[11px] text-ink-muted">{t("尚未建造孵化器或配種牧場。")}</p>
-        )}
+          {production.incubators.length === 0 && production.breedingFarms.length === 0 && (
+            <p className="text-[11px] text-ink-muted">{t("尚未建造孵化器或配種牧場。")}</p>
+          )}
+        </div>
       </div>
     </section>
   );
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   Section C: Compact 2D Base Camp Live Map (SVG Top-Down View)
+   Section C: Dedicated 2D Base Camp Live Map (SVG Top-Down View)
    ═══════════════════════════════════════════════════════════════════════════ */
 
 function BaseCampMapCard({
@@ -5241,18 +5653,18 @@ function BaseCampMapCard({
   };
 
   return (
-    <section className={`${surfaceCard} flex h-full flex-col gap-2.5 p-3.5`}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="inline-flex items-center gap-1.5 text-[13px] font-extrabold">
+    <section className={`${surfaceCard} flex flex-col overflow-hidden`}>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3.5 py-2">
+        <h3 className="inline-flex items-center gap-1.5 text-[13px] font-bold text-ink">
           <FiCompass className="size-3.5 text-pal" />
           {t("2D 據點即時平面圖")}
         </h3>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={onToggleFacilities}
-            className={`rounded-full border px-2 py-0.5 text-[10px] font-extrabold transition ${
-              showFacilities ? "border-pal bg-pal/10 text-pal" : "border-line text-ink-muted"
+            className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold tabular-nums transition ${
+              showFacilities ? "border-pal/50 bg-pal/10 text-pal" : "border-line text-ink-muted"
             }`}
           >
             {t("設施")} ({camp.facilities.length})
@@ -5260,8 +5672,8 @@ function BaseCampMapCard({
           <button
             type="button"
             onClick={onToggleOnlyAlertPals}
-            className={`rounded-full border px-2 py-0.5 text-[10px] font-extrabold transition ${
-              onlyAlertPals ? "border-berry bg-berry/10 text-berry" : "border-line text-ink-muted"
+            className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold transition ${
+              onlyAlertPals ? "border-berry/50 bg-berry/10 text-berry" : "border-line text-ink-muted"
             }`}
           >
             {t("只看異常")}
@@ -5269,182 +5681,185 @@ function BaseCampMapCard({
         </div>
       </div>
 
-      {/* SVG Canvas */}
-      <div className="relative mx-auto my-auto aspect-square w-full max-w-[310px] overflow-hidden rounded-2xl border border-line bg-card-soft/70">
-        <svg
-          viewBox="-132 -132 264 264"
-          className="size-full select-none"
-          onClick={() => onSelectPal(null)}
-        >
-          <defs>
-            <radialGradient id="monitor-camp-bg" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="var(--color-pal)" stopOpacity="0.11" />
-              <stop offset="82%" stopColor="var(--color-pal)" stopOpacity="0.04" />
-              <stop offset="100%" stopColor="var(--color-pal)" stopOpacity="0" />
-            </radialGradient>
-            {positionedPals.map((w) => (
-              <clipPath
-                key={`clip-${w.instanceId}`}
-                id={`pal-clip-${w.instanceId.replace(/[^a-zA-Z0-9_-]/g, "")}`}
-              >
-                <circle cx="0" cy="0" r="8.5" />
-              </clipPath>
-            ))}
-          </defs>
+      {/* SVG Canvas — Fixed generous height, full unclipped fit */}
+      <div className="p-2.5">
+        <div className="relative flex h-[340px] w-full items-center justify-center rounded-xl border border-line bg-card-soft/60 p-2 sm:h-[380px]">
+          <svg
+            viewBox="-134 -134 268 268"
+            preserveAspectRatio="xMidYMid meet"
+            className="size-full select-none"
+            onClick={() => onSelectPal(null)}
+          >
+            <defs>
+              <radialGradient id="monitor-camp-bg" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor="var(--color-pal)" stopOpacity="0.10" />
+                <stop offset="82%" stopColor="var(--color-pal)" stopOpacity="0.03" />
+                <stop offset="100%" stopColor="var(--color-pal)" stopOpacity="0" />
+              </radialGradient>
+              {positionedPals.map((w) => (
+                <clipPath
+                  key={`clip-${w.instanceId}`}
+                  id={`pal-clip-${w.instanceId.replace(/[^a-zA-Z0-9_-]/g, "")}`}
+                >
+                  <circle cx="0" cy="0" r="8.5" />
+                </clipPath>
+              ))}
+            </defs>
 
-          <line x1="-116" y1="0" x2="116" y2="0" stroke="var(--color-line)" strokeWidth="0.7" strokeDasharray="3 3" />
-          <line x1="0" y1="-116" x2="0" y2="116" stroke="var(--color-line)" strokeWidth="0.7" strokeDasharray="3 3" />
+            <line x1="-116" y1="0" x2="116" y2="0" stroke="var(--color-line)" strokeWidth="0.7" strokeDasharray="3 3" />
+            <line x1="0" y1="-116" x2="0" y2="116" stroke="var(--color-line)" strokeWidth="0.7" strokeDasharray="3 3" />
 
-          <circle cx="0" cy="0" r="100" fill="url(#monitor-camp-bg)" />
-          <circle cx="0" cy="0" r="50" fill="none" stroke="var(--color-line)" strokeWidth="0.8" strokeDasharray="2 3" />
-          <circle
-            cx="0"
-            cy="0"
-            r="100"
-            fill="none"
-            stroke="var(--color-pal)"
-            strokeWidth="1.6"
-            strokeDasharray="5 4"
-            strokeOpacity="0.75"
-          />
+            <circle cx="0" cy="0" r="100" fill="url(#monitor-camp-bg)" />
+            <circle cx="0" cy="0" r="50" fill="none" stroke="var(--color-line)" strokeWidth="0.8" strokeDasharray="2 3" />
+            <circle
+              cx="0"
+              cy="0"
+              r="100"
+              fill="none"
+              stroke="var(--color-pal)"
+              strokeWidth="1.6"
+              strokeDasharray="5 4"
+              strokeOpacity="0.75"
+            />
 
-          <text x="0" y="-119" textAnchor="middle" fontSize="8" fontWeight="800" fill="var(--color-ink-muted)">
-            N
-          </text>
-          <text x="0" y="126" textAnchor="middle" fontSize="8" fontWeight="800" fill="var(--color-ink-muted)">
-            S
-          </text>
-          <text x="122" y="3" textAnchor="middle" fontSize="8" fontWeight="800" fill="var(--color-ink-muted)">
-            E
-          </text>
-          <text x="-122" y="3" textAnchor="middle" fontSize="8" fontWeight="800" fill="var(--color-ink-muted)">
-            W
-          </text>
+            <text x="0" y="-120" textAnchor="middle" fontSize="8" fontWeight="700" fill="var(--color-ink-muted)">
+              N
+            </text>
+            <text x="0" y="126" textAnchor="middle" fontSize="8" fontWeight="700" fill="var(--color-ink-muted)">
+              S
+            </text>
+            <text x="122" y="3" textAnchor="middle" fontSize="8" fontWeight="700" fill="var(--color-ink-muted)">
+              E
+            </text>
+            <text x="-122" y="3" textAnchor="middle" fontSize="8" fontWeight="700" fill="var(--color-ink-muted)">
+              W
+            </text>
 
-          {showFacilities &&
-            camp.facilities.map((fac) => {
-              const { cx, cy } = toSvg(fac.position.normX, fac.position.normY);
-              const color = FACILITY_CATEGORY_COLOR[fac.category] ?? "#94a3b8";
-              const isPalbox = fac.category === "palbox";
+            {showFacilities &&
+              camp.facilities.map((fac) => {
+                const { cx, cy } = toSvg(fac.position.normX, fac.position.normY);
+                const color = FACILITY_CATEGORY_COLOR[fac.category] ?? "#94a3b8";
+                const isPalbox = fac.category === "palbox";
+                return (
+                  <g
+                    key={fac.id}
+                    transform={`translate(${cx}, ${cy})`}
+                    className="cursor-pointer"
+                    onMouseEnter={() => setHoveredFacId(fac.id)}
+                    onMouseLeave={() => setHoveredFacId((cur) => (cur === fac.id ? null : cur))}
+                  >
+                    {isPalbox ? (
+                      <rect
+                        x="-5.5"
+                        y="-5.5"
+                        width="11"
+                        height="11"
+                        rx="3"
+                        fill={color}
+                        stroke="var(--color-card)"
+                        strokeWidth="1.5"
+                      />
+                    ) : (
+                      <rect
+                        x="-3.6"
+                        y="-3.6"
+                        width="7.2"
+                        height="7.2"
+                        rx="1.8"
+                        fill={color}
+                        fillOpacity="0.78"
+                        stroke="var(--color-card)"
+                        strokeWidth="1"
+                      />
+                    )}
+                  </g>
+                );
+              })}
+
+            <circle cx="0" cy="0" r="3" fill="var(--color-pal)" stroke="var(--color-card)" strokeWidth="1.2" />
+
+            {positionedPals.map((pal) => {
+              const pos = pal.position!;
+              const { cx, cy, edgeX, edgeY, outside } = toSvg(pos.normX, pos.normY);
+              const isAlert = !!pal.sickness || pos.stuckSuspected || pos.outOfBounds;
+              const isSelected = activePalId === pal.instanceId;
+              const hit = findCharacter(gameData, pal.characterId);
+              const eff = resolveEffectiveAction(pal, campHibernated);
+              const dotColor = isAlert
+                ? "#ef6a6a"
+                : pal.san !== null && pal.san < 50
+                  ? "#f2b64f"
+                  : ACTION_META[eff.category].dotColor;
+              const clipId = `pal-clip-${pal.instanceId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+
               return (
                 <g
-                  key={fac.id}
-                  transform={`translate(${cx}, ${cy})`}
+                  key={pal.instanceId}
                   className="cursor-pointer"
-                  onMouseEnter={() => setHoveredFacId(fac.id)}
-                  onMouseLeave={() => setHoveredFacId((cur) => (cur === fac.id ? null : cur))}
+                  onMouseEnter={() => setHoveredPalId(pal.instanceId)}
+                  onMouseLeave={() => setHoveredPalId((cur) => (cur === pal.instanceId ? null : cur))}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onSelectPal(selectedPalId === pal.instanceId ? null : pal.instanceId);
+                  }}
                 >
-                  {isPalbox ? (
-                    <rect
-                      x="-5.5"
-                      y="-5.5"
-                      width="11"
-                      height="11"
-                      rx="3"
-                      fill={color}
-                      stroke="var(--color-card)"
-                      strokeWidth="1.5"
-                    />
-                  ) : (
-                    <rect
-                      x="-3.6"
-                      y="-3.6"
-                      width="7.2"
-                      height="7.2"
-                      rx="1.8"
-                      fill={color}
-                      fillOpacity="0.78"
-                      stroke="var(--color-card)"
-                      strokeWidth="1"
+                  {(outside || pos.outOfBounds) && (
+                    <line
+                      x1={edgeX}
+                      y1={edgeY}
+                      x2={cx}
+                      y2={cy}
+                      stroke="#ef6a6a"
+                      strokeWidth="1.2"
+                      strokeDasharray="2 2"
                     />
                   )}
+                  <g transform={`translate(${cx}, ${cy})`}>
+                    {isAlert && (
+                      <circle r="13" fill="#ef6a6a" fillOpacity="0.22">
+                        <animate attributeName="r" values="10;15;10" dur="1.8s" repeatCount="indefinite" />
+                        <animate attributeName="fill-opacity" values="0.32;0.08;0.32" dur="1.8s" repeatCount="indefinite" />
+                      </circle>
+                    )}
+                    <circle
+                      r={isSelected ? "11" : "9.5"}
+                      fill="var(--color-card)"
+                      stroke={isSelected ? "var(--color-pal)" : dotColor}
+                      strokeWidth={isSelected ? "2.4" : "2"}
+                    />
+                    {hit?.iconUrl ? (
+                      <image
+                        href={hit.iconUrl}
+                        x="-8.5"
+                        y="-8.5"
+                        width="17"
+                        height="17"
+                        clipPath={`url(#${clipId})`}
+                        preserveAspectRatio="xMidYMid slice"
+                      />
+                    ) : (
+                      <circle r="5" fill={dotColor} />
+                    )}
+                  </g>
                 </g>
               );
             })}
+          </svg>
 
-          <circle cx="0" cy="0" r="3" fill="var(--color-pal)" stroke="var(--color-card)" strokeWidth="1.2" />
-
-          {positionedPals.map((pal) => {
-            const pos = pal.position!;
-            const { cx, cy, edgeX, edgeY, outside } = toSvg(pos.normX, pos.normY);
-            const isAlert = !!pal.sickness || pos.stuckSuspected || pos.outOfBounds;
-            const isSelected = activePalId === pal.instanceId;
-            const hit = findCharacter(gameData, pal.characterId);
-            const eff = resolveEffectiveAction(pal, campHibernated);
-            const dotColor = isAlert
-              ? "#ef6a6a"
-              : pal.san !== null && pal.san < 50
-                ? "#f2b64f"
-                : ACTION_META[eff.category].dotColor;
-            const clipId = `pal-clip-${pal.instanceId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
-
-            return (
-              <g
-                key={pal.instanceId}
-                className="cursor-pointer"
-                onMouseEnter={() => setHoveredPalId(pal.instanceId)}
-                onMouseLeave={() => setHoveredPalId((cur) => (cur === pal.instanceId ? null : cur))}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onSelectPal(selectedPalId === pal.instanceId ? null : pal.instanceId);
-                }}
-              >
-                {(outside || pos.outOfBounds) && (
-                  <line
-                    x1={edgeX}
-                    y1={edgeY}
-                    x2={cx}
-                    y2={cy}
-                    stroke="#ef6a6a"
-                    strokeWidth="1.2"
-                    strokeDasharray="2 2"
-                  />
-                )}
-                <g transform={`translate(${cx}, ${cy})`}>
-                  {isAlert && (
-                    <circle r="13" fill="#ef6a6a" fillOpacity="0.22">
-                      <animate attributeName="r" values="10;15;10" dur="1.8s" repeatCount="indefinite" />
-                      <animate attributeName="fill-opacity" values="0.32;0.08;0.32" dur="1.8s" repeatCount="indefinite" />
-                    </circle>
-                  )}
-                  <circle
-                    r={isSelected ? "11" : "9.5"}
-                    fill="var(--color-card)"
-                    stroke={isSelected ? "var(--color-pal)" : dotColor}
-                    strokeWidth={isSelected ? "2.4" : "2"}
-                  />
-                  {hit?.iconUrl ? (
-                    <image
-                      href={hit.iconUrl}
-                      x="-8.5"
-                      y="-8.5"
-                      width="17"
-                      height="17"
-                      clipPath={`url(#${clipId})`}
-                      preserveAspectRatio="xMidYMid slice"
-                    />
-                  ) : (
-                    <circle r="5" fill={dotColor} />
-                  )}
-                </g>
-              </g>
-            );
-          })}
-        </svg>
-
-        {positionedPals.length === 0 && (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-4 text-center">
-            <span className="rounded-xl bg-card/90 px-3 py-1.5 text-[11px] font-bold text-ink-muted shadow">
-              {onlyAlertPals
-                ? t("目前沒有異常或卡點的帕魯")
-                : t("尚無帕魯即時座標（需橋接連線或存檔座標）")}
-            </span>
-          </div>
-        )}
+          {positionedPals.length === 0 && (
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-4 text-center">
+              <span className="rounded-lg bg-card/90 px-3 py-1.5 text-[11px] font-semibold text-ink-muted shadow">
+                {onlyAlertPals
+                  ? t("目前沒有異常或卡點的帕魯")
+                  : t("尚無帕魯即時座標（需橋接連線或存檔座標）")}
+              </span>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Hover / Selected Inspector Bar */}
-      <div className="mt-auto min-h-11 rounded-xl border border-line/85 bg-card-soft/55 px-2.5 py-1.5">
+      <div className="border-t border-line bg-card-soft/40 px-3.5 py-2">
         {activePal ? (
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
@@ -5461,14 +5876,14 @@ function BaseCampMapCard({
                 );
               })()}
               <div className="min-w-0 text-[11px]">
-                <p className="truncate font-extrabold">
+                <p className="truncate font-semibold text-ink">
                   {(() => {
                     const hit = findCharacter(gameData, activePal.characterId);
                     return activePal.nickname || (hit ? displayName(hit.entity) : activePal.characterId);
                   })()}{" "}
-                  <span className="font-mono font-bold text-ink-muted">Lv.{activePal.level}</span>
+                  <span className="text-ink-muted tabular-nums">Lv.{activePal.level}</span>
                 </p>
-                <p className="truncate text-ink-muted">
+                <p className="truncate text-ink-muted tabular-nums">
                   {(() => {
                     const eff = resolveEffectiveAction(activePal, campHibernated);
                     const lbl = formatActionLabel(eff.category, eff.targetFacilityType);
@@ -5482,7 +5897,7 @@ function BaseCampMapCard({
               type="button"
               disabled={!canWrite || !!actionBusy}
               onClick={() => onRecallPal(activePal)}
-              className="inline-flex h-6 shrink-0 items-center gap-1 rounded-full border border-line bg-card px-2 text-[10px] font-extrabold text-ink transition hover:border-pal hover:text-pal disabled:opacity-50"
+              className={compactActionBtnCls}
             >
               <FiRotateCcw className="size-2.5" /> {t("召回")}
             </button>
@@ -5490,7 +5905,7 @@ function BaseCampMapCard({
         ) : hoveredFac ? (
           <div className="flex items-center justify-between gap-2 text-[11px]">
             <div className="min-w-0">
-              <p className="truncate font-extrabold">{localizeFacilityName(hoveredFac.mapObjectId)}</p>
+              <p className="truncate font-semibold text-ink">{localizeFacilityName(hoveredFac.mapObjectId)}</p>
               <p className="truncate text-ink-muted">
                 {t(FACILITY_CATEGORY_LABEL[hoveredFac.category])}
                 {hoveredFac.badge ? ` · ${hoveredFac.badge}` : ""}
@@ -5499,22 +5914,22 @@ function BaseCampMapCard({
                   : ""}
               </p>
             </div>
-            <span className="shrink-0 font-mono text-[10px] text-ink-muted tabular-nums">
+            <span className="shrink-0 text-[10px] text-ink-muted tabular-nums">
               ({Math.round(hoveredFac.position.relX)}, {Math.round(hoveredFac.position.relY)})
             </span>
           </div>
         ) : (
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 py-0.5 text-[10px] font-bold text-ink-muted">
-            <span className="inline-flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-medium text-ink-muted">
+            <span className="inline-flex items-center gap-1.5">
               <span className="size-2 rounded-full bg-grass" /> {t("工作中")}
             </span>
-            <span className="inline-flex items-center gap-1">
+            <span className="inline-flex items-center gap-1.5">
               <span className="size-2 rounded-full bg-hibernated" /> {t("掛機")}
             </span>
-            <span className="inline-flex items-center gap-1">
+            <span className="inline-flex items-center gap-1.5">
               <span className="size-2 rounded-full bg-sun" /> {t("低 SAN / 發呆")}
             </span>
-            <span className="inline-flex items-center gap-1">
+            <span className="inline-flex items-center gap-1.5">
               <span className="size-2 rounded-full bg-berry" /> {t("生病 / 卡點")}
             </span>
           </div>
@@ -5556,44 +5971,48 @@ function ItemChipList({
   itemLowerMap,
   max = 8,
   highlightMax,
+  compact = false,
 }: {
   items: MonitorItemStack[];
   gameData: GameData | null;
   itemLowerMap: Map<string, GameEntity>;
   max?: number;
   highlightMax?: number;
+  compact?: boolean;
 }) {
   const shown = items.slice(0, max);
   const rest = items.length - shown.length;
   return (
-    <div className="flex flex-wrap gap-1">
+    <div className="flex flex-wrap items-center gap-1">
       {shown.map((st, idx) => {
         const ent = findItem(gameData, itemLowerMap, st.itemId);
         const full = highlightMax !== undefined && st.count >= highlightMax;
         return (
           <span
             key={`${st.itemId}-${idx}`}
-            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold ${
+            className={`inline-flex items-center gap-1 rounded-md border ${
+              compact ? "px-1.5 py-0.5 text-[11px]" : "px-2 py-0.5 text-[11px]"
+            } font-medium ${
               full
-                ? "border-sun/60 bg-sun/15 text-sun-text"
-                : "border-line/85 bg-card text-ink"
+                ? "border-sun/45 bg-sun/12 text-sun-text"
+                : "border-line/80 bg-card-soft/60 text-ink"
             }`}
             title={st.itemId}
           >
             {ent?.icon ? (
-              <img src={itemIconUrl(ent.icon)} alt="" className="size-3.5 object-contain" />
+              <img src={itemIconUrl(ent.icon)} alt="" className="size-3.5 shrink-0 object-contain" />
             ) : (
-              <FiDroplet className="size-3 text-ink-muted" />
+              <FiDroplet className="size-3 shrink-0 text-ink-muted" />
             )}
             <span className="max-w-24 truncate">{ent ? displayName(ent) : st.itemId}</span>
-            <span className="font-mono text-[10px] font-extrabold text-pal tabular-nums">
+            <span className="text-[11px] font-semibold text-ink-muted tabular-nums">
               ×{st.count.toLocaleString()}
             </span>
           </span>
         );
       })}
       {rest > 0 && (
-        <span className="rounded-full bg-card px-2 py-0.5 text-[10px] font-bold text-ink-muted">
+        <span className="rounded bg-card-soft px-1.5 py-0.5 text-[10px] font-semibold text-ink-muted tabular-nums">
           +{rest}
         </span>
       )}

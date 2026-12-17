@@ -22,6 +22,8 @@ import { CSS } from "@dnd-kit/utilities";
 import { AgentClient, loadConnection, saveConnection, type Connection } from "./api";
 import { usePromoConfig } from "./promoConfig";
 import { MapTab } from "./MapTab";
+import { MonitorTab } from "./MonitorTab";
+import { DEV_MONITOR_SNAPSHOT } from "./devMonitorFixture";
 import { ConnectFlow } from "./ConnectFlow";
 import { SettingsModal } from "./SettingsModal";
 import { SystemReviewCard } from "./SystemReviewCard";
@@ -37,6 +39,11 @@ import { WORLD_PRESETS, type WorldPreset } from "@palserver/shared";
 import { EmptyState, InstallProgress, Overlay, Select, StatusBadge, btn, btnGhost, card, errorCls, inputCls, labelCls } from "./ui";
 
 export default function App() {
+  // Dev-only MonitorTab fixture preview (never exposed in production builds).
+  if (import.meta.env.DEV && window.location.pathname.replace(/\/+$/, "") === "/__dev-monitor") {
+    return <DevMonitorPreview />;
+  }
+
   // 全螢幕地圖是前端的另一個入口(/map?instance=<id>),從主介面地圖的外連按鈕開新分頁。
   // 這裡在最前面攔截,直接渲染獨立的地圖頁,不套主介面的外殼。
   if (window.location.pathname.replace(/\/+$/, "") === "/map") return <MapPage />;
@@ -86,6 +93,35 @@ function MapPage() {
     );
   }
   return <MapTab client={client} instanceId={instanceId} fullscreen />;
+}
+
+/** Dev-only preview harness for MonitorTab fixture verification (not exposed in production). */
+function DevMonitorPreview() {
+  const client = useRef(new AgentClient({ url: "", token: "" }, () => {})).current;
+  useEffect(() => {
+    try {
+      localStorage.setItem("palserver.monitor.sectionView", "ops");
+    } catch {
+      /* ignore */
+    }
+  }, []);
+  return (
+    <div className="min-h-screen bg-sky-soft text-ink">
+      <header className="sticky top-0 z-30 flex h-12 shrink-0 items-center justify-between gap-2 border-b border-line bg-card/95 px-4 backdrop-blur-xs">
+        <div className="flex items-center gap-2 text-sm font-bold">
+          <span>palserver GUI</span>
+          <span className="rounded bg-card-soft px-1.5 py-0.5 text-[10px] text-ink-muted">DEV FIXTURE</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <LangSelect />
+          <ThemeToggle />
+        </div>
+      </header>
+      <div className="mx-auto max-w-[1600px] px-4 py-4 sm:px-6">
+        <MonitorTab client={client} instanceId="dev-fixture" running devSnapshot={DEV_MONITOR_SNAPSHOT} />
+      </div>
+    </div>
+  );
 }
 
 function Shell({ conn, onDisconnect }: { conn: Connection; onDisconnect: () => void }) {

@@ -15,3 +15,6 @@ deperated/
 
 # TypeScript incremental build 產物
 *.tsbuildinfo
+
+# 本地開發驗證截圖
+tmp-screens/
