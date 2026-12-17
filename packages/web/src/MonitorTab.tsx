@@ -2568,7 +2568,7 @@ export function MonitorTab({
                     onClick={() => setInventoryDrawerOpen(true)}
                     title={
                       canWrite
-                        ? t("開啟線上玩家背包並一鍵 Quick Stack 歸檔至此據點倉庫")
+                        ? t("開啟線上玩家背包並一鍵歸檔至此據點倉庫")
                         : t("需啟用 PalMonitorBridge v1.1.0 才能操作玩家背包")
                     }
                     className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-pal px-3.5 text-xs font-semibold text-white transition hover:bg-pal-strong disabled:opacity-45"

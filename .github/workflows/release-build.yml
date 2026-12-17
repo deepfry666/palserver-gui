@@ -1,0 +1,68 @@
+name: release-build
+
+# 單一平台的打包步驟,由 release.yml 呼叫(Windows/Linux 與 macOS 分屬不同 job)。
+on:
+  workflow_call:
+    inputs:
+      os:
+        required: true
+        type: string
+      artifact:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ${{ inputs.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      # 合一版(exe + 前端):esbuild bundle → Node SEA → release/
+      - run: pnpm release:exe
+
+      # LICENSE.md 一定要跟著散布:PolyForm Noncommercial 的 Notices 條款要求
+      # 拿到副本的人也拿得到條款(build-sea.mjs 已把它放進 release/)。
+      - name: 打包 zip(合一版,Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: cd release && zip -r ../palserver-agent-${{ inputs.artifact }}.zip palserver-agent web LICENSE.md
+
+      - name: 打包 zip(合一版,Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path release/palserver-agent.exe, release/web, release/LICENSE.md -DestinationPath palserver-agent-${{ inputs.artifact }}.zip
+
+      # zip 是給人手動下載的;自我更新讀這包 tar.gz(tar 在 Win10+/mac/Linux 都內建,
+      # 且能保留執行權限與 macOS 的 ad-hoc 簽章)。
+      - name: 打包 tar.gz(自我更新用)
+        shell: bash
+        run: tar -czf palserver-agent-${{ inputs.artifact }}.tar.gz -C release .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: palserver-agent-${{ inputs.artifact }}
+          path: |
+            palserver-agent-${{ inputs.artifact }}.zip
+            palserver-agent-${{ inputs.artifact }}.tar.gz
+
+      # 純 web 版(可獨立部署到公開站)—— 只需產一次
+      - name: 打包純 web 版
+        if: inputs.artifact == 'linux'
+        shell: bash
+        run: cp LICENSE.md packages/web/dist/ && cd packages/web/dist && zip -r ../../../palserver-web.zip .
+
+      - uses: actions/upload-artifact@v4
+        if: inputs.artifact == 'linux'
+        with:
+          name: palserver-web
+          path: palserver-web.zip

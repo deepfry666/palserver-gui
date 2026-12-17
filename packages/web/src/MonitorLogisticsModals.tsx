@@ -341,7 +341,7 @@ export function PlayerInventoryDrawer({
       const skippedFull = Number((res.applied as { skippedFull?: number } | undefined)?.skippedFull ?? 0);
       const msg =
         moved > 0
-          ? t("Quick Stack 已歸檔 {n} 件物品至「{camp}」倉庫{full}", {
+          ? t("已歸檔 {n} 件物品至「{camp}」倉庫{full}", {
               n: moved,
               camp: camp.name,
               full: skippedFull > 0 ? t("（{s} 格因目標箱滿而略過）", { s: skippedFull }) : "",
@@ -398,7 +398,7 @@ export function PlayerInventoryDrawer({
           <div className="min-w-0">
             <h4 className="inline-flex items-center gap-2 text-sm font-extrabold text-ink">
               <FiLayers className="size-4 text-pal" />
-              {t("玩家背包存庫 / Quick Stack")}
+              {t("從背包存庫")}
             </h4>
             <p className="text-xs text-ink-muted">
               {t("目標倉庫：{camp}（{n} 個儲物箱）", { camp: camp.name, n: camp.warehouse.chestCount })}
@@ -459,7 +459,7 @@ export function PlayerInventoryDrawer({
               className={`${btn} inline-flex items-center gap-1.5 !px-3 !py-1.5 !text-xs`}
             >
               <FiArrowUp className="size-3.5" />
-              {busyKey === "quick_stack" ? t("歸檔中…") : t("Quick Stack 一鍵歸檔")}
+              {busyKey === "quick_stack" ? t("歸檔中…") : t("一鍵歸檔")}
             </button>
           </div>
         </div>

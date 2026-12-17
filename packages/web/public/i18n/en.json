@@ -2490,5 +2490,10 @@
   "切換中…": "Switching…",
   "目前": "Current",
   "無詞條": "No passives",
-  "分布於 {n} 個箱子": "In {n} chests"
+  "分布於 {n} 個箱子": "In {n} chests",
+  "從背包存庫": "Deposit from backpack",
+  "一鍵歸檔": "Deposit all",
+  "已歸檔 {n} 件物品至「{camp}」倉庫{full}": "Deposited {n} items into storage at “{camp}”{full}",
+  "開啟線上玩家背包並一鍵歸檔至此據點倉庫": "Open online player backpacks and deposit into this base's storage in one click",
+  "歸檔中…": "Depositing…"
 }

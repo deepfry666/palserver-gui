@@ -3,6 +3,11 @@ name: release
 # 推一個 v* tag(或手動觸發)就會在三種 OS 上各自產生免安裝執行檔,
 # 打包成 zip 並附到 GitHub Release。Windows/Linux exe 只能在對應的 runner
 # 上產生,這正是需要 CI 的原因(開發者的 Mac 產不出 Windows exe)。
+#
+# macOS 不阻塞發版:release 只等 Windows/Linux。注意不能讓 release 去 needs macOS ——
+# timeout-minutes 不計排隊時間,runner 排不到時會一直卡住。macOS 成功後由
+# release-macos 追加到同一個 Release;失敗/取消時 Release 就沒有 macOS 包,
+# 之後在該 run 按「Re-run failed jobs」即可補上。
 on:
   push:
     tags: ["v*"]
@@ -21,65 +26,26 @@ jobs:
             artifact: windows
           - os: ubuntu-latest
             artifact: linux
-          - os: macos-latest
-            artifact: macos
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+    uses: ./.github/workflows/release-build.yml
+    with:
+      os: ${{ matrix.os }}
+      artifact: ${{ matrix.artifact }}
 
-      # 合一版(exe + 前端):esbuild bundle → Node SEA → release/
-      - run: pnpm release:exe
-
-      # LICENSE.md 一定要跟著散布:PolyForm Noncommercial 的 Notices 條款要求
-      # 拿到副本的人也拿得到條款(build-sea.mjs 已把它放進 release/)。
-      - name: 打包 zip(合一版,Unix)
-        if: runner.os != 'Windows'
-        shell: bash
-        run: cd release && zip -r ../palserver-agent-${{ matrix.artifact }}.zip palserver-agent web LICENSE.md
-
-      - name: 打包 zip(合一版,Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: Compress-Archive -Path release/palserver-agent.exe, release/web, release/LICENSE.md -DestinationPath palserver-agent-${{ matrix.artifact }}.zip
-
-      # zip 是給人手動下載的;自我更新讀這包 tar.gz(tar 在 Win10+/mac/Linux 都內建,
-      # 且能保留執行權限與 macOS 的 ad-hoc 簽章)。
-      - name: 打包 tar.gz(自我更新用)
-        shell: bash
-        run: tar -czf palserver-agent-${{ matrix.artifact }}.tar.gz -C release .
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: palserver-agent-${{ matrix.artifact }}
-          path: |
-            palserver-agent-${{ matrix.artifact }}.zip
-            palserver-agent-${{ matrix.artifact }}.tar.gz
-
-      # 純 web 版(可獨立部署到公開站)—— 只需產一次
-      - name: 打包純 web 版
-        if: matrix.artifact == 'linux'
-        shell: bash
-        run: cp LICENSE.md packages/web/dist/ && cd packages/web/dist && zip -r ../../../palserver-web.zip .
-
-      - uses: actions/upload-artifact@v4
-        if: matrix.artifact == 'linux'
-        with:
-          name: palserver-web
-          path: palserver-web.zip
+  build-macos:
+    uses: ./.github/workflows/release-build.yml
+    with:
+      os: macos-latest
+      artifact: macos
 
   release:
     needs: build
     runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags/')
+    timeout-minutes: 15
+    if: ${{ !cancelled() && needs.build.result == 'success' && startsWith(github.ref, 'refs/tags/') }}
     steps:
       # 需要 checkout 才能讀到 RELEASE_NOTES.md(發布內文來源)。
       - uses: actions/checkout@v4
+      # 不指定 name:下載當下已存在的全部產物,macOS 缺席也不會報錯。
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
@@ -87,10 +53,19 @@ jobs:
       # 攤平成一層,並附上校驗檔 —— agent 自我更新前一定會比對 SHA256,
       # 沒有這個檔就拒絕更新(見 packages/agent/src/self-update.ts)。
       - name: 收集產物並產生 SHA256SUMS.txt
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p dist
           find artifacts -type f \( -name '*.zip' -o -name '*.tar.gz' \) -exec mv {} dist/ \;
-          cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+          for f in windows.zip windows.tar.gz linux.zip linux.tar.gz; do
+            test -f "dist/palserver-agent-$f" || { echo "::error::缺少 palserver-agent-$f"; exit 1; }
+          done
+          # 整個 run 重跑時,Release 上可能已有先前追加的 macOS 包,一併列入校驗檔。
+          if ! ls dist/palserver-agent-macos.* >/dev/null 2>&1; then
+            gh release download "$GITHUB_REF_NAME" -p 'palserver-agent-macos.*' -D dist || echo "目前沒有 macOS 包"
+          fi
+          cd dist && sha256sum -- *.zip *.tar.gz > SHA256SUMS.txt && cat SHA256SUMS.txt
 
       - uses: softprops/action-gh-release@v2
         with:
@@ -98,3 +73,26 @@ jobs:
           # 發布內文(更新日誌 + 貢獻者感謝 + 下載教學)維護在 repo 根目錄的
           # RELEASE_NOTES.md,每次發版前先更新它;這裡原樣採用,不自動附 commit 清單。
           body_path: RELEASE_NOTES.md
+
+  # macOS 產物追加到已發佈的 Release,並把它們的雜湊併入 SHA256SUMS.txt。
+  release-macos:
+    needs: [build-macos, release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: ${{ !cancelled() && needs.build-macos.result == 'success' && needs.release.result == 'success' }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: palserver-agent-macos
+          path: macos
+      - name: 追加 macOS 產物並更新 SHA256SUMS.txt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release download "$GITHUB_REF_NAME" -p SHA256SUMS.txt -D sums
+          grep -v ' palserver-agent-macos\.' sums/SHA256SUMS.txt > SHA256SUMS.txt
+          (cd macos && sha256sum -- palserver-agent-macos.*) >> SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          gh release upload "$GITHUB_REF_NAME" macos/palserver-agent-macos.* --clobber
+          gh release upload "$GITHUB_REF_NAME" SHA256SUMS.txt --clobber
