@@ -5,9 +5,17 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import {
+  MonitorBatchSuitabilitySchema,
+  MonitorCollectProductionSchema,
+  MonitorPlayerToWarehouseSchema,
+  MonitorTransferContainerSchema,
+  MonitorWarehouseToPlayerSchema,
+} from "@palserver/shared";
+import {
   HEADLESS_UE4SS_INI_PATCH,
   MONITOR_BRIDGE_LUA,
   MONITOR_BRIDGE_LUA_SHA256,
+  MONITOR_BRIDGE_VERSION,
   buildBridgeCommandPayload,
   dispatchMonitorCommand,
   executeMonitorCommand,
@@ -50,10 +58,12 @@ test("env: default GITHUB_REPO points to deepfry666/palserver-gui with upstream 
   }
 });
 
-test("monitor-bridge: embedded Lua matches verified v1.1 SHA-256 and obeys UE4SS v4.0.0 + pure-vanilla rules", () => {
+test("monitor-bridge: embedded Lua matches verified v1.1.0 SHA-256 and obeys UE4SS v4.0.0 + pure-vanilla rules", () => {
   const actualHash = crypto.createHash("sha256").update(MONITOR_BRIDGE_LUA, "utf8").digest("hex");
-  assert.equal(actualHash, "890c63913d0332bd5c7d317749c3e4aa808e4f7fc2faf04518c2eca07bec5f9d");
+  assert.equal(MONITOR_BRIDGE_VERSION, "1.1.0");
+  assert.equal(actualHash, "b7d7a6f92ee4b2bdd314c46f2bd9a57f4da3276c217a24aea68955f5f85991bc");
   assert.equal(actualHash, MONITOR_BRIDGE_LUA_SHA256);
+  assert.ok(MONITOR_BRIDGE_LUA.includes('local BRIDGE_VERSION = "1.1.0"'));
   // UE4SS v4.0.0 rule: GameThread loops only
   assert.ok(MONITOR_BRIDGE_LUA.includes("LoopInGameThreadWithDelay"));
   assert.equal(/\b(LoopAsync|ExecuteAsync|ExecuteWithDelay)\s*\(/.test(MONITOR_BRIDGE_LUA), false);
@@ -61,6 +71,17 @@ test("monitor-bridge: embedded Lua matches verified v1.1 SHA-256 and obeys UE4SS
   assert.ok(MONITOR_BRIDGE_LUA.includes("param:GetCraftSpeed()"));
   assert.ok(MONITOR_BRIDGE_LUA.includes("param:GetHP()"));
   assert.ok(MONITOR_BRIDGE_LUA.includes("param:GetMaxHP()"));
+  // v1.1.0 pure-vanilla logistics & batch suitability handlers
+  assert.ok(MONITOR_BRIDGE_LUA.includes("atomic_transfer_between_containers"));
+  assert.ok(MONITOR_BRIDGE_LUA.includes("handle_warehouse_to_player"));
+  assert.ok(MONITOR_BRIDGE_LUA.includes("handle_player_inventory"));
+  assert.ok(MONITOR_BRIDGE_LUA.includes("handle_player_to_warehouse"));
+  assert.ok(MONITOR_BRIDGE_LUA.includes("handle_collect_production"));
+  assert.ok(MONITOR_BRIDGE_LUA.includes("handle_transfer_container"));
+  assert.ok(MONITOR_BRIDGE_LUA.includes("handle_batch_suitability"));
+  assert.ok(MONITOR_BRIDGE_LUA.includes("PLAYER_OFFLINE"));
+  assert.ok(MONITOR_BRIDGE_LUA.includes("INVENTORY_FULL"));
+  assert.ok(MONITOR_BRIDGE_LUA.includes("INSUFFICIENT_ITEMS"));
   // Pure vanilla rule: no cheat heal/SAN restore ops
   assert.equal(/heal_pal|restore_san|cheat_heal/i.test(MONITOR_BRIDGE_LUA), false);
 });
@@ -520,5 +541,215 @@ test("monitor-bridge: dispatchMonitorCommand maps ACTOR_HIBERNATED (409), PAL_NO
         },
       ),
     (err: unknown) => (err as { statusCode?: number }).statusCode === 504,
+  );
+});
+
+test("monitor-bridge v1.1.0: shared schemas, IPC payloads, onlinePlayersList parsing, and logistics error codes", async () => {
+  // 1. Zod schema validation
+  assert.equal(
+    MonitorWarehouseToPlayerSchema.parse({
+      baseCampId: "camp-1",
+      playerUId: "11111111-22222222-33333333-44444444",
+      itemId: "Ore",
+      count: 100,
+    }).count,
+    100,
+  );
+  assert.throws(() =>
+    MonitorWarehouseToPlayerSchema.parse({
+      baseCampId: "camp-1",
+      playerUId: "p1",
+      itemId: "Ore",
+      count: 0,
+    }),
+  );
+  assert.equal(
+    MonitorPlayerToWarehouseSchema.parse({
+      baseCampId: "camp-1",
+      playerUId: "p1",
+      mode: "quick_stack",
+    }).mode,
+    "quick_stack",
+  );
+  assert.equal(
+    MonitorCollectProductionSchema.parse({
+      baseCampId: "camp-1",
+      facilityId: "fac-1",
+      destination: "warehouse",
+    }).destination,
+    "warehouse",
+  );
+  assert.equal(
+    MonitorTransferContainerSchema.parse({
+      baseCampId: "camp-1",
+      targetType: "breeding",
+      itemId: "Cake",
+      count: 10,
+    }).targetType,
+    "breeding",
+  );
+  assert.equal(
+    MonitorBatchSuitabilitySchema.parse({
+      baseCampId: "camp-1",
+      updates: [{ palInstanceId: "pal-1", suitability: "Mining", enabled: true }],
+    }).updates.length,
+    1,
+  );
+
+  // 2. IPC payload builders
+  assert.deepEqual(
+    buildBridgeCommandPayload("v1", {
+      action: "warehouse-to-player",
+      baseCampId: "c1",
+      playerUId: "u1",
+      itemId: "CopperOre",
+      count: 50,
+    }),
+    {
+      id: "v1",
+      op: "warehouse_to_player",
+      baseCampId: "c1",
+      playerUId: "u1",
+      itemId: "CopperOre",
+      count: 50,
+    },
+  );
+  assert.deepEqual(
+    buildBridgeCommandPayload("v2", { action: "player-inventory", playerUId: "u1" }),
+    { id: "v2", op: "player_inventory", playerUId: "u1" },
+  );
+  assert.deepEqual(
+    buildBridgeCommandPayload("v3", {
+      action: "player-to-warehouse",
+      baseCampId: "c1",
+      playerUId: "u1",
+      mode: "quick_stack",
+      depositUnmatched: true,
+    }),
+    {
+      id: "v3",
+      op: "player_to_warehouse",
+      baseCampId: "c1",
+      playerUId: "u1",
+      mode: "quick_stack",
+      depositUnmatched: true,
+    },
+  );
+  assert.deepEqual(
+    buildBridgeCommandPayload("v4", {
+      action: "collect-production",
+      baseCampId: "c1",
+      facilityId: "f1",
+      destination: "player",
+      playerUId: "u1",
+    }),
+    {
+      id: "v4",
+      op: "collect_production",
+      baseCampId: "c1",
+      facilityId: "f1",
+      destination: "player",
+      playerUId: "u1",
+    },
+  );
+  assert.deepEqual(
+    buildBridgeCommandPayload("v5", {
+      action: "transfer-container",
+      baseCampId: "c1",
+      targetType: "feed_box",
+      itemId: "Salad",
+      count: 200,
+    }),
+    {
+      id: "v5",
+      op: "transfer_container",
+      baseCampId: "c1",
+      targetType: "feed_box",
+      itemId: "Salad",
+      count: 200,
+    },
+  );
+  assert.deepEqual(
+    buildBridgeCommandPayload("v6", {
+      action: "batch-suitability",
+      baseCampId: "c1",
+      updates: [
+        { palInstanceId: "p1", suitability: "Mining", enabled: false },
+        { palInstanceId: "p2", suitability: "Mining", enabled: false },
+      ],
+    }),
+    {
+      id: "v6",
+      op: "batch_suitability",
+      baseCampId: "c1",
+      updates: [
+        { palInstanceId: "p1", suitability: "Mining", enabled: false },
+        { palInstanceId: "p2", suitability: "Mining", enabled: false },
+      ],
+    },
+  );
+
+  // 3. onlinePlayersList parsing in state.json
+  const nowSec = Math.floor(Date.now() / 1000);
+  const parsed = parseLiveMonitorPayload(
+    JSON.stringify({
+      schemaVersion: 1,
+      bridgeVersion: "1.1.0",
+      ready: true,
+      updatedAt: nowSec,
+      onlinePlayers: 1,
+      onlinePlayersList: [
+        {
+          playerUId: "AAAAAAAA-BBBBBBBB-CCCCCCCC-DDDDDDDD",
+          playerId: 257,
+          playerName: "Alice",
+          guildId: "11111111-22222222-33333333-44444444",
+        },
+      ],
+      camps: [],
+    }),
+  );
+  assert.ok(parsed);
+  assert.equal(parsed.onlinePlayers?.length, 1);
+  assert.equal(parsed.onlinePlayers?.[0].playerName, "Alice");
+
+  // 4. Structured error code mappings
+  const sendErr = async (code: string) => {
+    let written = "";
+    return dispatchMonitorCommand(
+      { action: "warehouse-to-player", baseCampId: "c1", playerUId: "u1", itemId: "Ore", count: 10 },
+      {
+        writeCmdAtomic: async (c) => {
+          written = c;
+        },
+        readRes: async (reqId) => {
+          const req = JSON.parse(written) as { id: string; op: string };
+          return JSON.stringify({ id: reqId, op: req.op, ok: false, code, error: code });
+        },
+        deleteRes: async () => {},
+        sleep: async () => {},
+      },
+    );
+  };
+
+  await assert.rejects(
+    () => sendErr("PLAYER_OFFLINE"),
+    (err: unknown) => (err as { statusCode?: number }).statusCode === 409 && /PLAYER_OFFLINE/.test((err as Error).message),
+  );
+  await assert.rejects(
+    () => sendErr("INVENTORY_FULL"),
+    (err: unknown) => (err as { statusCode?: number }).statusCode === 409 && /INVENTORY_FULL/.test((err as Error).message),
+  );
+  await assert.rejects(
+    () => sendErr("INSUFFICIENT_ITEMS"),
+    (err: unknown) => (err as { statusCode?: number }).statusCode === 409 && /INSUFFICIENT_ITEMS/.test((err as Error).message),
+  );
+  await assert.rejects(
+    () => sendErr("CONTAINER_UNAVAILABLE"),
+    (err: unknown) => (err as { statusCode?: number }).statusCode === 409 && /CONTAINER_UNAVAILABLE/.test((err as Error).message),
+  );
+  await assert.rejects(
+    () => sendErr("NO_WAREHOUSE_CHEST"),
+    (err: unknown) => (err as { statusCode?: number }).statusCode === 404 && /NO_WAREHOUSE_CHEST/.test((err as Error).message),
   );
 });

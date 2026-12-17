@@ -151,7 +151,7 @@ export function LangSelect() {
   return (
     <span className="relative inline-flex">
       <select
-        className="appearance-none rounded-full border-2 border-line bg-card-soft py-2 pr-10 pl-4 text-sm font-extrabold text-ink outline-none transition hover:border-pal"
+        className="h-8 appearance-none rounded-lg border border-line bg-card py-0 pr-8 pl-2.5 text-xs font-semibold text-ink outline-none transition hover:border-pal/60 hover:bg-card-soft focus:border-pal"
         value={current}
         onChange={(e) => set(e.target.value as Lang)}
         aria-label="Language"
@@ -162,7 +162,7 @@ export function LangSelect() {
           </option>
         ))}
       </select>
-      <FiChevronDown className="pointer-events-none absolute top-1/2 right-4 size-4 -translate-y-1/2 text-ink-muted" />
+      <FiChevronDown className="pointer-events-none absolute top-1/2 right-2.5 size-3.5 -translate-y-1/2 text-ink-muted" />
     </span>
   );
 }

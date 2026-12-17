@@ -109,58 +109,68 @@ function Shell({ conn, onDisconnect }: { conn: Connection; onDisconnect: () => v
   }, []);
 
   return (
-    // data-content-root:左下角的 SiteFooter 靠它判斷自己有沒有蓋到內容。
-    <div data-content-root className="mx-auto max-w-[1200px] p-4 sm:p-6">
-      <header className="mb-6 flex flex-wrap items-center justify-between gap-2.5">
-        <button className="flex items-center gap-2.5" onClick={() => setSelectedId(null)}>
-          <img src="/logo.png" alt="" className="size-9 rounded-xl sm:size-10" />
-          <h1 className="text-lg font-extrabold tracking-wide sm:text-[22px]">palserver GUI</h1>
-        </button>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <LangSelect />
-          <ThemeToggle />
-          <a
-            className={`${btnGhost} inline-flex items-center gap-1.5`}
-            href={faq}
-            target="_blank"
-            rel="noreferrer"
-            title={t("常見問題")}
-          >
-            <FiHelpCircle className="size-4" /> <span className="hidden sm:inline">{t("常見問題")}</span>
-          </a>
-          <button
-            className={`${btnGhost} inline-flex items-center gap-1.5`}
-            onClick={() => setShowCredits(true)}
-            data-testid="open-credits"
-            title={t("感謝名單")}
-          >
-            <FiHeart className="size-4" /> <span className="hidden sm:inline">{t("感謝名單")}</span>
-          </button>
-          <button
-            className={`${btnGhost} inline-flex items-center gap-1.5`}
-            onClick={() => setShowSettings(true)}
-            data-testid="open-settings"
-            title={t("設定")}
-          >
-            <FiSettings className="size-4" /> <span className="hidden sm:inline">{t("設定")}</span>
-          </button>
-        </div>
-      </header>
+    <>
       {showSettings && (
         <SettingsModal client={client} conn={conn} onClose={() => setShowSettings(false)} />
       )}
       {showCredits && <CreditsModal onClose={() => setShowCredits(false)} />}
       {selectedId ? (
-        <InstanceDetailPage
-          client={client}
-          instanceId={selectedId}
-          onBack={() => setSelectedId(null)}
-          onDeleted={() => setSelectedId(null)}
-        />
+        <div data-content-root className="min-h-screen bg-sky-soft">
+          <InstanceDetailPage
+            client={client}
+            instanceId={selectedId}
+            onBack={() => setSelectedId(null)}
+            onDeleted={() => setSelectedId(null)}
+            onOpenSettings={() => setShowSettings(true)}
+          />
+        </div>
       ) : (
-        <Dashboard client={client} onOpen={(id) => setSelectedId(id)} />
+        // data-content-root:左下角的 SiteFooter 靠它判斷自己有沒有蓋到內容。
+        <div data-content-root className="mx-auto max-w-[1280px] px-4 py-4 sm:px-6 sm:py-5">
+          <header className="mb-6 flex flex-wrap items-center justify-between gap-2.5 border-b border-line pb-4">
+            <button className="flex items-center gap-2.5 text-left" onClick={() => setSelectedId(null)}>
+              <img src="/logo.png" alt="" className="size-8 rounded-lg border border-line" />
+              <div className="flex items-baseline gap-2">
+                <h1 className="text-base font-bold tracking-tight sm:text-lg">palserver GUI</h1>
+                <span className="hidden rounded border border-line bg-card-soft px-1.5 py-0.5 font-mono text-[10px] font-medium text-ink-muted sm:inline">
+                  CONSOLE
+                </span>
+              </div>
+            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <LangSelect />
+              <ThemeToggle />
+              <a
+                className={`${btnGhost} inline-flex h-8 items-center gap-1.5 !px-2.5`}
+                href={faq}
+                target="_blank"
+                rel="noreferrer"
+                title={t("常見問題")}
+              >
+                <FiHelpCircle className="size-3.5" /> <span className="hidden sm:inline">{t("常見問題")}</span>
+              </a>
+              <button
+                className={`${btnGhost} inline-flex h-8 items-center gap-1.5 !px-2.5`}
+                onClick={() => setShowCredits(true)}
+                data-testid="open-credits"
+                title={t("感謝名單")}
+              >
+                <FiHeart className="size-3.5" /> <span className="hidden sm:inline">{t("感謝名單")}</span>
+              </button>
+              <button
+                className={`${btnGhost} inline-flex h-8 items-center gap-1.5 !px-2.5`}
+                onClick={() => setShowSettings(true)}
+                data-testid="open-settings"
+                title={t("設定")}
+              >
+                <FiSettings className="size-3.5" /> <span className="hidden sm:inline">{t("設定")}</span>
+              </button>
+            </div>
+          </header>
+          <Dashboard client={client} onOpen={(id) => setSelectedId(id)} />
+        </div>
       )}
-    </div>
+    </>
   );
 }
 

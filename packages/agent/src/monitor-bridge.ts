@@ -5,13 +5,21 @@ import {
   MONITOR_BRIDGE_MOD_NAME,
   type MonitorActionResult,
   type MonitorAssignRequest,
+  type MonitorBatchSuitabilityRequest,
   type MonitorBridgeInstallResult,
   type MonitorBridgeStatus,
   type MonitorBridgeUninstallResult,
+  type MonitorCollectProductionRequest,
+  type MonitorOnlinePlayer,
   type MonitorPalActionCategory,
+  type MonitorPlayerInventory,
+  type MonitorPlayerInventorySlot,
+  type MonitorPlayerToWarehouseRequest,
   type MonitorRecallRequest,
   type MonitorSnapshot,
   type MonitorSuitabilityRequest,
+  type MonitorTransferContainerRequest,
+  type MonitorWarehouseToPlayerRequest,
   type MonitorWorkHardRequest,
   type PdGuildDetail,
 } from "@palserver/shared";
@@ -59,7 +67,7 @@ export { MONITOR_BRIDGE_LUA, MONITOR_BRIDGE_LUA_SHA256 };
  *    絕不含作弊回血或恢復 SAN 端點。
  */
 
-export const MONITOR_BRIDGE_VERSION = "1.0.1";
+export const MONITOR_BRIDGE_VERSION = "1.1.0";
 export const MONITOR_STATE_STALE_MS = 15_000;
 const COMMAND_TIMEOUT_MS = 6_000;
 const COMMAND_POLL_MS = 100;
@@ -472,6 +480,25 @@ export function parseLiveMonitorPayload(rawText: string): LiveMonitorState | nul
     });
   }
 
+  const onlinePlayers: MonitorOnlinePlayer[] = [];
+  const rawPlayers = Array.isArray(obj.onlinePlayersList)
+    ? obj.onlinePlayersList
+    : Array.isArray(obj.online_players)
+      ? obj.online_players
+      : [];
+  for (const rp of rawPlayers) {
+    if (!rp || typeof rp !== "object") continue;
+    const p = rp as Record<string, unknown>;
+    const playerUId = String(p.playerUId ?? p.player_uid ?? p.uid ?? "").trim();
+    if (!playerUId) continue;
+    onlinePlayers.push({
+      playerUId,
+      playerId: numOrUndef(p.playerId ?? p.player_id) ?? null,
+      playerName: nonEmptyStrOrNull(p.playerName ?? p.player_name ?? p.name) ?? playerUId.slice(0, 8),
+      guildId: nonEmptyStrOrNull(p.guildId ?? p.guild_id) ?? null,
+    });
+  }
+
   return {
     updatedAt,
     protocolVersion:
@@ -480,6 +507,7 @@ export function parseLiveMonitorPayload(rawText: string): LiveMonitorState | nul
         : typeof obj.protocolVersion === "number"
           ? obj.protocolVersion
           : 1,
+    onlinePlayers,
     camps,
   };
 }
@@ -697,8 +725,14 @@ export async function setMonitorBridgeEnabled(
 export type MonitorBridgeCommand =
   | ({ action: "work-hard" } & MonitorWorkHardRequest)
   | ({ action: "suitability" } & MonitorSuitabilityRequest)
+  | ({ action: "batch-suitability" } & MonitorBatchSuitabilityRequest)
   | ({ action: "assign" } & MonitorAssignRequest)
-  | ({ action: "recall" } & MonitorRecallRequest);
+  | ({ action: "recall" } & MonitorRecallRequest)
+  | ({ action: "warehouse-to-player" } & MonitorWarehouseToPlayerRequest)
+  | { action: "player-inventory"; playerUId: string }
+  | ({ action: "player-to-warehouse" } & MonitorPlayerToWarehouseRequest)
+  | ({ action: "collect-production" } & MonitorCollectProductionRequest)
+  | ({ action: "transfer-container" } & MonitorTransferContainerRequest);
 
 interface BridgeResponseEnvelope {
   id?: string;
@@ -738,6 +772,13 @@ export function buildBridgeCommandPayload(reqId: string, cmd: MonitorBridgeComma
         suitability: cmd.suitability,
         enabled: cmd.enabled,
       };
+    case "batch-suitability":
+      return {
+        id: reqId,
+        op: "batch_suitability",
+        baseCampId: cmd.baseCampId,
+        updates: cmd.updates,
+      };
     case "assign": {
       const wantUnassign = !cmd.facilityId && !cmd.workId;
       if (wantUnassign) {
@@ -765,32 +806,105 @@ export function buildBridgeCommandPayload(reqId: string, cmd: MonitorBridgeComma
         palInstanceId: cmd.palInstanceId,
         recallMode: cmd.recallMode ?? "respawn",
       };
+    case "warehouse-to-player":
+      return {
+        id: reqId,
+        op: "warehouse_to_player",
+        baseCampId: cmd.baseCampId,
+        playerUId: cmd.playerUId,
+        itemId: cmd.itemId,
+        count: cmd.count,
+        ...(cmd.containerId ? { containerId: cmd.containerId } : {}),
+        ...(cmd.includeGuildChest ? { includeGuildChest: true } : {}),
+      };
+    case "player-inventory":
+      return {
+        id: reqId,
+        op: "player_inventory",
+        playerUId: cmd.playerUId,
+      };
+    case "player-to-warehouse":
+      return {
+        id: reqId,
+        op: "player_to_warehouse",
+        baseCampId: cmd.baseCampId,
+        playerUId: cmd.playerUId,
+        mode: cmd.mode ?? "single",
+        ...(cmd.slotIndex !== undefined ? { slotIndex: cmd.slotIndex } : {}),
+        ...(cmd.itemId ? { itemId: cmd.itemId } : {}),
+        ...(cmd.count !== undefined ? { count: cmd.count } : {}),
+        ...(cmd.targetContainerId ? { targetContainerId: cmd.targetContainerId } : {}),
+        ...(cmd.depositUnmatched ? { depositUnmatched: true } : {}),
+      };
+    case "collect-production":
+      return {
+        id: reqId,
+        op: "collect_production",
+        baseCampId: cmd.baseCampId,
+        facilityId: cmd.facilityId,
+        ...(cmd.containerId ? { containerId: cmd.containerId } : {}),
+        destination: cmd.destination ?? "warehouse",
+        ...(cmd.playerUId ? { playerUId: cmd.playerUId } : {}),
+      };
+    case "transfer-container":
+      return {
+        id: reqId,
+        op: "transfer_container",
+        baseCampId: cmd.baseCampId,
+        targetType: cmd.targetType,
+        ...(cmd.targetFacilityId ? { targetFacilityId: cmd.targetFacilityId } : {}),
+        ...(cmd.targetContainerId ? { targetContainerId: cmd.targetContainerId } : {}),
+        itemId: cmd.itemId,
+        count: cmd.count,
+        ...(cmd.sourceContainerId ? { sourceContainerId: cmd.sourceContainerId } : {}),
+      };
   }
 }
 
-function mapBridgeError(res: BridgeResponseEnvelope, action: MonitorBridgeCommand["action"]): Error & { statusCode: number } {
+function mapBridgeError(res: BridgeResponseEnvelope, action: MonitorBridgeCommand["action"]): Error & { statusCode: number; code?: string } {
   const code = (res.code ?? "").toUpperCase();
+  const withCode = (msg: string, statusCode: number) =>
+    Object.assign(new Error(msg), { statusCode, code: code || undefined });
+
+  if (code === "PLAYER_OFFLINE") {
+    return withCode("目標玩家目前不在線，無法操作其背包（PLAYER_OFFLINE）", 409);
+  }
+  if (code === "INVENTORY_FULL") {
+    return withCode("目標背包或容器空間已滿，未能移入物品，源容器未扣減（INVENTORY_FULL）", 409);
+  }
+  if (code === "INSUFFICIENT_ITEMS") {
+    return withCode("源容器中可用物品數量不足或為空（INSUFFICIENT_ITEMS）", 409);
+  }
+  if (code === "CONTAINER_UNAVAILABLE") {
+    return withCode("目標容器目前不可操作（可能因據點休眠或容器尚未載入，CONTAINER_UNAVAILABLE）", 409);
+  }
+  if (code === "NO_WAREHOUSE_CHEST") {
+    return withCode("目前據點內沒有可用的儲物箱（NO_WAREHOUSE_CHEST）", 404);
+  }
   if (code === "ACTOR_HIBERNATED") {
-    return Object.assign(
-      new Error("據點帕魯目前處於休眠狀態（尚無玩家在據點附近載入區塊），固定指派需要活躍據點；請有玩家靠近據點後再操作"),
-      { statusCode: 409 },
+    return withCode(
+      "據點帕魯目前處於休眠狀態（尚無玩家在據點附近載入區塊），固定指派需要活躍據點；請有玩家靠近據點後再操作",
+      409,
     );
   }
   if (code === "PALBOX_FULL") {
-    return Object.assign(new Error("公會會長的帕魯箱已滿，無法將帕魯召回至帕魯箱"), { statusCode: 409 });
+    return withCode("公會會長的帕魯箱已滿，無法將帕魯召回至帕魯箱", 409);
   }
   if (code === "CAMP_NOT_FOUND" || code === "PAL_NOT_FOUND" || code === "FACILITY_NOT_FOUND") {
-    return Object.assign(new Error(res.error || res.message || `找不到目標對象 (${code})`), { statusCode: 404 });
+    return withCode(res.error || res.message || `找不到目標對象 (${code})`, 404);
+  }
+  if (code === "INVALID_COUNT" || code === "INVALID_ITEM" || code === "INVALID_UPDATES") {
+    return withCode(res.error || res.message || `請求參數無效 (${code})`, 400);
   }
   if (code === "ASSIGN_REJECTED") {
-    return Object.assign(
-      new Error("此帕魯無法固定指派至該設施（工作適性不符、等級不足或工位已滿）"),
-      { statusCode: 422 },
+    return withCode(
+      "此帕魯無法固定指派至該設施（工作適性不符、等級不足或工位已滿）",
+      422,
     );
   }
-  return Object.assign(
-    new Error(res.error || res.message || `監控台操作失敗 (${action}${code ? `: ${code}` : ""})`),
-    { statusCode: 422 },
+  return withCode(
+    res.error || res.message || `監控台操作失敗 (${action}${code ? `: ${code}` : ""})`,
+    422,
   );
 }
 
@@ -909,6 +1023,41 @@ export async function executeMonitorCommand(
       sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     }),
   );
+}
+
+/** 讀取指定線上玩家的 Common 背包格位（需玩家目前在線且 PalMonitorBridge v1.1.0+ 運行中）。 */
+export async function getMonitorPlayerInventory(
+  rec: InstanceRecord,
+  ctx: DriverContext,
+  playerUId: string,
+): Promise<MonitorPlayerInventory> {
+  const res = await executeMonitorCommand(rec, ctx, { action: "player-inventory", playerUId });
+  const d = (res.applied ?? {}) as Record<string, unknown>;
+  const rawSlots = Array.isArray(d.slots) ? d.slots : [];
+  const slots: MonitorPlayerInventorySlot[] = [];
+  for (const rs of rawSlots) {
+    if (!rs || typeof rs !== "object") continue;
+    const s = rs as Record<string, unknown>;
+    const itemId = String(s.itemId ?? "").trim();
+    const count = Number(s.count ?? 0);
+    if (!itemId || !Number.isFinite(count) || count <= 0) continue;
+    slots.push({
+      slotIndex: Number.isFinite(Number(s.slotIndex)) ? Number(s.slotIndex) : slots.length,
+      itemId,
+      count: Math.floor(count),
+      maxStackCount: Number.isFinite(Number(s.maxStackCount)) ? Number(s.maxStackCount) : null,
+    });
+  }
+  return {
+    playerUId: String(d.playerUId ?? playerUId),
+    playerName: String(d.playerName ?? playerUId.slice(0, 8)),
+    guildId: typeof d.guildId === "string" && d.guildId ? d.guildId : null,
+    containerId: typeof d.containerId === "string" && d.containerId ? d.containerId : null,
+    slotCount: Number.isFinite(Number(d.slotCount)) ? Number(d.slotCount) : slots.length,
+    usedSlots: Number.isFinite(Number(d.usedSlots)) ? Number(d.usedSlots) : slots.length,
+    slots,
+    updatedAt: res.updatedAt,
+  };
 }
 
 /** 組合完整監控台快照（並行抓取 PalMonitorBridge + PalDefender REST + Level.sav 快取）。 */

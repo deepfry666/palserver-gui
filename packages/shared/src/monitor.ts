@@ -264,6 +264,7 @@ export interface MonitorIncubator {
 export interface MonitorBreedingFarm {
   facilityId: string;
   mapObjectId: string;
+  containerId?: string | null;
   parentInstanceIds: string[];
   cakeCount: number;
   progressPct: number | null;
@@ -415,12 +416,39 @@ export interface MonitorBridgeStatus {
   lastError: string | null;
 }
 
+export interface MonitorOnlinePlayer {
+  playerUId: string;
+  playerId?: number | null;
+  playerName: string;
+  guildId: string | null;
+}
+
+export interface MonitorPlayerInventorySlot {
+  slotIndex: number;
+  itemId: string;
+  count: number;
+  maxStackCount?: number | null;
+}
+
+export interface MonitorPlayerInventory {
+  playerUId: string;
+  playerName: string;
+  guildId: string | null;
+  containerId: string | null;
+  slotCount: number;
+  usedSlots: number;
+  slots: MonitorPlayerInventorySlot[];
+  updatedAt: string;
+}
+
 export interface MonitorSnapshot {
   generatedAt: string;
   worldGuid: string | null;
   /** true = UE4SS / PalMonitorBridge 未啟用，目前為 PalDefender + Level.sav 唯讀降級模式。 */
   readOnly: boolean;
   bridge: MonitorBridgeStatus;
+  /** 即時線上玩家清單（由 PalMonitorBridge v1.1.0 提供；唯讀/未連線時為空陣列）。 */
+  onlinePlayers?: MonitorOnlinePlayer[];
   sources: {
     bridge: { active: boolean; updatedAt: string | null; stale: boolean; error: string | null };
     paldefender: { active: boolean; updatedAt: string | null; error: string | null };
@@ -477,6 +505,84 @@ export const MonitorRecallSchema = z
   .strict();
 export type MonitorRecallRequest = z.infer<typeof MonitorRecallSchema>;
 
+export const MonitorWarehouseToPlayerSchema = z
+  .object({
+    baseCampId: z.string().trim().min(1).max(64),
+    playerUId: z.string().trim().min(1).max(64),
+    itemId: z.string().trim().min(1).max(128),
+    count: z.number().int().min(1).max(999_999),
+    /** 可選：指定單一儲物箱 containerId；不傳則在該據點儲物箱中自動跨箱彙整提取。 */
+    containerId: z.string().trim().min(1).max(64).optional(),
+    /** 是否從公會箱提取（預設 false，僅據點儲物箱）。 */
+    includeGuildChest: z.boolean().optional(),
+  })
+  .strict();
+export type MonitorWarehouseToPlayerRequest = z.infer<typeof MonitorWarehouseToPlayerSchema>;
+
+export const MonitorPlayerInventoryQuerySchema = z
+  .object({
+    playerUId: z.string().trim().min(1).max(64),
+  })
+  .strict();
+export type MonitorPlayerInventoryQuery = z.infer<typeof MonitorPlayerInventoryQuerySchema>;
+
+export const MonitorPlayerToWarehouseSchema = z
+  .object({
+    baseCampId: z.string().trim().min(1).max(64),
+    playerUId: z.string().trim().min(1).max(64),
+    /** quick_stack：優先堆疊到據點內已有同類物品的箱子；single：將單格或指定物品存入儲物箱。 */
+    mode: z.enum(["quick_stack", "single"]).default("single"),
+    slotIndex: z.number().int().min(0).max(512).optional(),
+    itemId: z.string().trim().min(1).max(128).optional(),
+    count: z.number().int().min(1).max(999_999).optional(),
+    targetContainerId: z.string().trim().min(1).max(64).optional(),
+    /** quick_stack 模式下，是否也把倉庫尚無同類物品的格位存入有空位的箱子（預設 false）。 */
+    depositUnmatched: z.boolean().optional(),
+  })
+  .strict();
+export type MonitorPlayerToWarehouseRequest = z.infer<typeof MonitorPlayerToWarehouseSchema>;
+
+export const MonitorCollectProductionSchema = z
+  .object({
+    baseCampId: z.string().trim().min(1).max(64),
+    facilityId: z.string().trim().min(1).max(64),
+    containerId: z.string().trim().min(1).max(64).optional(),
+    destination: z.enum(["warehouse", "player"]).default("warehouse"),
+    playerUId: z.string().trim().min(1).max(64).optional(),
+  })
+  .strict();
+export type MonitorCollectProductionRequest = z.infer<typeof MonitorCollectProductionSchema>;
+
+export const MonitorTransferContainerSchema = z
+  .object({
+    baseCampId: z.string().trim().min(1).max(64),
+    targetType: z.enum(["breeding", "feed_box", "medicine_box", "container"]),
+    targetFacilityId: z.string().trim().min(1).max(64).optional(),
+    targetContainerId: z.string().trim().min(1).max(64).optional(),
+    itemId: z.string().trim().min(1).max(128),
+    count: z.number().int().min(1).max(999_999),
+    sourceContainerId: z.string().trim().min(1).max(64).optional(),
+  })
+  .strict();
+export type MonitorTransferContainerRequest = z.infer<typeof MonitorTransferContainerSchema>;
+
+export const MonitorBatchSuitabilityEntrySchema = z
+  .object({
+    palInstanceId: z.string().trim().min(1).max(64),
+    suitability: z.enum(MONITOR_WORK_SUITABILITIES),
+    enabled: z.boolean(),
+  })
+  .strict();
+export type MonitorBatchSuitabilityEntry = z.infer<typeof MonitorBatchSuitabilityEntrySchema>;
+
+export const MonitorBatchSuitabilitySchema = z
+  .object({
+    baseCampId: z.string().trim().min(1).max(64),
+    updates: z.array(MonitorBatchSuitabilityEntrySchema).min(1).max(600),
+  })
+  .strict();
+export type MonitorBatchSuitabilityRequest = z.infer<typeof MonitorBatchSuitabilitySchema>;
+
 export interface MonitorBridgeInstallResult {
   installed: "pal-monitor-bridge";
   version: string;
@@ -490,9 +596,21 @@ export interface MonitorBridgeUninstallResult {
   status: MonitorBridgeStatus;
 }
 
+export type MonitorActionKind =
+  | "work-hard"
+  | "suitability"
+  | "batch-suitability"
+  | "assign"
+  | "recall"
+  | "warehouse-to-player"
+  | "player-inventory"
+  | "player-to-warehouse"
+  | "collect-production"
+  | "transfer-container";
+
 export interface MonitorActionResult {
   ok: boolean;
-  action: "work-hard" | "suitability" | "assign" | "recall";
+  action: MonitorActionKind;
   message: string;
   updatedAt: string;
   applied?: Record<string, unknown>;

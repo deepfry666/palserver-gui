@@ -25,9 +25,15 @@ import {
   CreateInstanceSchema,
   CustomPalSchema,
   MonitorAssignSchema,
+  MonitorBatchSuitabilitySchema,
   MonitorBridgeEnabledSchema,
+  MonitorCollectProductionSchema,
+  MonitorPlayerInventoryQuerySchema,
+  MonitorPlayerToWarehouseSchema,
   MonitorRecallSchema,
   MonitorSuitabilitySchema,
+  MonitorTransferContainerSchema,
+  MonitorWarehouseToPlayerSchema,
   MonitorWorkHardSchema,
   UpdateSettingsSchema,
   WorldSettingsSchema,
@@ -79,6 +85,7 @@ import { getBossReporterStatus, installBossReporter, removeBossReporter } from "
 import {
   executeMonitorCommand,
   getMonitorBridgeStatus,
+  getMonitorPlayerInventory,
   getMonitorSnapshot,
   installMonitorBridge,
   setMonitorBridgeEnabled,
@@ -2024,6 +2031,12 @@ export function registerRoutes(
     return await executeMonitorCommand(rec, ctxOf(rec), { action: "suitability", ...body });
   });
 
+  app.post("/api/instances/:id/monitor/batch-suitability", async (req) => {
+    const rec = getOr404((req.params as { id: string }).id);
+    const body = MonitorBatchSuitabilitySchema.parse(req.body);
+    return await executeMonitorCommand(rec, ctxOf(rec), { action: "batch-suitability", ...body });
+  });
+
   app.post("/api/instances/:id/monitor/assign", async (req) => {
     const rec = getOr404((req.params as { id: string }).id);
     const body = MonitorAssignSchema.parse(req.body);
@@ -2034,6 +2047,39 @@ export function registerRoutes(
     const rec = getOr404((req.params as { id: string }).id);
     const body = MonitorRecallSchema.parse(req.body);
     return await executeMonitorCommand(rec, ctxOf(rec), { action: "recall", ...body });
+  });
+
+  app.post("/api/instances/:id/monitor/warehouse-to-player", async (req) => {
+    const rec = getOr404((req.params as { id: string }).id);
+    const body = MonitorWarehouseToPlayerSchema.parse(req.body);
+    return await executeMonitorCommand(rec, ctxOf(rec), { action: "warehouse-to-player", ...body });
+  });
+
+  app.get("/api/instances/:id/monitor/player-inventory", async (req) => {
+    const rec = getOr404((req.params as { id: string }).id);
+    const query = MonitorPlayerInventoryQuerySchema.parse(req.query);
+    return await getMonitorPlayerInventory(rec, ctxOf(rec), query.playerUId);
+  });
+
+  app.post("/api/instances/:id/monitor/player-to-warehouse", async (req) => {
+    const rec = getOr404((req.params as { id: string }).id);
+    const body = MonitorPlayerToWarehouseSchema.parse(req.body);
+    return await executeMonitorCommand(rec, ctxOf(rec), { action: "player-to-warehouse", ...body });
+  });
+
+  app.post("/api/instances/:id/monitor/collect-production", async (req) => {
+    const rec = getOr404((req.params as { id: string }).id);
+    const body = MonitorCollectProductionSchema.parse(req.body);
+    if (body.destination === "player" && !body.playerUId) {
+      throw Object.assign(new Error("收進玩家背包時必須指定 playerUId"), { statusCode: 400 });
+    }
+    return await executeMonitorCommand(rec, ctxOf(rec), { action: "collect-production", ...body });
+  });
+
+  app.post("/api/instances/:id/monitor/transfer-container", async (req) => {
+    const rec = getOr404((req.params as { id: string }).id);
+    const body = MonitorTransferContainerSchema.parse(req.body);
+    return await executeMonitorCommand(rec, ctxOf(rec), { action: "transfer-container", ...body });
   });
 
   // ── config-file health & regeneration ──

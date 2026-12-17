@@ -29,6 +29,7 @@ import {
   FiPower,
   FiRefreshCw,
   FiRotateCcw,
+  FiSave,
   FiSearch,
   FiSliders,
   FiThermometer,
@@ -66,16 +67,29 @@ import {
   MONITOR_WORK_SUITABILITIES,
   type MonitorAlert,
   type MonitorBaseCamp,
+  type MonitorBatchSuitabilityEntry,
   type MonitorFacility,
   type MonitorFacilityCategory,
   type MonitorItemStack,
   type MonitorPalActionCategory,
+  type MonitorProductionSite,
   type MonitorSnapshot,
+  type MonitorWarehouseItem,
   type MonitorWorkerPal,
   type MonitorWorkHardType,
   type WorkSuitabilityType,
 } from "@palserver/shared";
 import type { AgentClient } from "./api";
+import {
+  CollectToPlayerModal,
+  PlayerInventoryDrawer,
+  RestockContainerModal,
+  WarehouseTakeModal,
+  loadSchedulePresets,
+  saveSchedulePresets,
+  type MonitorSchedulePreset,
+  type RestockTarget,
+} from "./MonitorLogisticsModals";
 import {
   displayName,
   findCharacter,
@@ -647,7 +661,7 @@ const FACILITY_CATEGORY_LABEL: Record<MonitorFacilityCategory, string> = {
 /* ── 道具、時間與樣式 helper ── */
 
 const surfaceCard =
-  "rounded-(--radius-cute) border-2 border-line bg-card shadow-(--shadow-cute)";
+  "rounded-(--radius-cute) border border-line bg-card shadow-(--shadow-cute)";
 
 function buildItemLowerMap(gameData: GameData | null): Map<string, GameEntity> {
   const m = new Map<string, GameEntity>();
@@ -776,16 +790,65 @@ export function MonitorTab({
   const [workerSearch, setWorkerSearch] = useState("");
   const [sortKey, setSortKey] = useState<WorkerSortKey>("slot");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
+  // KPI / 告警點擊跳轉時的短暫高亮錨點
+  const [highlightAnchor, setHighlightAnchor] = useState<string | null>(null);
+  const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const flashAnchor = useCallback((anchor: string) => {
+    setHighlightAnchor(anchor);
+    if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+    highlightTimerRef.current = setTimeout(() => {
+      setHighlightAnchor((cur) => (cur === anchor ? null : cur));
+    }, 1700);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+    };
+  }, []);
+
+  const scrollToAnchor = useCallback(
+    (anchor: string, block: ScrollLogicalPosition = "center") => {
+      flashAnchor(anchor);
+      setTimeout(() => {
+        const el = document.querySelector<HTMLElement>(`[data-monitor-anchor="${anchor}"]`);
+        el?.scrollIntoView({ behavior: "smooth", block });
+      }, 45);
+    },
+    [flashAnchor],
+  );
+
+  const jumpToWorkers = useCallback(() => {
+    setSectionView("workers");
+    scrollToAnchor("workers", "start");
+  }, [scrollToAnchor]);
+
+  const jumpToOpsTarget = useCallback(
+    (anchor: "gathering" | "feed" | "med" | "beds" | "springs" | "power" | "lab") => {
+      setSectionView((cur) => (cur === "all" ? "all" : "ops"));
+      scrollToAnchor(anchor, "center");
+    },
+    [scrollToAnchor],
+  );
 
   // 2D 地圖狀態
   const [mapShowFacilities, setMapShowFacilities] = useState(true);
   const [mapOnlyAlertPals, setMapOnlyAlertPals] = useState(false);
   const [selectedMapPalId, setSelectedMapPalId] = useState<string | null>(null);
 
-  // 倉庫搜尋
+  // 倉庫搜尋 & v1.1.0 物流/排班互動狀態
   const [warehouseSearch, setWarehouseSearch] = useState("");
   const [warehouseSort, setWarehouseSort] = useState<WarehouseSort>("count");
   const [warehouseScope, setWarehouseScope] = useState<"chests" | "guild">("chests");
+  const [takeItem, setTakeItem] = useState<MonitorWarehouseItem | null>(null);
+  const [inventoryDrawerOpen, setInventoryDrawerOpen] = useState(false);
+  const [restockTarget, setRestockTarget] = useState<RestockTarget | null>(null);
+  const [collectPlayerSite, setCollectPlayerSite] = useState<MonitorProductionSite | null>(null);
+  const [presets, setPresets] = useState<MonitorSchedulePreset[]>([]);
+  const [selectedPresetId, setSelectedPresetId] = useState("");
+  const [savingPreset, setSavingPreset] = useState(false);
+  const [presetNameInput, setPresetNameInput] = useState("");
 
   const workersRef = useRef<HTMLDivElement>(null);
   const opsRef = useRef<HTMLDivElement>(null);
@@ -853,10 +916,23 @@ export function MonitorTab({
   }, [autoRefresh, fetchSnapshot]);
 
   const camps = snapshot?.camps ?? [];
+  const onlinePlayers = snapshot?.onlinePlayers ?? [];
   const camp: MonitorBaseCamp | null = useMemo(() => {
     if (camps.length === 0) return null;
     return camps.find((c) => c.id === selectedCampId) ?? camps[0];
   }, [camps, selectedCampId]);
+
+  // 依實例與據點載入排班預設
+  useEffect(() => {
+    if (!camp) {
+      setPresets([]);
+      setSelectedPresetId("");
+      return;
+    }
+    const loaded = loadSchedulePresets(instanceId, camp.id);
+    setPresets(loaded);
+    setSelectedPresetId((cur) => (loaded.some((p) => p.id === cur) ? cur : loaded[0]?.id ?? ""));
+  }, [instanceId, camp?.id]);
 
   useEffect(() => {
     if (camp && camp.id !== selectedCampId) setSelectedCampId(camp.id);
@@ -1037,6 +1113,190 @@ export function MonitorTab({
       t("已將「{pal}」召回終端。", { pal: palName }),
       pal.instanceId,
     );
+  };
+
+  const onBatchSuitability = (updates: MonitorBatchSuitabilityEntry[], successMsg: string) => {
+    if (!camp || !canWrite || updates.length === 0) return;
+    void runWrite(
+      "batch-suitability",
+      () =>
+        client.monitorBatchSuitability(instanceId, {
+          baseCampId: camp.id,
+          updates,
+        }),
+      successMsg,
+    );
+  };
+
+  const onToggleSuitabilityColumn = (type: WorkSuitabilityType) => {
+    if (!camp || !canWrite) return;
+    const capable = camp.workers.filter((w) => {
+      const s = normalizeSuitabilities(w).find((x) => x.type === type);
+      return s && s.level > 0;
+    });
+    if (capable.length === 0) return;
+    const anyDisabled = capable.some((w) => {
+      const s = normalizeSuitabilities(w).find((x) => x.type === type);
+      return s && !s.enabled;
+    });
+    const targetEnabled = anyDisabled;
+    const updates: MonitorBatchSuitabilityEntry[] = [];
+    for (const w of capable) {
+      const s = normalizeSuitabilities(w).find((x) => x.type === type);
+      if (s && s.enabled !== targetEnabled) {
+        updates.push({ palInstanceId: w.instanceId, suitability: type, enabled: targetEnabled });
+      }
+    }
+    if (updates.length === 0) return;
+    const suitName = t(SUITABILITY_META[type].label);
+    onBatchSuitability(
+      updates,
+      targetEnabled
+        ? t("已批次開啟全基地 {n} 隻帕魯的「{suit}」工種。", { n: updates.length, suit: suitName })
+        : t("已批次關閉全基地 {n} 隻帕魯的「{suit}」工種。", { n: updates.length, suit: suitName }),
+    );
+  };
+
+  const onSaveCurrentPreset = () => {
+    if (!camp) return;
+    const name = presetNameInput.trim();
+    if (!name) return;
+    const matrix: MonitorSchedulePreset["matrix"] = {};
+    for (const w of camp.workers) {
+      const row: Partial<Record<WorkSuitabilityType, boolean>> = {};
+      for (const s of normalizeSuitabilities(w)) {
+        if (s.level > 0) row[s.type] = s.enabled;
+      }
+      matrix[w.instanceId] = row;
+    }
+    const nextPreset: MonitorSchedulePreset = {
+      id: `preset_${Date.now().toString(36)}`,
+      name,
+      createdAt: new Date().toISOString(),
+      matrix,
+    };
+    const nextList = [nextPreset, ...presets.filter((p) => p.name !== name)];
+    setPresets(nextList);
+    setSelectedPresetId(nextPreset.id);
+    saveSchedulePresets(instanceId, camp.id, nextList);
+    setPresetNameInput("");
+    setSavingPreset(false);
+    flashNotice(t("已儲存排班預設「{name}」。", { name }));
+  };
+
+  const onApplySelectedPreset = () => {
+    if (!camp || !canWrite || !selectedPresetId) return;
+    const preset = presets.find((p) => p.id === selectedPresetId);
+    if (!preset) return;
+    const updates: MonitorBatchSuitabilityEntry[] = [];
+    for (const w of camp.workers) {
+      const savedRow = preset.matrix[w.instanceId];
+      if (!savedRow) continue;
+      for (const s of normalizeSuitabilities(w)) {
+        if (s.level > 0 && typeof savedRow[s.type] === "boolean" && savedRow[s.type] !== s.enabled) {
+          updates.push({
+            palInstanceId: w.instanceId,
+            suitability: s.type,
+            enabled: savedRow[s.type]!,
+          });
+        }
+      }
+    }
+    if (updates.length === 0) {
+      flashNotice(t("目前基地工種排班已與預設「{name}」一致，無需變更。", { name: preset.name }));
+      return;
+    }
+    onBatchSuitability(
+      updates,
+      t("已套用排班預設「{name}」（更新 {n} 項工種開關）。", { name: preset.name, n: updates.length }),
+    );
+  };
+
+  const onDeleteSelectedPreset = () => {
+    if (!camp || !selectedPresetId) return;
+    const target = presets.find((p) => p.id === selectedPresetId);
+    const nextList = presets.filter((p) => p.id !== selectedPresetId);
+    setPresets(nextList);
+    setSelectedPresetId(nextList[0]?.id ?? "");
+    saveSchedulePresets(instanceId, camp.id, nextList);
+    if (target) flashNotice(t("已刪除排班預設「{name}」。", { name: target.name }));
+  };
+
+  const onRecallAllStuck = async () => {
+    if (!camp || !canWrite) return;
+    const stuckPals = camp.workers.filter((w) => w.position?.stuckSuspected || w.position?.outOfBounds);
+    if (stuckPals.length === 0) return;
+    inFlightActionRef.current = true;
+    setActionBusy("recall-all-stuck");
+    setError(null);
+    let okCount = 0;
+    let lastErr: string | null = null;
+    try {
+      for (const pal of stuckPals) {
+        try {
+          await client.monitorRecallWorker(instanceId, {
+            baseCampId: camp.id,
+            palInstanceId: pal.instanceId,
+          });
+          okCount++;
+        } catch (err) {
+          lastErr = err instanceof Error ? err.message : String(err);
+        }
+      }
+      await fetchSnapshot(false, true);
+      if (okCount === stuckPals.length) {
+        flashNotice(t("已一鍵召回全部 {n} 隻卡點帕魯。", { n: okCount }));
+      } else {
+        setError(
+          t("已召回 {ok}/{total} 隻卡點帕魯；部分失敗：{err}", {
+            ok: okCount,
+            total: stuckPals.length,
+            err: lastErr ?? "unknown",
+          }),
+        );
+      }
+    } finally {
+      inFlightActionRef.current = false;
+      setActionBusy(null);
+    }
+  };
+
+  const onCollectProductionToWarehouse = (site: MonitorProductionSite) => {
+    if (!camp || !canWrite) return;
+    const siteName = localizeFacilityName(site.mapObjectId);
+    void runWrite(
+      `collect:wh:${site.facilityId}`,
+      () =>
+        client.monitorCollectProduction(instanceId, {
+          baseCampId: camp.id,
+          facilityId: site.facilityId,
+          ...(site.containerId ? { containerId: site.containerId } : {}),
+          destination: "warehouse",
+        }),
+      t("已從「{site}」一鍵收菜入庫。", { site: siteName }),
+    );
+  };
+
+  const onCollectProductionToPlayer = (site: MonitorProductionSite) => {
+    if (!camp || !canWrite) return;
+    if (onlinePlayers.length === 1) {
+      const p = onlinePlayers[0];
+      const siteName = localizeFacilityName(site.mapObjectId);
+      void runWrite(
+        `collect:pl:${site.facilityId}`,
+        () =>
+          client.monitorCollectProduction(instanceId, {
+            baseCampId: camp.id,
+            facilityId: site.facilityId,
+            ...(site.containerId ? { containerId: site.containerId } : {}),
+            destination: "player",
+            playerUId: p.playerUId,
+          }),
+        t("已從「{site}」收菜進 {player} 的背包。", { site: siteName, player: p.playerName }),
+      );
+      return;
+    }
+    setCollectPlayerSite(site);
   };
 
   /* ── 衍生資料：設施即時庫存 / 工種覆蓋統計 / 排序過濾 ── */
@@ -1265,24 +1525,24 @@ export function MonitorTab({
   const handleAlertClick = (alert: MonitorAlert) => {
     if (alert.code === "sick_pals" || alert.code === "low_san" || alert.code === "starving_pals") {
       setWorkerFilter("attention");
-      if (sectionView !== "all" && sectionView !== "workers") setSectionView("workers");
-      setTimeout(() => workersRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
+      setSectionView((cur) => (cur === "all" ? "all" : "workers"));
+      scrollToAnchor("workers", "start");
     } else if (alert.code === "stuck_pals") {
       setWorkerFilter("stuck");
-      if (sectionView !== "all" && sectionView !== "workers") setSectionView("workers");
-      setTimeout(() => workersRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
-    } else if (
-      alert.code === "medicine_box_empty" ||
-      alert.code === "medicine_box_missing" ||
-      alert.code === "feed_box_empty" ||
-      alert.code === "feed_box_low" ||
-      alert.code === "bed_deficit" ||
-      alert.code === "storage_full_9999" ||
-      alert.code === "lab_ready" ||
-      alert.code === "power_low"
-    ) {
-      if (sectionView !== "all" && sectionView !== "ops") setSectionView("ops");
-      setTimeout(() => opsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
+      setSectionView((cur) => (cur === "all" ? "all" : "workers"));
+      scrollToAnchor("workers", "start");
+    } else if (alert.code === "storage_full_9999") {
+      jumpToOpsTarget("gathering");
+    } else if (alert.code === "feed_box_empty" || alert.code === "feed_box_low") {
+      jumpToOpsTarget("feed");
+    } else if (alert.code === "medicine_box_empty" || alert.code === "medicine_box_missing") {
+      jumpToOpsTarget("med");
+    } else if (alert.code === "bed_deficit") {
+      jumpToOpsTarget("beds");
+    } else if (alert.code === "power_low") {
+      jumpToOpsTarget("power");
+    } else if (alert.code === "lab_ready") {
+      jumpToOpsTarget("lab");
     }
   };
 
@@ -1339,16 +1599,18 @@ export function MonitorTab({
       )}
 
       {/* ════════════════════════════════════════════════════════════════
-          Section A: Ultra-Compact Command Bar (~88-115px, max 2 tight rows + conditional alert chips)
+          Section A: Flattened 2-Layer Console Command Header
+          Layer 1: Camp Selector + Work Intensity + Bridge + Refresh
+          Layer 2: Left-Aligned Primary View Switcher + Interactive Clickable KPIs + Alerts
          ════════════════════════════════════════════════════════════════ */}
-      <section className={`${surfaceCard} relative flex flex-col gap-1.5 px-3.5 py-2`}>
-        {/* Row 1: Camp Identity + Work Intensity + Bridge Popover + Refresh */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-            <span className="grid size-7 shrink-0 place-items-center rounded-xl bg-pal/15 text-pal">
+      <section className={`${surfaceCard} relative flex flex-col divide-y divide-line`}>
+        {/* Layer 1: Primary Control Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-pal/12 text-pal">
               <FiMonitor className="size-4" />
             </span>
-            <h2 className="text-sm font-extrabold tracking-tight">{t("監控台")}</h2>
+            <h2 className="text-sm font-bold tracking-tight text-ink">{t("監控台")}</h2>
 
             {camps.length > 1 ? (
               <div className="relative inline-flex items-center">
@@ -1359,7 +1621,7 @@ export function MonitorTab({
                     setSelectedCampId(e.target.value);
                     setSelectedMapPalId(null);
                   }}
-                  className="h-7 max-w-[240px] cursor-pointer appearance-none rounded-full border border-line bg-card-soft py-0 pr-7 pl-2.5 text-xs font-extrabold text-ink outline-none transition hover:border-pal focus-visible:border-pal"
+                  className="h-7 max-w-[240px] cursor-pointer appearance-none rounded-lg border border-line bg-card-soft py-0 pr-7 pl-2.5 text-xs font-semibold text-ink outline-none transition hover:border-pal/60 focus-visible:border-pal"
                 >
                   {camps.map((c, idx) => (
                     <option key={c.id} value={c.id}>
@@ -1372,17 +1634,17 @@ export function MonitorTab({
             ) : null}
 
             {camp && (
-              <span className="hidden items-center gap-1 rounded-full bg-card-soft px-2 py-0.5 text-[11px] font-bold text-ink-muted md:inline-flex">
-                <span className="max-w-28 truncate text-ink">{camp.guildName}</span>
+              <span className="hidden items-center gap-1 rounded-md border border-line bg-card-soft px-2 py-0.5 text-[11px] font-medium text-ink-muted md:inline-flex">
+                <span className="max-w-28 truncate font-semibold text-ink">{camp.guildName}</span>
                 {camp.level !== null && (
-                  <span className="font-mono text-[10px]">Lv.{camp.level}</span>
+                  <span className="font-mono text-[10px] tabular-nums">Lv.{camp.level}</span>
                 )}
               </span>
             )}
 
             {camp && (
               <span
-                className="hidden items-center gap-1 rounded-full bg-card-soft px-2 py-0.5 font-mono text-[11px] font-bold text-ink-muted tabular-nums sm:inline-flex"
+                className="hidden items-center gap-1 rounded-md bg-card-soft px-2 py-0.5 font-mono text-[11px] font-medium text-ink-muted tabular-nums sm:inline-flex"
                 title={t("快照更新於 {time}", { time: fmtTimeShort(snapshot?.generatedAt ?? null) })}
               >
                 <FiMapPin className="size-3 text-pal" />
@@ -1392,7 +1654,7 @@ export function MonitorTab({
 
             {campHibernated && (
               <span
-                className="inline-flex items-center gap-1 rounded-full border border-hibernated/35 bg-hibernated/10 px-2 py-0.5 text-[11px] font-extrabold text-hibernated"
+                className="inline-flex items-center gap-1 rounded-md border border-hibernated/35 bg-hibernated/10 px-2 py-0.5 text-[11px] font-semibold text-hibernated"
                 title={t(
                   "據點目前處於休眠狀態（尚無玩家在附近載入區塊）：工作強度、工作適性開關、取消指派與召回皆可正常操作；「固定指派至設施」需等有玩家靠近據點後才能生效。",
                 )}
@@ -1407,12 +1669,12 @@ export function MonitorTab({
             {/* Work Intensity Segmented Switch */}
             {camp && (
               <div
-                className="inline-flex items-center rounded-full border border-line bg-card-soft p-0.5"
+                className="inline-flex items-center rounded-lg border border-line bg-card-soft p-0.5"
                 role="group"
                 aria-label={t("工作強度")}
               >
                 <span
-                  className="hidden items-center px-1.5 text-[11px] font-bold text-ink-muted md:inline-flex"
+                  className="hidden items-center px-1.5 text-[11px] font-semibold text-ink-muted md:inline-flex"
                   title={t("工作強度")}
                 >
                   <FiSliders className="size-3 text-pal" />
@@ -1432,7 +1694,7 @@ export function MonitorTab({
                           : t("需啟用並連線 PalMonitorBridge 才能切換工作強度")
                       }
                       onClick={() => onSetWorkHard(mode)}
-                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold transition focus-visible:outline-2 focus-visible:outline-pal ${
+                      className={`rounded-md px-2.5 py-0.5 text-[11px] font-semibold transition focus-visible:outline-2 focus-visible:outline-pal ${
                         active
                           ? meta.activeCls
                           : "text-ink-muted hover:text-ink disabled:hover:text-ink-muted"
@@ -1453,16 +1715,16 @@ export function MonitorTab({
                   onClick={() => setBridgeOpen((v) => !v)}
                   aria-expanded={bridgeOpen}
                   title={t("檢視與管理 PalMonitorBridge 即時橋接狀態")}
-                  className={`inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-extrabold transition focus-visible:outline-2 focus-visible:outline-pal ${
+                  className={`inline-flex h-7 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-semibold transition focus-visible:outline-2 focus-visible:outline-pal ${
                     bridge.running && !bridge.stale
-                      ? "border-grass/40 bg-grass/12 text-grass hover:bg-grass/18"
+                      ? "border-grass/40 bg-grass/10 text-grass hover:bg-grass/15"
                       : bridge.installed && !bridge.enabled
-                        ? "border-line bg-card-soft text-ink-muted hover:border-pal"
-                        : "border-sun/45 bg-sun/12 text-sun hover:bg-sun/18"
+                        ? "border-line bg-card-soft text-ink-muted hover:border-pal/60"
+                        : "border-sun/45 bg-sun/10 text-sun-text hover:bg-sun/15"
                   }`}
                 >
                   <span
-                    className={`size-2 rounded-full bg-current ${
+                    className={`size-1.5 rounded-full bg-current ${
                       bridge.running && !bridge.stale ? "animate-pulse" : ""
                     }`}
                   />
@@ -1479,13 +1741,13 @@ export function MonitorTab({
                 </button>
 
                 {bridgeOpen && (
-                  <div className="absolute top-full right-0 z-40 mt-1.5 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border-2 border-line bg-card p-3 shadow-(--shadow-cute-hover)">
+                  <div className="absolute top-full right-0 z-40 mt-1.5 w-80 max-w-[calc(100vw-2rem)] rounded-(--radius-cute) border border-line bg-card p-3 shadow-(--shadow-cute-hover)">
                     <div className="flex items-center justify-between gap-2">
                       <BridgeStatusBadge bridge={bridge} />
                       <button
                         type="button"
                         onClick={() => setBridgeOpen(false)}
-                        className="rounded-lg p-1 text-ink-muted transition hover:bg-card-soft hover:text-ink"
+                        className="rounded-md p-1 text-ink-muted transition hover:bg-card-soft hover:text-ink"
                         aria-label={t("關閉")}
                       >
                         <FiX className="size-3.5" />
@@ -1508,13 +1770,13 @@ export function MonitorTab({
                                 : t("等待遊戲端橋接心跳中（目前顯示唯讀資料；剛安裝請重啟伺服器）。")}
                     </p>
                     {bridge.lastError && (
-                      <p className="mt-1.5 rounded-lg bg-berry/10 px-2 py-1 text-[11px] font-bold text-berry">
+                      <p className="mt-1.5 rounded-lg bg-berry/10 px-2 py-1 text-[11px] font-semibold text-berry">
                         {bridge.lastError}
                       </p>
                     )}
 
                     {/* Data source metadata */}
-                    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line/70 pt-2 text-[11px] text-ink-muted tabular-nums">
+                    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line pt-2 text-[11px] text-ink-muted tabular-nums">
                       <span>
                         {t("快照更新於 {time}", {
                           time: fmtTimeShort(snapshot?.generatedAt ?? null),
@@ -1527,12 +1789,12 @@ export function MonitorTab({
                         </span>
                       )}
                       {snapshot?.sources.paldefender.active && (
-                        <span className="font-bold text-grass">PalDefender REST</span>
+                        <span className="font-semibold text-grass">PalDefender REST</span>
                       )}
                     </div>
 
                     {bridge.supported && (
-                      <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-line/70 pt-2.5">
+                      <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-line pt-2.5">
                         {!bridge.installed ? (
                           <button
                             type="button"
@@ -1590,9 +1852,9 @@ export function MonitorTab({
               type="button"
               onClick={() => setAutoRefresh((v) => !v)}
               title={autoRefresh ? t("每 5 秒自動重新整理監控台資料") : t("自動更新已暫停")}
-              className={`inline-flex h-7 items-center gap-1 rounded-full border px-2 text-[11px] font-extrabold transition focus-visible:outline-2 focus-visible:outline-pal ${
+              className={`inline-flex h-7 items-center gap-1 rounded-lg border px-2 text-[11px] font-semibold transition focus-visible:outline-2 focus-visible:outline-pal ${
                 autoRefresh
-                  ? "border-pal/45 bg-pal/10 text-pal"
+                  ? "border-pal/40 bg-pal/10 text-pal"
                   : "border-line bg-card-soft text-ink-muted hover:text-ink"
               }`}
             >
@@ -1605,7 +1867,7 @@ export function MonitorTab({
               disabled={refreshing}
               title={t("重新整理")}
               aria-label={t("重新整理")}
-              className="grid size-7 place-items-center rounded-full border border-line bg-card-soft text-ink transition hover:border-pal hover:text-pal disabled:opacity-50"
+              className="grid size-7 place-items-center rounded-lg border border-line bg-card text-ink-muted transition hover:border-pal/60 hover:bg-card-soft hover:text-pal disabled:opacity-50"
             >
               <FiRefreshCw className={`size-3.5 ${refreshing ? "animate-spin" : ""}`} />
             </button>
@@ -1615,180 +1877,214 @@ export function MonitorTab({
               disabled={refreshing}
               title={t("強制重新解析 Level.sav 存檔以更新儲物箱與設施資料")}
               aria-label={t("重讀存檔")}
-              className="grid size-7 place-items-center rounded-full border border-line bg-card-soft text-ink transition hover:border-pal hover:text-pal disabled:opacity-50"
+              className="grid size-7 place-items-center rounded-lg border border-line bg-card text-ink-muted transition hover:border-pal/60 hover:bg-card-soft hover:text-pal disabled:opacity-50"
             >
               <FiLayers className="size-3.5" />
             </button>
           </div>
         </div>
 
-        {/* Row 2: Inline KPI Summary Pills + Sub-Section Tabs */}
+        {/* Layer 2: Left-Aligned Primary View Navigation + Clickable Interactive KPI Bar */}
         {camp && (
-          <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-line/70 pt-1.5">
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-extrabold tabular-nums">
-              <button
-                type="button"
-                onClick={() => {
-                  setSectionView((cur) => (cur === "ops" || cur === "warehouse" ? "all" : cur));
-                  workersRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-                }}
-                className="inline-flex items-center gap-1 rounded-full bg-card-soft px-2.5 py-0.5 text-ink transition hover:bg-pal/12 hover:text-pal"
-                title={t("據點工作帕魯")}
+          <div className="flex flex-col gap-2.5 px-3.5 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              {/* Left-Aligned Large Segmented View Switcher */}
+              <div
+                className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-line bg-card-soft p-1"
+                role="tablist"
+                aria-label={t("檢視區塊")}
               >
-                <FiUsers className="size-3 text-pal" />
-                <span>{t("工作")}</span>
-                <span className="font-mono">
-                  {camp.workerCount}
-                  {camp.maxWorkers !== null ? `/${camp.maxWorkers}` : ""}
-                </span>
-              </button>
+                {(
+                  [
+                    {
+                      id: "all",
+                      label: t("全部視圖"),
+                      icon: <FiLayout className="size-3.5" />,
+                      count: null,
+                    },
+                    {
+                      id: "workers",
+                      label: t("帕魯監控"),
+                      icon: <FiUsers className="size-3.5" />,
+                      count: camp.workerCount,
+                    },
+                    {
+                      id: "ops",
+                      label: t("產線與後勤"),
+                      icon: <FiTool className="size-3.5" />,
+                      count:
+                        camp.production.gatheringSites.length +
+                        camp.production.craftingStations.length,
+                    },
+                    {
+                      id: "warehouse",
+                      label: t("倉庫檢索"),
+                      icon: <FiBox className="size-3.5" />,
+                      count: camp.warehouse.totalItems,
+                    },
+                  ] as const
+                ).map((item) => {
+                  const active = sectionView === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => setSectionView(item.id)}
+                      className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-pal ${
+                        active
+                          ? "bg-card text-ink shadow-xs ring-1 ring-line"
+                          : "text-ink-muted hover:bg-card/60 hover:text-ink"
+                      }`}
+                    >
+                      <span className={active ? "text-pal" : "text-ink-muted"}>{item.icon}</span>
+                      <span>{item.label}</span>
+                      {item.count !== null && (
+                        <span
+                          className={`rounded px-1.5 py-0.5 font-mono text-[10px] leading-none font-semibold tabular-nums ${
+                            active
+                              ? "bg-pal/12 text-pal"
+                              : "bg-card text-ink-muted"
+                          }`}
+                        >
+                          {item.count.toLocaleString()}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  if (sectionView === "workers" || sectionView === "warehouse") setSectionView("ops");
-                  setTimeout(() => opsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
-                }}
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 transition ${
-                  camp.logistics.beds.deficit > 0
-                    ? "bg-berry/12 text-berry hover:bg-berry/18"
-                    : "bg-card-soft text-ink hover:bg-pal/12"
-                }`}
-                title={`${t("床位 / 帕魯")}: ${camp.logistics.beds.total} / ${camp.logistics.beds.workers}`}
-              >
-                <GiBed className={`size-3 ${camp.logistics.beds.deficit > 0 ? "text-berry" : "text-pal"}`} />
-                <span>{t("床")}</span>
-                <span className="font-mono">
-                  {camp.logistics.beds.total}
-                  {camp.logistics.beds.deficit > 0 ? ` (-${camp.logistics.beds.deficit})` : ""}
-                </span>
-              </button>
-
-              <span
-                className="inline-flex items-center gap-1 rounded-full bg-card-soft px-2.5 py-0.5 text-ink"
-                title={
-                  camp.logistics.hotSprings.workersPerSpring !== null
-                    ? `${t("溫泉配置")} 1:${camp.logistics.hotSprings.workersPerSpring.toFixed(1)}`
-                    : t("溫泉配置")
-                }
-              >
-                <GiHotSurface className="size-3 text-cyan-500" />
-                <span>{t("溫泉")}</span>
-                <span className="font-mono">{camp.logistics.hotSprings.total}</span>
-              </span>
-
-              <button
-                type="button"
-                onClick={() => {
-                  if (sectionView === "workers" || sectionView === "warehouse") setSectionView("ops");
-                  setTimeout(() => opsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
-                }}
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 transition ${
-                  feedEmpty
-                    ? "bg-berry/12 text-berry hover:bg-berry/18"
-                    : feedLow
-                      ? "bg-sun/12 text-sun hover:bg-sun/18"
-                      : "bg-card-soft text-ink hover:bg-pal/12"
-                }`}
-                title={`${t("飼料箱")} (${camp.logistics.feedBoxes.length})`}
-              >
-                <GiMeal className={`size-3 ${feedEmpty ? "text-berry" : feedLow ? "text-sun" : "text-grass"}`} />
-                <span>{t("糧")}</span>
-                <span className="font-mono">{camp.logistics.totalFoodCount.toLocaleString()}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  if (sectionView === "workers" || sectionView === "warehouse") setSectionView("ops");
-                  setTimeout(() => opsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
-                }}
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 transition ${
-                  medEmpty
-                    ? "bg-berry/12 text-berry hover:bg-berry/18"
-                    : "bg-card-soft text-ink hover:bg-pal/12"
-                }`}
-                title={
-                  camp.logistics.hasMedicineBox
-                    ? `${t("醫藥箱")}：${camp.logistics.medicineTotalCount}`
-                    : t("據點尚未建造醫藥箱")
-                }
-              >
-                <GiMedicines className={`size-3 ${medEmpty ? "text-berry" : "text-teal-500"}`} />
-                <span>{t("藥")}</span>
-                <span className="font-mono">{camp.logistics.medicineTotalCount.toLocaleString()}</span>
-              </button>
-
-              <span
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 ${
-                  powerPct === null
-                    ? "bg-card-soft text-ink-muted"
-                    : powerPct < 20
-                      ? "bg-berry/12 text-berry"
-                      : powerPct < 50
-                        ? "bg-sun/12 text-sun"
-                        : "bg-card-soft text-ink"
-                }`}
-                title={t("電力系統")}
-              >
-                <FiBatteryCharging
-                  className={`size-3 ${
-                    powerPct === null
-                      ? "text-ink-muted"
-                      : powerPct < 20
-                        ? "text-berry"
-                        : powerPct < 50
-                          ? "text-sun"
-                          : "text-grass"
-                  }`}
-                />
-                <span>{t("電")}</span>
-                <span className="font-mono">
-                  {powerPct !== null ? `${Math.round(powerPct)}%` : "—"}
-                </span>
-              </span>
-            </div>
-
-            {/* Sub-Section View Switcher */}
-            <div
-              className="inline-flex rounded-full border border-line bg-card-soft p-0.5 text-[11px] font-extrabold"
-              role="tablist"
-              aria-label={t("檢視區塊")}
-            >
-              {(
-                [
-                  { id: "all", label: t("全部視圖") },
-                  { id: "workers", label: t("帕魯監控") },
-                  { id: "ops", label: t("產線與後勤") },
-                  {
-                    id: "warehouse",
-                    label: `${t("倉庫檢索")} (${camp.warehouse.totalItems.toLocaleString()})`,
-                  },
-                ] as const
-              ).map((tab) => (
+              {/* Interactive Clickable KPI Metric Buttons */}
+              <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold tabular-nums">
                 <button
-                  key={tab.id}
                   type="button"
-                  role="tab"
-                  aria-selected={sectionView === tab.id}
-                  onClick={() => setSectionView(tab.id)}
-                  className={`rounded-full px-2.5 py-0.5 transition focus-visible:outline-2 focus-visible:outline-pal ${
-                    sectionView === tab.id
-                      ? "bg-pal text-white shadow-xs"
-                      : "text-ink-muted hover:text-ink"
-                  }`}
+                  onClick={jumpToWorkers}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1 text-ink transition hover:border-pal/60 hover:bg-pal/8 hover:text-pal active:scale-[0.98]"
+                  title={t("點擊切換至帕魯監控視圖")}
                 >
-                  {tab.label}
+                  <FiUsers className="size-3.5 text-pal" />
+                  <span className="text-ink-muted">{t("工作")}</span>
+                  <span className="font-mono font-bold">
+                    {camp.workerCount}
+                    {camp.maxWorkers !== null ? `/${camp.maxWorkers}` : ""}
+                  </span>
                 </button>
-              ))}
-            </div>
-          </div>
-        )}
 
-        {/* Row 3 (Conditional): Compact Single-Line Alert Chips */}
-        {camp && visibleAlerts.length > 0 && (
-          <div className="border-t border-line/70 pt-1.5">
-            <AlertStrip alerts={visibleAlerts} onAlertClick={handleAlertClick} />
+                <button
+                  type="button"
+                  onClick={() => jumpToOpsTarget("beds")}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 transition active:scale-[0.98] ${
+                    camp.logistics.beds.deficit > 0
+                      ? "border-berry/40 bg-berry/8 text-berry hover:bg-berry/15"
+                      : "border-line bg-card text-ink hover:border-pal/60 hover:bg-pal/8"
+                  }`}
+                  title={`${t("床位 / 帕魯")}: ${camp.logistics.beds.total} / ${camp.logistics.beds.workers}`}
+                >
+                  <GiBed className={`size-3.5 ${camp.logistics.beds.deficit > 0 ? "text-berry" : "text-pal"}`} />
+                  <span className={camp.logistics.beds.deficit > 0 ? "" : "text-ink-muted"}>{t("床")}</span>
+                  <span className="font-mono font-bold">
+                    {camp.logistics.beds.total}
+                    {camp.logistics.beds.deficit > 0 ? ` (-${camp.logistics.beds.deficit})` : ""}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => jumpToOpsTarget("springs")}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1 text-ink transition hover:border-pal/60 hover:bg-pal/8 active:scale-[0.98]"
+                  title={
+                    camp.logistics.hotSprings.workersPerSpring !== null
+                      ? `${t("溫泉配置")} 1:${camp.logistics.hotSprings.workersPerSpring.toFixed(1)}`
+                      : t("溫泉配置")
+                  }
+                >
+                  <GiHotSurface className="size-3.5 text-cyan-500" />
+                  <span className="text-ink-muted">{t("溫泉")}</span>
+                  <span className="font-mono font-bold">{camp.logistics.hotSprings.total}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => jumpToOpsTarget("feed")}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 transition active:scale-[0.98] ${
+                    feedEmpty
+                      ? "border-berry/40 bg-berry/8 text-berry hover:bg-berry/15"
+                      : feedLow
+                        ? "border-sun/45 bg-sun/10 text-sun-text hover:bg-sun/18"
+                        : "border-line bg-card text-ink hover:border-pal/60 hover:bg-pal/8"
+                  }`}
+                  title={`${t("飼料箱")} (${camp.logistics.feedBoxes.length})`}
+                >
+                  <GiMeal className={`size-3.5 ${feedEmpty ? "text-berry" : feedLow ? "text-sun" : "text-grass"}`} />
+                  <span className={feedEmpty || feedLow ? "" : "text-ink-muted"}>{t("糧")}</span>
+                  <span className="font-mono font-bold">{camp.logistics.totalFoodCount.toLocaleString()}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => jumpToOpsTarget("med")}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 transition active:scale-[0.98] ${
+                    medEmpty
+                      ? "border-berry/40 bg-berry/8 text-berry hover:bg-berry/15"
+                      : "border-line bg-card text-ink hover:border-pal/60 hover:bg-pal/8"
+                  }`}
+                  title={
+                    camp.logistics.hasMedicineBox
+                      ? `${t("醫藥箱")}：${camp.logistics.medicineTotalCount}`
+                      : t("據點尚未建造醫藥箱")
+                  }
+                >
+                  <GiMedicines className={`size-3.5 ${medEmpty ? "text-berry" : "text-teal-500"}`} />
+                  <span className={medEmpty ? "" : "text-ink-muted"}>{t("藥")}</span>
+                  <span className="font-mono font-bold">{camp.logistics.medicineTotalCount.toLocaleString()}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => jumpToOpsTarget("power")}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 transition active:scale-[0.98] ${
+                    powerPct === null
+                      ? "border-line bg-card text-ink-muted hover:border-pal/60 hover:text-ink"
+                      : powerPct < 20
+                        ? "border-berry/40 bg-berry/8 text-berry hover:bg-berry/15"
+                        : powerPct < 50
+                          ? "border-sun/45 bg-sun/10 text-sun-text hover:bg-sun/18"
+                          : "border-line bg-card text-ink hover:border-pal/60 hover:bg-pal/8"
+                  }`}
+                  title={t("電力系統")}
+                >
+                  <FiBatteryCharging
+                    className={`size-3.5 ${
+                      powerPct === null
+                        ? "text-ink-muted"
+                        : powerPct < 20
+                          ? "text-berry"
+                          : powerPct < 50
+                            ? "text-sun"
+                            : "text-grass"
+                    }`}
+                  />
+                  <span className={powerPct !== null && powerPct < 50 ? "" : "text-ink-muted"}>{t("電")}</span>
+                  <span className="font-mono font-bold">
+                    {powerPct !== null ? `${Math.round(powerPct)}%` : "—"}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {/* Conditional Single-Line Alert Chips */}
+            {visibleAlerts.length > 0 && (
+              <AlertStrip
+                alerts={visibleAlerts}
+                onAlertClick={handleAlertClick}
+                stuckCount={workerCounts.stuck}
+                canWrite={canWrite}
+                recallingAll={actionBusy === "recall-all-stuck"}
+                onRecallAllStuck={() => void onRecallAllStuck()}
+              />
+            )}
           </div>
         )}
       </section>
@@ -1808,14 +2104,18 @@ export function MonitorTab({
               Section B: High-Density Worker Pals Monitor (Coverage Strip + Table / 12-Col Matrix / Compact Cards)
              ════════════════════════════════════════════════════════════════ */}
           {showWorkers && (
-            <section ref={workersRef} className={`${surfaceCard} overflow-hidden`}>
+            <section
+              ref={workersRef}
+              data-monitor-anchor="workers"
+              className={`${surfaceCard} overflow-hidden ${highlightAnchor === "workers" ? "console-flash" : ""}`}
+            >
               {/* Tight Toolbar */}
-              <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <h3 className="inline-flex items-center gap-1.5 text-[13px] font-extrabold">
+                  <h3 className="inline-flex items-center gap-1.5 text-[13px] font-bold text-ink">
                     <FiUsers className="size-3.5 text-pal" />
                     {t("據點工作帕魯")}
-                    <span className="rounded-full bg-card-soft px-2 py-0.5 font-mono text-[11px] font-bold text-ink-muted tabular-nums">
+                    <span className="rounded-md bg-card-soft px-1.5 py-0.5 font-mono text-[11px] font-semibold text-ink-muted tabular-nums">
                       {filteredWorkers.length}/{workerCounts.total}
                     </span>
                   </h3>
@@ -1836,7 +2136,7 @@ export function MonitorTab({
                           key={f.id}
                           type="button"
                           onClick={() => setWorkerFilter(f.id)}
-                          className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold transition focus-visible:outline-2 focus-visible:outline-pal ${
+                          className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold transition focus-visible:outline-2 focus-visible:outline-pal ${
                             active
                               ? "border-pal bg-pal text-white"
                               : "border-line bg-card-soft/70 text-ink-muted hover:border-pal/60 hover:text-ink"
@@ -1845,7 +2145,7 @@ export function MonitorTab({
                           {t(f.label)}
                           {f.count > 0 && (
                             <span
-                              className={`rounded-full px-1.5 font-mono text-[10px] tabular-nums ${
+                              className={`rounded px-1 font-mono text-[10px] tabular-nums ${
                                 active
                                   ? "bg-white/25 text-white"
                                   : warnCount
@@ -1864,7 +2164,7 @@ export function MonitorTab({
                       <button
                         type="button"
                         onClick={() => setSuitabilityFilter(null)}
-                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-extrabold transition ${SUITABILITY_META[suitabilityFilter].activeCls}`}
+                        className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold transition ${SUITABILITY_META[suitabilityFilter].activeCls}`}
                         title={t("點擊清除工種篩選")}
                       >
                         {SUITABILITY_META[suitabilityFilter].icon("size-3")}
@@ -1872,14 +2172,114 @@ export function MonitorTab({
                         <FiX className="size-3" />
                       </button>
                     )}
+
+                    {workerCounts.stuck > 0 && (
+                      <button
+                        type="button"
+                        disabled={!canWrite || actionBusy !== null}
+                        onClick={() => void onRecallAllStuck()}
+                        title={
+                          canWrite
+                            ? t("依序召回全部卡點帕魯並重置位置（純原版）")
+                            : t("需啟用 PalMonitorBridge 才能召回卡點帕魯")
+                        }
+                        className="inline-flex items-center gap-1 rounded-md border border-berry/45 bg-berry/10 px-2 py-0.5 text-[11px] font-bold text-berry transition hover:bg-berry/18 disabled:opacity-45"
+                      >
+                        <FiRotateCcw className={`size-3 ${actionBusy === "recall-all-stuck" ? "animate-spin" : ""}`} />
+                        {actionBusy === "recall-all-stuck"
+                          ? t("召回中…")
+                          : t("一鍵召回全部卡點 ({n})", { n: workerCounts.stuck })}
+                      </button>
+                    )}
                   </div>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5">
+                  {/* Schedule Presets Control */}
+                  <div className="flex flex-wrap items-center gap-1 rounded-lg border border-line bg-card-soft/65 px-1.5 py-0.5">
+                    {savingPreset ? (
+                      <>
+                        <input
+                          value={presetNameInput}
+                          onChange={(e) => setPresetNameInput(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") onSaveCurrentPreset();
+                            if (e.key === "Escape") setSavingPreset(false);
+                          }}
+                          placeholder={t("預設名稱（如：挖礦全力）")}
+                          className="h-6 w-32 rounded border border-line bg-card px-2 text-[11px] text-ink outline-none focus:border-pal"
+                          autoFocus
+                        />
+                        <button
+                          type="button"
+                          disabled={!presetNameInput.trim()}
+                          onClick={onSaveCurrentPreset}
+                          className="rounded bg-pal px-2 py-0.5 text-[11px] font-bold text-white disabled:opacity-40"
+                        >
+                          {t("儲存")}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSavingPreset(false)}
+                          className="rounded p-0.5 text-ink-muted hover:text-ink"
+                          aria-label={t("取消")}
+                        >
+                          <FiX className="size-3" />
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        {presets.length > 0 && (
+                          <>
+                            <select
+                              value={selectedPresetId}
+                              onChange={(e) => setSelectedPresetId(e.target.value)}
+                              aria-label={t("選擇排班預設")}
+                              className="h-6 max-w-[120px] cursor-pointer rounded border border-line bg-card px-1.5 text-[11px] font-semibold text-ink outline-none focus:border-pal"
+                            >
+                              {presets.map((p) => (
+                                <option key={p.id} value={p.id}>
+                                  {p.name}
+                                </option>
+                              ))}
+                            </select>
+                            <button
+                              type="button"
+                              disabled={!canWrite || !selectedPresetId || actionBusy !== null}
+                              onClick={onApplySelectedPreset}
+                              title={t("透過批次工種 IPC 一鍵套用此排班預設")}
+                              className="rounded border border-pal/40 bg-pal/12 px-1.5 py-0.5 text-[11px] font-bold text-pal transition hover:bg-pal hover:text-white disabled:opacity-45"
+                            >
+                              {t("套用")}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={!selectedPresetId}
+                              onClick={onDeleteSelectedPreset}
+                              title={t("刪除此排班預設")}
+                              className="rounded p-0.5 text-ink-muted transition hover:text-berry disabled:opacity-40"
+                              aria-label={t("刪除預設")}
+                            >
+                              <FiTrash2 className="size-3" />
+                            </button>
+                          </>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setSavingPreset(true)}
+                          title={t("將目前全基地工種開關儲存為命名預設（存於本機瀏覽器）")}
+                          className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold text-ink-muted transition hover:bg-card hover:text-ink"
+                        >
+                          <FiSave className="size-3" />
+                          {t("排班預設")}
+                        </button>
+                      </>
+                    )}
+                  </div>
                   <div className="relative w-40 sm:w-48">
                     <FiSearch className="pointer-events-none absolute top-1/2 left-2.5 size-3 -translate-y-1/2 text-ink-muted" />
                     <input
-                      className="h-7 w-full rounded-full border border-line bg-card-soft pr-6 pl-7 text-xs text-ink outline-none transition placeholder:text-ink-muted/75 focus:border-pal"
+                      className="h-7 w-full rounded-lg border border-line bg-card-soft pr-6 pl-7 text-xs text-ink outline-none transition placeholder:text-ink-muted/75 focus:border-pal focus:bg-card"
                       value={workerSearch}
                       onChange={(e) => setWorkerSearch(e.target.value)}
                       placeholder={t("搜尋帕魯、動作、詞條…")}
@@ -1898,7 +2298,7 @@ export function MonitorTab({
 
                   {/* 3-Mode Layout Toggle: Compact Table (Default) / 12-Col Matrix / Compact 3-Col Cards */}
                   <div
-                    className="inline-flex rounded-full border border-line bg-card-soft p-0.5 text-[11px] font-extrabold"
+                    className="inline-flex rounded-lg border border-line bg-card-soft p-0.5 text-[11px] font-semibold"
                     role="group"
                     aria-label={t("顯示模式")}
                   >
@@ -1913,9 +2313,9 @@ export function MonitorTab({
                         key={m.id}
                         type="button"
                         onClick={() => setViewMode(m.id)}
-                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 transition focus-visible:outline-2 focus-visible:outline-pal ${
+                        className={`inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 transition focus-visible:outline-2 focus-visible:outline-pal ${
                           viewMode === m.id
-                            ? "bg-pal text-white shadow-xs"
+                            ? "bg-card text-ink shadow-xs ring-1 ring-line"
                             : "text-ink-muted hover:text-ink"
                         }`}
                       >
@@ -1928,7 +2328,7 @@ export function MonitorTab({
               </div>
 
               {/* Workforce Coverage Strip (All 12 Work Suitabilities Summary — Click to Filter) */}
-              <div className="grid grid-cols-4 gap-1 border-t border-line/70 bg-card-soft/45 px-2.5 py-1 sm:grid-cols-6 lg:grid-cols-12">
+              <div className="grid grid-cols-4 gap-1 border-t border-line bg-card-soft/50 px-2.5 py-1.5 sm:grid-cols-6 lg:grid-cols-12">
                 {workforceCoverage.map((item) => {
                   const meta = SUITABILITY_META[item.type];
                   const active = suitabilityFilter === item.type;
@@ -1961,25 +2361,25 @@ export function MonitorTab({
                         setSuitabilityFilter((cur) => (cur === item.type ? null : item.type))
                       }
                       title={titleText}
-                      className={`flex flex-col items-center justify-center rounded-xl border px-1 py-0.5 text-center transition focus-visible:outline-2 focus-visible:outline-pal ${
+                      className={`flex flex-col items-center justify-center rounded-md border px-1 py-1 text-center transition focus-visible:outline-2 focus-visible:outline-pal ${
                         active
                           ? `${meta.activeCls} ring-1 ring-pal/50`
                           : empty
-                            ? "border-transparent bg-card/45 text-ink-muted opacity-45 hover:opacity-80"
-                            : "border-line/80 bg-card text-ink hover:border-pal/50"
+                            ? "border-transparent bg-card/50 text-ink-muted opacity-45 hover:opacity-80"
+                            : "border-line bg-card text-ink hover:border-pal/50"
                       }`}
                     >
-                      <span className="inline-flex items-center gap-0.5 text-[10px] font-extrabold leading-tight">
+                      <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold leading-tight">
                         <span className={empty && !active ? "text-ink-muted" : active ? "" : meta.iconCls}>
                           {meta.icon("size-3")}
                         </span>
                         <span className="truncate">{suitPillLabel(item.type)}</span>
                       </span>
-                      <span className="mt-0.5 font-mono text-[10px] leading-none font-extrabold tabular-nums">
+                      <span className="mt-0.5 font-mono text-[10px] leading-none font-bold tabular-nums">
                         {item.enabledCount > 0 ? (
                           <>
                             <span>{item.enabledCount}</span>
-                            <span className="ml-0.5 text-[9px] font-bold opacity-75">
+                            <span className="ml-0.5 text-[9px] font-medium opacity-75">
                               Lv{item.maxEnabledLevel}
                             </span>
                           </>
@@ -2025,6 +2425,7 @@ export function MonitorTab({
               ) : viewMode === "matrix" ? (
                 <WorkerMatrixTable
                   workers={filteredWorkers}
+                  allCampWorkers={workers}
                   gameData={gameData}
                   assignableFacilities={assignableFacilities}
                   facilityStatusMap={facilityStatusMap}
@@ -2037,6 +2438,7 @@ export function MonitorTab({
                   sortDir={sortDir}
                   onSort={toggleSort}
                   onToggleSuitability={onToggleSuitability}
+                  onToggleSuitabilityColumn={onToggleSuitabilityColumn}
                   onAssignFacility={onAssignFacility}
                   onRecall={onRecallPal}
                   onLocateOnMap={handleLocateOnMap}
@@ -2078,6 +2480,12 @@ export function MonitorTab({
                 workerById={workerById}
                 gameData={gameData}
                 itemLowerMap={itemLowerMap}
+                highlightAnchor={highlightAnchor}
+                canWrite={canWrite}
+                actionBusy={actionBusy}
+                onlinePlayerCount={onlinePlayers.length}
+                onCollectToWarehouse={onCollectProductionToWarehouse}
+                onCollectToPlayer={onCollectProductionToPlayer}
               />
 
               {/* Logistics + Special Facilities + 2D Base Camp Live Map */}
@@ -2086,11 +2494,17 @@ export function MonitorTab({
                   camp={camp}
                   gameData={gameData}
                   itemLowerMap={itemLowerMap}
+                  highlightAnchor={highlightAnchor}
+                  canWrite={canWrite}
+                  onOpenRestock={setRestockTarget}
                 />
                 <CompactSpecialFacilitiesCard
                   camp={camp}
                   gameData={gameData}
                   itemLowerMap={itemLowerMap}
+                  highlightAnchor={highlightAnchor}
+                  canWrite={canWrite}
+                  onOpenRestock={setRestockTarget}
                 />
                 <div ref={mapRef}>
                   <BaseCampMapCard
@@ -2135,6 +2549,26 @@ export function MonitorTab({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={!canWrite}
+                    onClick={() => setInventoryDrawerOpen(true)}
+                    title={
+                      canWrite
+                        ? t("開啟線上玩家背包並一鍵 Quick Stack 歸檔至此據點倉庫")
+                        : t("需啟用 PalMonitorBridge v1.1.0 才能操作玩家背包")
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-pal/45 bg-pal/10 px-2.5 py-1 text-[11px] font-bold text-pal transition hover:bg-pal hover:text-white disabled:opacity-45"
+                  >
+                    <FiLayers className="size-3.5" />
+                    {t("從背包存庫 / Quick Stack")}
+                    {onlinePlayers.length > 0 && (
+                      <span className="rounded bg-card/80 px-1 font-mono text-[10px] text-ink tabular-nums">
+                        {onlinePlayers.length}
+                      </span>
+                    )}
+                  </button>
+
                   {camp.warehouse.guildChest && (
                     <div className="inline-flex rounded-full border border-line bg-card-soft p-0.5 text-[11px] font-extrabold">
                       <button
@@ -2201,7 +2635,7 @@ export function MonitorTab({
                       <div
                         key={it.itemId}
                         title={`${label} (${it.itemId})`}
-                        className="flex items-center gap-2 rounded-xl border border-line/85 bg-card-soft/55 px-2 py-1.5 transition hover:border-pal/50"
+                        className="group flex items-center gap-2 rounded-xl border border-line/85 bg-card-soft/55 px-2 py-1.5 transition hover:border-pal/50"
                       >
                         <ItemThumb ent={ent} size="size-8" />
                         <div className="min-w-0 flex-1">
@@ -2210,11 +2644,27 @@ export function MonitorTab({
                             <span className="font-mono text-[11px] font-extrabold text-pal tabular-nums">
                               ×{it.totalCount.toLocaleString()}
                             </span>
-                            {warehouseScope === "chests" && (
-                              <span className="rounded bg-card px-1 text-[9px] font-bold text-ink-muted tabular-nums">
-                                {t("{n} 箱", { n: it.chestCount })}
-                              </span>
-                            )}
+                            <div className="flex items-center gap-1">
+                              {warehouseScope === "chests" && (
+                                <span className="rounded bg-card px-1 text-[9px] font-bold text-ink-muted tabular-nums">
+                                  {t("{n} 箱", { n: it.chestCount })}
+                                </span>
+                              )}
+                              <button
+                                type="button"
+                                disabled={!canWrite}
+                                onClick={() => setTakeItem(it)}
+                                title={
+                                  canWrite
+                                    ? t("拿進在線玩家背包（原子搬運）")
+                                    : t("需啟用 PalMonitorBridge 才能取物")
+                                }
+                                className="inline-flex items-center gap-0.5 rounded border border-pal/40 bg-pal/10 px-1.5 py-0.5 text-[10px] font-bold text-pal transition hover:bg-pal hover:text-white disabled:opacity-40"
+                              >
+                                <FiArrowDown className="size-2.5" />
+                                {t("拿進背包")}
+                              </button>
+                            </div>
                           </div>
                         </div>
                       </div>
@@ -2223,6 +2673,70 @@ export function MonitorTab({
                 </div>
               )}
             </section>
+          )}
+
+          {/* v1.1.0 Logistics & Inventory Modals / Drawers */}
+          {takeItem && (
+            <WarehouseTakeModal
+              api={client}
+              instanceId={instanceId}
+              camp={camp}
+              item={takeItem}
+              scope={warehouseScope}
+              onlinePlayers={onlinePlayers}
+              gameData={gameData}
+              itemLowerMap={itemLowerMap}
+              onClose={() => setTakeItem(null)}
+              onSuccess={(msg) => {
+                flashNotice(msg);
+                void fetchSnapshot(false, true);
+              }}
+            />
+          )}
+          {inventoryDrawerOpen && (
+            <PlayerInventoryDrawer
+              api={client}
+              instanceId={instanceId}
+              camp={camp}
+              onlinePlayers={onlinePlayers}
+              gameData={gameData}
+              itemLowerMap={itemLowerMap}
+              onClose={() => setInventoryDrawerOpen(false)}
+              onSuccess={(msg) => {
+                flashNotice(msg);
+                void fetchSnapshot(false, true);
+              }}
+            />
+          )}
+          {restockTarget && (
+            <RestockContainerModal
+              api={client}
+              instanceId={instanceId}
+              camp={camp}
+              target={restockTarget}
+              gameData={gameData}
+              itemLowerMap={itemLowerMap}
+              onClose={() => setRestockTarget(null)}
+              onSuccess={(msg) => {
+                flashNotice(msg);
+                void fetchSnapshot(false, true);
+              }}
+            />
+          )}
+          {collectPlayerSite && (
+            <CollectToPlayerModal
+              api={client}
+              instanceId={instanceId}
+              camp={camp}
+              site={collectPlayerSite}
+              siteLabel={localizeFacilityName(collectPlayerSite.mapObjectId)}
+              onlinePlayers={onlinePlayers}
+              onClose={() => setCollectPlayerSite(null)}
+              onSuccess={(msg) => {
+                flashNotice(msg);
+                void fetchSnapshot(false, true);
+              }}
+            />
           )}
         </>
       )}
@@ -2672,10 +3186,10 @@ function WorkerTableRow({
                           lv: entry.level,
                         })
                   }
-                  className={`inline-flex items-center gap-0.5 rounded-full border px-1.5 py-0.5 text-[11px] font-extrabold leading-none transition focus-visible:outline-2 focus-visible:outline-pal ${
+                  className={`inline-flex min-h-[24px] items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold leading-none transition focus-visible:outline-2 focus-visible:outline-pal ${
                     entry.enabled
                       ? `${meta.activeCls} hover:brightness-95`
-                      : "border-dashed border-ink-muted/40 bg-card-soft text-ink-muted line-through opacity-70 hover:border-pal/60 hover:opacity-95"
+                      : "border-dashed border-ink-muted/35 bg-card-soft/70 text-ink-muted line-through opacity-65 hover:border-pal/60 hover:opacity-95"
                   } ${!canWrite ? "cursor-default" : "cursor-pointer active:scale-95"}`}
                 >
                   {meta.icon("size-3")}
@@ -2726,6 +3240,7 @@ function WorkerTableRow({
 
 function WorkerMatrixTable({
   workers,
+  allCampWorkers,
   gameData,
   assignableFacilities,
   facilityStatusMap,
@@ -2738,11 +3253,13 @@ function WorkerMatrixTable({
   sortDir,
   onSort,
   onToggleSuitability,
+  onToggleSuitabilityColumn,
   onAssignFacility,
   onRecall,
   onLocateOnMap,
 }: {
   workers: MonitorWorkerPal[];
+  allCampWorkers: MonitorWorkerPal[];
   gameData: GameData | null;
   assignableFacilities: MonitorFacility[];
   facilityStatusMap: Map<string, string>;
@@ -2755,6 +3272,7 @@ function WorkerMatrixTable({
   sortDir: "asc" | "desc";
   onSort: (key: WorkerSortKey, defaultDir?: "asc" | "desc") => void;
   onToggleSuitability: (pal: MonitorWorkerPal, type: WorkSuitabilityType, next: boolean) => void;
+  onToggleSuitabilityColumn: (type: WorkSuitabilityType) => void;
   onAssignFacility: (pal: MonitorWorkerPal, facilityId: string | null) => void;
   onRecall: (pal: MonitorWorkerPal) => void;
   onLocateOnMap: (palId: string) => void;
@@ -2795,21 +3313,58 @@ function WorkerMatrixTable({
               const meta = SUITABILITY_META[type];
               const key: WorkerSortKey = `suit:${type}`;
               const active = sortKey === key;
+              let capable = 0;
+              let enabledCnt = 0;
+              for (const w of allCampWorkers) {
+                const s = normalizeSuitabilities(w).find((x) => x.type === type);
+                if (s && s.level > 0) {
+                  capable++;
+                  if (s.enabled) enabledCnt++;
+                }
+              }
+              const allOn = capable > 0 && enabledCnt === capable;
+              const bulkTitle =
+                capable === 0
+                  ? t("本據點無具備「{name}」適性的帕魯", { name: t(meta.label) })
+                  : allOn
+                    ? t("一鍵全關本據點 {n} 隻「{name}」工種", { n: capable, name: t(meta.label) })
+                    : t("一鍵全開本據點 {n} 隻「{name}」工種（目前 {on}/{n} 開啟）", {
+                        n: capable,
+                        on: enabledCnt,
+                        name: t(meta.label),
+                      });
               return (
-                <th key={type} className="w-[34px] px-0.5 py-1 text-center">
-                  <button
-                    type="button"
-                    onClick={() => onSort(key, "desc")}
-                    title={t("依{name}等級排序", { name: t(meta.label) })}
-                    className={`mx-auto flex flex-col items-center justify-center rounded-lg px-0.5 py-0.5 transition hover:bg-card ${
-                      active ? "text-pal" : "text-ink-muted hover:text-ink"
-                    }`}
-                  >
-                    {meta.icon("size-3.5")}
-                    <span className="mt-0.5 text-[9px] leading-none font-extrabold">
-                      {suitMatrixHeader(type)}
-                    </span>
-                  </button>
+                <th key={type} className="w-[38px] px-0.5 py-1 text-center">
+                  <div className="mx-auto flex flex-col items-center gap-0.5">
+                    <button
+                      type="button"
+                      onClick={() => onSort(key, "desc")}
+                      title={t("依{name}等級排序", { name: t(meta.label) })}
+                      className={`flex flex-col items-center justify-center rounded-md px-1 py-0.5 transition hover:bg-card ${
+                        active ? "text-pal" : "text-ink-muted hover:text-ink"
+                      }`}
+                    >
+                      {meta.icon("size-3.5")}
+                      <span className="mt-0.5 text-[9px] leading-none font-extrabold">
+                        {suitMatrixHeader(type)}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!canWrite || capable === 0 || actionBusy !== null}
+                      onClick={() => onToggleSuitabilityColumn(type)}
+                      title={bulkTitle}
+                      className={`h-3.5 rounded px-1 font-mono text-[8px] leading-none font-extrabold transition disabled:opacity-35 ${
+                        capable === 0
+                          ? "bg-card text-ink-muted"
+                          : allOn
+                            ? "bg-pal/18 text-pal hover:bg-berry/18 hover:text-berry"
+                            : "bg-card text-ink-muted hover:bg-pal/18 hover:text-pal"
+                      }`}
+                    >
+                      {capable === 0 ? "—" : allOn ? t("全關") : t("全開")}
+                    </button>
+                  </div>
                 </th>
               );
             })}
@@ -3072,10 +3627,10 @@ function MatrixRowFragment({
                         lv: entry.level,
                       })
                 }
-                className={`mx-auto inline-grid h-[26px] min-w-[26px] place-items-center rounded-lg border px-0.5 font-mono text-[11px] font-extrabold tabular-nums transition focus-visible:outline-2 focus-visible:outline-pal ${
+                className={`mx-auto inline-grid h-[26px] min-w-[26px] place-items-center rounded-md border px-0.5 font-mono text-[11px] font-bold tabular-nums transition focus-visible:outline-2 focus-visible:outline-pal ${
                   entry.enabled
                     ? `${meta.cellCls} hover:brightness-95`
-                    : "border-dashed border-ink-muted/40 bg-card-soft text-ink-muted line-through opacity-70 hover:border-pal/60 hover:opacity-95"
+                    : "border-dashed border-ink-muted/35 bg-card-soft/70 text-ink-muted line-through opacity-65 hover:border-pal/60 hover:opacity-95"
                 } ${!canWrite ? "cursor-default" : "cursor-pointer active:scale-90"}`}
               >
                 {busy ? "…" : entry.level}
@@ -3292,11 +3847,11 @@ function CompactWorkerCard({
               type="button"
               disabled={!canWrite || !!actionBusy}
               onClick={() => onToggleSuitability(pal, entry.type, !entry.enabled)}
-              className={`inline-flex items-center gap-0.5 rounded-full border px-1.5 py-0.5 text-[11px] font-extrabold leading-none transition ${
+              className={`inline-flex min-h-[24px] items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold leading-none transition ${
                 entry.enabled
                   ? `${meta.activeCls} hover:brightness-95`
-                  : "border-dashed border-line bg-card text-ink-muted line-through opacity-55"
-              }`}
+                  : "border-dashed border-ink-muted/35 bg-card-soft/70 text-ink-muted line-through opacity-65 hover:border-pal/60 hover:opacity-95"
+              } ${!canWrite ? "cursor-default" : "cursor-pointer active:scale-95"}`}
             >
               {meta.icon("size-3")}
               <span>{suitPillLabel(entry.type)}</span>
@@ -3433,7 +3988,7 @@ function AssignAndRecallControl({
                 ? t("據點休眠中：可選「自由工作」取消指派；新增固定指派需有玩家靠近據點")
                 : t("原版監控台固定指派（選「自由工作」取消指派）")
           }
-          className="h-7 w-full cursor-pointer appearance-none rounded-lg border border-line bg-card-soft py-0 pr-6 pl-2 text-[11px] font-bold text-ink outline-none transition hover:border-pal focus:border-pal disabled:cursor-not-allowed disabled:opacity-60"
+          className="h-7 w-full cursor-pointer appearance-none rounded-md border border-line bg-card py-0 pr-6 pl-2 text-[11px] font-semibold text-ink outline-none transition hover:border-pal/60 focus:border-pal disabled:cursor-not-allowed disabled:opacity-60"
         >
           <option value="">{t("自由工作")}</option>
           {pal.fixedAssignment &&
@@ -3467,10 +4022,10 @@ function AssignAndRecallControl({
             : t("啟用即時橋接後可使用召回終端")
         }
         aria-label={t("召回終端")}
-        className={`inline-flex h-7 shrink-0 items-center justify-center gap-1 rounded-full border px-2 text-[11px] font-extrabold transition active:scale-95 disabled:pointer-events-none disabled:opacity-50 ${
+        className={`inline-flex h-7 shrink-0 items-center justify-center gap-1 rounded-md border px-2 text-[11px] font-semibold transition active:scale-95 disabled:pointer-events-none disabled:opacity-50 ${
           isStuck
             ? "border-berry bg-berry text-white hover:brightness-95"
-            : "border-line bg-card-soft text-ink hover:border-pal hover:text-pal"
+            : "border-line bg-card text-ink-muted hover:border-pal/60 hover:bg-card-soft hover:text-pal"
         }`}
       >
         <FiRotateCcw className={`size-3 ${recalling ? "animate-spin" : ""}`} />
@@ -3554,13 +4109,22 @@ function alertText(a: MonitorAlert): string {
 function AlertStrip({
   alerts,
   onAlertClick,
+  stuckCount = 0,
+  canWrite = false,
+  recallingAll = false,
+  onRecallAllStuck,
 }: {
   alerts: MonitorAlert[];
   onAlertClick: (a: MonitorAlert) => void;
+  stuckCount?: number;
+  canWrite?: boolean;
+  recallingAll?: boolean;
+  onRecallAllStuck?: () => void;
 }) {
   if (alerts.length === 0) return null;
   const order = { critical: 0, warning: 1, info: 2 };
   const sorted = [...alerts].sort((a, b) => order[a.severity] - order[b.severity]);
+  const hasStuckAlert = sorted.some((a) => a.code === "stuck_pals") && stuckCount > 0;
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {sorted.map((a) => {
@@ -3589,7 +4153,7 @@ function AlertStrip({
             key={a.id}
             type="button"
             onClick={() => onAlertClick(a)}
-            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold transition ${cls}`}
+            className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-semibold transition active:scale-[0.98] ${cls}`}
             title={detailText || undefined}
           >
             <Icon className="size-3 shrink-0" />
@@ -3600,6 +4164,17 @@ function AlertStrip({
           </button>
         );
       })}
+      {hasStuckAlert && onRecallAllStuck && (
+        <button
+          type="button"
+          disabled={!canWrite || recallingAll}
+          onClick={onRecallAllStuck}
+          className="inline-flex items-center gap-1 rounded-md border border-berry/50 bg-berry px-2.5 py-1 text-[11px] font-bold text-white transition hover:opacity-90 disabled:opacity-45"
+        >
+          <FiRotateCcw className={`size-3 ${recallingAll ? "animate-spin" : ""}`} />
+          {recallingAll ? t("召回中…") : t("一鍵召回全部卡點帕魯 ({n})", { n: stuckCount })}
+        </button>
+      )}
     </div>
   );
 }
@@ -3670,12 +4245,24 @@ function ProductionFacilitiesPair({
   workerById,
   gameData,
   itemLowerMap,
+  highlightAnchor,
+  canWrite,
+  actionBusy,
+  onlinePlayerCount,
+  onCollectToWarehouse,
+  onCollectToPlayer,
 }: {
   camp: MonitorBaseCamp;
   workers: MonitorWorkerPal[];
   workerById: Map<string, MonitorWorkerPal>;
   gameData: GameData | null;
   itemLowerMap: Map<string, GameEntity>;
+  highlightAnchor: string | null;
+  canWrite: boolean;
+  actionBusy: string | null;
+  onlinePlayerCount: number;
+  onCollectToWarehouse: (site: MonitorProductionSite) => void;
+  onCollectToPlayer: (site: MonitorProductionSite) => void;
 }) {
   const { production } = camp;
   const fullSitesCount = production.gatheringSites.filter((s) => s.isFull9999).length;
@@ -3683,7 +4270,10 @@ function ProductionFacilitiesPair({
   return (
     <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
       {/* 1. Resource Gathering Sites */}
-      <div className={`${surfaceCard} flex flex-col gap-2 p-3.5`}>
+      <div
+        data-monitor-anchor="gathering"
+        className={`${surfaceCard} flex flex-col gap-2 p-3.5 ${highlightAnchor === "gathering" ? "console-flash" : ""}`}
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h4 className="inline-flex items-center gap-1.5 text-[13px] font-extrabold">
             <GiOre className="size-4 text-pal" />
@@ -3727,7 +4317,7 @@ function ProductionFacilitiesPair({
                       </span>
                       <AssignedPalChips pals={assignedPals} gameData={gameData} />
                     </div>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       {site.isFull9999 && (
                         <span className="rounded-full bg-sun px-2 py-0.5 font-mono text-[10px] font-black text-white">
                           9999 {t("滿倉")}
@@ -3736,6 +4326,38 @@ function ProductionFacilitiesPair({
                       <span className="font-mono text-xs font-extrabold text-ink tabular-nums">
                         {site.totalCount.toLocaleString()}
                       </span>
+                      {site.totalCount > 0 && (
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            disabled={!canWrite || actionBusy !== null}
+                            onClick={() => onCollectToWarehouse(site)}
+                            title={t("將此採集設施產出原子搬運至據點儲物箱")}
+                            className={`inline-flex items-center gap-0.5 rounded-md border px-2 py-0.5 text-[10px] font-bold transition disabled:opacity-40 ${
+                              site.isFull9999
+                                ? "border-sun/60 bg-sun text-white hover:opacity-90"
+                                : "border-line bg-card text-ink hover:border-pal hover:text-pal"
+                            }`}
+                          >
+                            <FiBox className="size-2.5" />
+                            {actionBusy === `collect:wh:${site.facilityId}` ? "…" : t("收菜入庫")}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={!canWrite || actionBusy !== null}
+                            onClick={() => onCollectToPlayer(site)}
+                            title={
+                              onlinePlayerCount > 0
+                                ? t("將產出直接收進在線玩家背包")
+                                : t("需要至少一名在線玩家才可收進背包")
+                            }
+                            className="inline-flex items-center gap-0.5 rounded-md border border-pal/40 bg-pal/10 px-2 py-0.5 text-[10px] font-bold text-pal transition hover:bg-pal hover:text-white disabled:opacity-40"
+                          >
+                            <FiArrowDown className="size-2.5" />
+                            {actionBusy === `collect:pl:${site.facilityId}` ? "…" : t("收進背包")}
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
                   {site.items.length > 0 && (
@@ -3851,10 +4473,16 @@ function CompactLogisticsCard({
   camp,
   gameData,
   itemLowerMap,
+  highlightAnchor,
+  canWrite,
+  onOpenRestock,
 }: {
   camp: MonitorBaseCamp;
   gameData: GameData | null;
   itemLowerMap: Map<string, GameEntity>;
+  highlightAnchor: string | null;
+  canWrite: boolean;
+  onOpenRestock: (target: RestockTarget) => void;
 }) {
   const { logistics } = camp;
   const medEmpty = !logistics.hasMedicineBox || logistics.medicineTotalCount === 0;
@@ -3862,9 +4490,12 @@ function CompactLogisticsCard({
   const feedLow = !feedEmpty && logistics.totalFoodCount < 100;
 
   return (
-    <section className={`${surfaceCard} flex flex-col divide-y divide-line/70 p-3.5`}>
+    <section className={`${surfaceCard} flex flex-col divide-y divide-line p-3.5`}>
       {/* Feed Box */}
-      <div className="flex flex-col gap-2 pb-3">
+      <div
+        data-monitor-anchor="feed"
+        className={`flex flex-col gap-2 rounded-lg pb-3 ${highlightAnchor === "feed" ? "console-flash p-1.5 -m-1.5 mb-1.5" : ""}`}
+      >
         <div className="flex items-center justify-between gap-2">
           <h3 className="inline-flex items-center gap-1.5 text-[13px] font-extrabold">
             <GiMeal className="size-4 text-sun" />
@@ -3873,17 +4504,38 @@ function CompactLogisticsCard({
               ({t("{n} 座", { n: logistics.feedBoxes.length })})
             </span>
           </h3>
-          <span
-            className={`rounded-full px-2 py-0.5 font-mono text-[11px] font-extrabold tabular-nums ${
-              feedEmpty
-                ? "bg-berry/15 text-berry"
-                : feedLow
-                  ? "bg-sun/15 text-sun"
-                  : "bg-grass/15 text-grass"
-            }`}
-          >
-            {t("共 {n} 份", { n: logistics.totalFoodCount.toLocaleString() })}
-          </span>
+          <div className="flex items-center gap-1.5">
+            {logistics.feedBoxes.length > 0 && (
+              <button
+                type="button"
+                disabled={!canWrite}
+                onClick={() =>
+                  onOpenRestock({
+                    targetType: "feed_box",
+                    title: t("飼料箱"),
+                    targetFacilityId: logistics.feedBoxes[0]?.facilityId,
+                    targetContainerId: logistics.feedBoxes[0]?.containerId,
+                  })
+                }
+                title={t("從據點倉庫補充料理到飼料箱")}
+                className="inline-flex items-center gap-1 rounded-md border border-line bg-card px-2 py-0.5 text-[10px] font-bold text-ink transition hover:border-pal hover:text-pal disabled:opacity-40"
+              >
+                <FiArrowUp className="size-2.5" />
+                {t("從倉庫補貨")}
+              </button>
+            )}
+            <span
+              className={`rounded-full px-2 py-0.5 font-mono text-[11px] font-extrabold tabular-nums ${
+                feedEmpty
+                  ? "bg-berry/15 text-berry"
+                  : feedLow
+                    ? "bg-sun/15 text-sun"
+                    : "bg-grass/15 text-grass"
+              }`}
+            >
+              {t("共 {n} 份", { n: logistics.totalFoodCount.toLocaleString() })}
+            </span>
+          </div>
         </div>
         {logistics.foodBreakdown.length > 0 ? (
           <ItemChipList
@@ -3900,22 +4552,46 @@ function CompactLogisticsCard({
       </div>
 
       {/* Medicine Box */}
-      <div className="flex flex-col gap-2 py-3">
+      <div
+        data-monitor-anchor="med"
+        className={`flex flex-col gap-2 rounded-lg py-3 ${highlightAnchor === "med" ? "console-flash px-1.5 -mx-1.5" : ""}`}
+      >
         <div className="flex items-center justify-between gap-2">
           <h3 className="inline-flex items-center gap-1.5 text-[13px] font-extrabold">
             <GiMedicines className={`size-4 ${medEmpty ? "text-berry" : "text-teal-500"}`} />
             {t("醫藥箱")}
           </h3>
-          {medEmpty ? (
-            <span className="inline-flex items-center gap-1 rounded-full border border-berry/45 bg-berry/12 px-2 py-0.5 text-[11px] font-extrabold text-berry">
-              <FiAlertCircle className="size-3" />
-              {logistics.hasMedicineBox ? t("已空 · 請補藥") : t("未建造")}
-            </span>
-          ) : (
-            <span className="rounded-full bg-grass/15 px-2 py-0.5 font-mono text-[11px] font-extrabold text-grass tabular-nums">
-              {t("共 {n} 份", { n: logistics.medicineTotalCount.toLocaleString() })}
-            </span>
-          )}
+          <div className="flex items-center gap-1.5">
+            {logistics.hasMedicineBox && (
+              <button
+                type="button"
+                disabled={!canWrite}
+                onClick={() =>
+                  onOpenRestock({
+                    targetType: "medicine_box",
+                    title: t("醫藥箱"),
+                    targetFacilityId: logistics.medicineBoxes[0]?.facilityId,
+                    targetContainerId: logistics.medicineBoxes[0]?.containerId,
+                  })
+                }
+                title={t("從據點倉庫補充藥品到醫藥箱")}
+                className="inline-flex items-center gap-1 rounded-md border border-line bg-card px-2 py-0.5 text-[10px] font-bold text-ink transition hover:border-pal hover:text-pal disabled:opacity-40"
+              >
+                <FiArrowUp className="size-2.5" />
+                {t("從倉庫補貨")}
+              </button>
+            )}
+            {medEmpty ? (
+              <span className="inline-flex items-center gap-1 rounded-full border border-berry/45 bg-berry/12 px-2 py-0.5 text-[11px] font-extrabold text-berry">
+                <FiAlertCircle className="size-3" />
+                {logistics.hasMedicineBox ? t("已空 · 請補藥") : t("未建造")}
+              </span>
+            ) : (
+              <span className="rounded-full bg-grass/15 px-2 py-0.5 font-mono text-[11px] font-extrabold text-grass tabular-nums">
+                {t("共 {n} 份", { n: logistics.medicineTotalCount.toLocaleString() })}
+              </span>
+            )}
+          </div>
         </div>
         {logistics.medicineItems.length > 0 ? (
           <ItemChipList
@@ -3959,11 +4635,12 @@ function CompactLogisticsCard({
 
         <div className="grid grid-cols-2 gap-2">
           <div
-            className={`rounded-xl border p-2.5 ${
+            data-monitor-anchor="beds"
+            className={`rounded-lg border p-2.5 ${
               logistics.beds.deficit > 0
                 ? "border-berry/50 bg-berry/5"
-                : "border-line/85 bg-card-soft/50"
-            }`}
+                : "border-line bg-card-soft/50"
+            } ${highlightAnchor === "beds" ? "console-flash" : ""}`}
           >
             <div className="flex items-center justify-between text-[11px] font-bold text-ink-muted">
               <span className="inline-flex items-center gap-1">
@@ -3990,7 +4667,10 @@ function CompactLogisticsCard({
             )}
           </div>
 
-          <div className="rounded-xl border border-line/85 bg-card-soft/50 p-2.5">
+          <div
+            data-monitor-anchor="springs"
+            className={`rounded-lg border border-line bg-card-soft/50 p-2.5 ${highlightAnchor === "springs" ? "console-flash" : ""}`}
+          >
             <div className="flex items-center justify-between text-[11px] font-bold text-ink-muted">
               <span className="inline-flex items-center gap-1">
                 <GiHotSurface className="size-3.5 text-cyan-500" /> {t("溫泉配置")}
@@ -4035,22 +4715,31 @@ function CompactSpecialFacilitiesCard({
   camp,
   gameData,
   itemLowerMap,
+  highlightAnchor,
+  canWrite,
+  onOpenRestock,
 }: {
   camp: MonitorBaseCamp;
   gameData: GameData | null;
   itemLowerMap: Map<string, GameEntity>;
+  highlightAnchor: string | null;
+  canWrite: boolean;
+  onOpenRestock: (target: RestockTarget) => void;
 }) {
   const { production } = camp;
 
   return (
     <section className={`${surfaceCard} flex flex-col gap-2.5 p-3.5`}>
-      <h4 className="inline-flex items-center gap-1.5 text-[13px] font-extrabold">
+      <h4 className="inline-flex items-center gap-1.5 text-[13px] font-bold">
         <FiTool className="size-3.5 text-pal" />
         {t("電力、研究與繁育")}
       </h4>
 
       {/* Power Generator */}
-      <div className="rounded-xl border border-line/85 bg-card-soft/50 p-2.5">
+      <div
+        data-monitor-anchor="power"
+        className={`rounded-lg border border-line bg-card-soft/50 p-2.5 ${highlightAnchor === "power" ? "console-flash" : ""}`}
+      >
         <div className="flex items-center justify-between gap-2 text-xs">
           <span className="inline-flex items-center gap-1.5 font-extrabold">
             <FiBatteryCharging className="size-3.5 text-sun" />
@@ -4093,11 +4782,12 @@ function CompactSpecialFacilitiesCard({
 
       {/* Lab Research */}
       <div
-        className={`rounded-xl border p-2.5 ${
+        data-monitor-anchor="lab"
+        className={`rounded-lg border p-2.5 ${
           production.labResearch?.readyToClaim
             ? "border-grass/55 bg-grass/8"
-            : "border-line/85 bg-card-soft/50"
-        }`}
+            : "border-line bg-card-soft/50"
+        } ${highlightAnchor === "lab" ? "console-flash" : ""}`}
       >
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="inline-flex items-center gap-1.5 font-extrabold">
@@ -4281,6 +4971,23 @@ function CompactSpecialFacilitiesCard({
                       {Math.round(bf.progressPct)}%
                     </span>
                   )}
+                  <button
+                    type="button"
+                    disabled={!canWrite}
+                    onClick={() =>
+                      onOpenRestock({
+                        targetType: "breeding",
+                        title: t("配種牧場 #{n}", { n: idx + 1 }),
+                        targetFacilityId: bf.facilityId,
+                        targetContainerId: bf.containerId,
+                      })
+                    }
+                    title={t("從據點倉庫補充蛋糕到配種牧場")}
+                    className="inline-flex items-center gap-0.5 rounded-md border border-line bg-card px-1.5 py-0.5 text-[10px] font-bold text-ink transition hover:border-pal hover:text-pal disabled:opacity-40"
+                  >
+                    <FiArrowUp className="size-2.5" />
+                    {t("補貨")}
+                  </button>
                 </div>
               </div>
             ))}

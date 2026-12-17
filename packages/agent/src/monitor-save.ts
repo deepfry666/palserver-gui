@@ -24,6 +24,7 @@ import {
   type MonitorLocalPos,
   type MonitorLogistics,
   type MonitorMedicineBox,
+  type MonitorOnlinePlayer,
   type MonitorPalAction,
   type MonitorPalActionCategory,
   type MonitorPowerGenerator,
@@ -1613,6 +1614,7 @@ function assembleSaveData(raw: ParsedLevelMonitorRaw): LevelMonitorSaveData {
         breedingFarms.push({
           facilityId: mo.instanceId,
           mapObjectId: mo.mapObjectId,
+          containerId: cont?.containerId ?? mo.containerIds[0] ?? null,
           parentInstanceIds: assignedWorkerIds,
           cakeCount,
           progressPct,
@@ -2093,6 +2095,7 @@ export interface LiveMonitorCamp {
 export interface LiveMonitorState {
   updatedAt: string;
   protocolVersion?: number;
+  onlinePlayers?: MonitorOnlinePlayer[];
   camps: LiveMonitorCamp[];
 }
 
@@ -2524,6 +2527,7 @@ export function buildMonitorSnapshot(params: MergeMonitorParams): MonitorSnapsho
     worldGuid,
     readOnly: !bridgeStatus.running,
     bridge: bridgeStatus,
+    onlinePlayers: liveState?.onlinePlayers ?? [],
     sources: {
       bridge: {
         active: bridgeStatus.running,

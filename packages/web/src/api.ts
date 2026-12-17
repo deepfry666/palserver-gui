@@ -30,12 +30,18 @@ import type {
   ModsStatus,
   MonitorActionResult,
   MonitorAssignRequest,
+  MonitorBatchSuitabilityRequest,
   MonitorBridgeInstallResult,
   MonitorBridgeStatus,
   MonitorBridgeUninstallResult,
+  MonitorCollectProductionRequest,
+  MonitorPlayerInventory,
+  MonitorPlayerToWarehouseRequest,
   MonitorRecallRequest,
   MonitorSnapshot,
   MonitorSuitabilityRequest,
+  MonitorTransferContainerRequest,
+  MonitorWarehouseToPlayerRequest,
   MonitorWorkHardRequest,
   PalDefenderConfigPatch,
   PalDefenderConfigStatus,
@@ -1211,6 +1217,51 @@ export class AgentClient {
   /** 原版監控台：召回卡點工作帕魯至終端（純原版重置位置，不作弊補血或回 SAN）。 */
   monitorRecallWorker(id: string, req: MonitorRecallRequest): Promise<MonitorActionResult> {
     return this.request(`/api/instances/${id}/monitor/recall`, {
+      method: "POST",
+      body: JSON.stringify(req),
+    });
+  }
+
+  /** 批次工種開關（一次 IPC 批次套用多隻帕魯的工作適性排班）。 */
+  monitorBatchSuitability(id: string, req: MonitorBatchSuitabilityRequest): Promise<MonitorActionResult> {
+    return this.request(`/api/instances/${id}/monitor/batch-suitability`, {
+      method: "POST",
+      body: JSON.stringify(req),
+    });
+  }
+
+  /** 倉庫 → 線上玩家背包原子取物。 */
+  monitorWarehouseToPlayer(id: string, req: MonitorWarehouseToPlayerRequest): Promise<MonitorActionResult> {
+    return this.request(`/api/instances/${id}/monitor/warehouse-to-player`, {
+      method: "POST",
+      body: JSON.stringify(req),
+    });
+  }
+
+  /** 讀取線上玩家當前 Common 背包。 */
+  monitorPlayerInventory(id: string, playerUId: string): Promise<MonitorPlayerInventory> {
+    return this.request(`/api/instances/${id}/monitor/player-inventory?playerUId=${encodeURIComponent(playerUId)}`);
+  }
+
+  /** 線上玩家背包 → 據點倉庫歸檔（單格或 Quick Stack）。 */
+  monitorPlayerToWarehouse(id: string, req: MonitorPlayerToWarehouseRequest): Promise<MonitorActionResult> {
+    return this.request(`/api/instances/${id}/monitor/player-to-warehouse`, {
+      method: "POST",
+      body: JSON.stringify(req),
+    });
+  }
+
+  /** 採集設施一鍵收菜（入庫或收進線上玩家背包）。 */
+  monitorCollectProduction(id: string, req: MonitorCollectProductionRequest): Promise<MonitorActionResult> {
+    return this.request(`/api/instances/${id}/monitor/collect-production`, {
+      method: "POST",
+      body: JSON.stringify(req),
+    });
+  }
+
+  /** 容器間快捷補貨（倉庫 → 配種牧場 / 飼料箱 / 醫藥箱）。 */
+  monitorTransferContainer(id: string, req: MonitorTransferContainerRequest): Promise<MonitorActionResult> {
+    return this.request(`/api/instances/${id}/monitor/transfer-container`, {
       method: "POST",
       body: JSON.stringify(req),
     });

@@ -1,5 +1,41 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { FiAlertTriangle, FiAlignLeft, FiArrowLeft, FiCheck, FiFileText, FiGlobe, FiPlay, FiPlus, FiRefreshCw, FiSave, FiSend, FiSquare, FiTerminal, FiX } from "react-icons/fi";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  FiActivity,
+  FiAlertTriangle,
+  FiAlignLeft,
+  FiArchive,
+  FiArrowLeft,
+  FiAward,
+  FiCheck,
+  FiChevronLeft,
+  FiChevronRight,
+  FiCpu,
+  FiCrosshair,
+  FiFileText,
+  FiGlobe,
+  FiGrid,
+  FiHeart,
+  FiHome,
+  FiLink,
+  FiMap,
+  FiMenu,
+  FiMessageSquare,
+  FiMonitor,
+  FiPackage,
+  FiPlay,
+  FiRefreshCw,
+  FiRotateCw,
+  FiSave,
+  FiSend,
+  FiSettings,
+  FiShield,
+  FiSliders,
+  FiSquare,
+  FiTerminal,
+  FiUsers,
+  FiX,
+  FiZap,
+} from "react-icons/fi";
 import type {
   InstanceDetail as Detail,
   LogSource,
@@ -33,27 +69,51 @@ import { EngineTab } from "./EngineTab";
 import { maskSteamIdsInText } from "./SteamId";
 import { classifyLine, categoryColor, formatLine, genericLine, translateTarget, useLogPrefs } from "./logHighlight";
 import { STATUS_LABELS } from "./labels";
-import { TABS, LOCKED_TABS, defaultHiddenTabs, useHiddenTabs, useHiddenCards, useTabOrder, type Tab } from "./tabPrefs";
+import { TABS, TAB_GROUPS, LOCKED_TABS, defaultHiddenTabs, useHiddenTabs, useHiddenCards, useTabOrder, type Tab } from "./tabPrefs";
+import { ThemeToggle } from "./theme";
 import { t, t as translate, useI18n } from "./i18n";
 import { InstallProgress, Overlay, StatusBadge, btn, btnGhost, card, errorCls, inputCls } from "./ui";
-import { DndContext, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
-import { SortableContext, arrayMove, rectSortingStrategy, useSortable } from "@dnd-kit/sortable";
-import { CSS as DndCSS } from "@dnd-kit/utilities";
 import { PortConflictModal } from "./PortConflictModal";
 import { WorldOptionsBlockModal } from "./WorldOptionsBlockModal";
 import type { PortsCheckResult } from "./api";
 
+const SIDEBAR_COLLAPSED_KEY = "palserver.sidebarCollapsed";
+
+const TAB_ICONS: Record<Tab, ReactNode> = {
+  overview: <FiHome className="size-4 shrink-0" />,
+  monitor: <FiMonitor className="size-4 shrink-0" />,
+  performance: <FiActivity className="size-4 shrink-0" />,
+  saves: <FiArchive className="size-4 shrink-0" />,
+  restart: <FiRotateCw className="size-4 shrink-0" />,
+  players: <FiUsers className="size-4 shrink-0" />,
+  guilds: <FiGrid className="size-4 shrink-0" />,
+  map: <FiMap className="size-4 shrink-0" />,
+  leaderboard: <FiAward className="size-4 shrink-0" />,
+  breeding: <FiHeart className="size-4 shrink-0" />,
+  summons: <FiZap className="size-4 shrink-0" />,
+  bossrespawn: <FiCrosshair className="size-4 shrink-0" />,
+  settings: <FiSliders className="size-4 shrink-0" />,
+  engine: <FiCpu className="size-4 shrink-0" />,
+  mods: <FiPackage className="size-4 shrink-0" />,
+  paldefender: <FiShield className="size-4 shrink-0" />,
+  palstats: <FiAlignLeft className="size-4 shrink-0" />,
+  webhooks: <FiLink className="size-4 shrink-0" />,
+  "discord-bot": <FiMessageSquare className="size-4 shrink-0" />,
+  instance: <FiSettings className="size-4 shrink-0" />,
+};
 
 export function InstanceDetailPage({
   client,
   instanceId,
   onBack,
   onDeleted,
+  onOpenSettings,
 }: {
   client: AgentClient;
   instanceId: string;
   onBack: () => void;
   onDeleted: () => void;
+  onOpenSettings?: () => void;
 }) {
   useI18n();
   const [detail, setDetail] = useState<Detail | null>(null);
@@ -71,28 +131,55 @@ export function InstanceDetailPage({
   // 只影響 paldefender 這一頁,不牽動其他強化分頁)。使用者仍可在「＋」面板手動隱藏。
   const [hiddenTabs, setHiddenTabs] = useHiddenTabs(instanceId, enhancedMode, palDefender);
   const [tabOrder, setTabOrder] = useTabOrder(instanceId);
-  // 「＋」快速開啟面板:列出被隱藏(且通過 gating)的分頁,點了立刻顯示並切換過去
-  const [morePanel, setMorePanel] = useState(false);
-  // 拖曳需移動 6px 才觸發,一般點擊不受影響
-  const tabSensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
-  // 面板寬 224px(w-56):＋按鈕靠螢幕右緣時改右對齊,避免小螢幕橫向溢出
-  const [moreAlignRight, setMoreAlignRight] = useState(false);
-  const moreRef = useRef<HTMLDivElement | null>(null);
+  // 側邊欄展開/收合狀態(存 localStorage)與行動端抽屜狀態
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  // 管理導航項彈窗(保留 tabPrefs 顯隱與重設能力)
+  const [manageNavOpen, setManageNavOpen] = useState(false);
+
+  const toggleSidebarCollapsed = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(SIDEBAR_COLLAPSED_KEY, next ? "1" : "0");
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  };
+
   useEffect(() => {
-    if (!morePanel) return;
-    const onDown = (e: MouseEvent) => {
-      if (moreRef.current && !moreRef.current.contains(e.target as Node)) setMorePanel(false);
-    };
+    if (!mobileNavOpen && !manageNavOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMorePanel(false);
+      if (e.key === "Escape") {
+        setMobileNavOpen(false);
+        setManageNavOpen(false);
+      }
     };
-    document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [morePanel]);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [mobileNavOpen, manageNavOpen]);
+
+  const tabMetaMap = useMemo(() => new Map(TABS.map((tb) => [tb.id, tb] as const)), []);
+  const groupedNav = useMemo(() => {
+    const orderRank = new Map(tabOrder.map((id, idx) => [id, idx] as const));
+    return TAB_GROUPS.map((group) => {
+      const items = group.tabs
+        .filter((id) => id !== "bossrespawn" || SHOW_BOSS_RESPAWN)
+        .filter((id) => LOCKED_TABS.includes(id) || !hiddenTabs.includes(id))
+        .sort((a, b) => (orderRank.get(a) ?? 999) - (orderRank.get(b) ?? 999))
+        .map((id) => tabMetaMap.get(id))
+        .filter((tb): tb is (typeof TABS)[number] => !!tb);
+      return { ...group, items };
+    }).filter((g) => g.items.length > 0);
+  }, [hiddenTabs, tabOrder, tabMetaMap]);
   // 若目前分頁被使用者在設定裡藏起來,退回總覽,避免停在看不見的分頁。
   useEffect(() => {
     if (
@@ -281,78 +368,365 @@ export function InstanceDetailPage({
 
   if (!detail) {
     return (
-      <div>
-        <button className={btnGhost} onClick={onBack}>
-          <FiArrowLeft className="inline size-4" /> {t("返回")}
+      <div className="mx-auto max-w-[1280px] p-4 sm:p-6">
+        <button className={`${btnGhost} inline-flex items-center gap-1.5`} onClick={onBack}>
+          <FiArrowLeft className="size-4" /> {t("返回")}
         </button>
-        {error ? <p className={`mt-4 ${errorCls}`}>{error}</p> : <p className="mt-4 text-ink-muted">{t("載入中…")}</p>}
+        {error ? <p className={`mt-4 ${errorCls}`}>{error}</p> : <p className="mt-4 text-sm text-ink-muted">{t("載入中…")}</p>}
       </div>
     );
   }
 
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <button className={btnGhost} onClick={onBack} aria-label={t("返回")}>
-            <FiArrowLeft className="inline size-4" />
-          </button>
-          <h2 className="text-xl font-extrabold">{detail.name}</h2>
-          <StatusBadge status={detail.status} />
+  const renderSidebarNav = (collapsed: boolean, onAfterSelect?: () => void) => (
+    <div className="flex h-full flex-col">
+      <nav
+        aria-label={t("實例導航")}
+        className="monitor-scroll flex-1 overflow-y-auto px-2 py-2.5"
+      >
+        <div className="flex flex-col gap-3.5">
+          {groupedNav.map((group, gIdx) => (
+            <div key={group.id} className="flex flex-col gap-0.5">
+              {!collapsed ? (
+                <div className="px-2.5 pb-1 text-[11px] font-semibold tracking-wider text-ink-muted/80 uppercase">
+                  {translate(group.label)}
+                </div>
+              ) : (
+                gIdx > 0 && <div className="mx-2 my-1 border-t border-line" />
+              )}
+              {group.items.map((tb) => {
+                const active = tb.id === tab;
+                const label = translate(tb.label);
+                return (
+                  <button
+                    key={tb.id}
+                    type="button"
+                    data-tab={tb.id}
+                    title={collapsed ? label : undefined}
+                    aria-current={active ? "page" : undefined}
+                    onClick={() => {
+                      setTab(tb.id);
+                      onAfterSelect?.();
+                    }}
+                    className={`group relative flex w-full items-center gap-2.5 rounded-lg text-[13px] transition ${
+                      collapsed ? "justify-center px-0 py-2" : "px-2.5 py-1.5"
+                    } ${
+                      active
+                        ? "bg-pal/12 font-semibold text-pal"
+                        : "font-medium text-ink-muted hover:bg-card-soft hover:text-ink"
+                    }`}
+                  >
+                    <span className={active ? "text-pal" : "text-ink-muted group-hover:text-ink"}>
+                      {TAB_ICONS[tb.id]}
+                    </span>
+                    {!collapsed && <span className="truncate">{label}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
         </div>
-        <div className="flex flex-wrap gap-2">
+      </nav>
+
+      {/* Sidebar Footer: Manage Navigation Items + Collapse Toggle */}
+      <div className="shrink-0 border-t border-line p-2">
+        <div className="flex flex-col gap-1">
+          <button
+            type="button"
+            onClick={() => {
+              setManageNavOpen(true);
+              onAfterSelect?.();
+            }}
+            title={translate("管理導航項")}
+            className={`flex w-full items-center gap-2 rounded-lg text-xs font-semibold text-ink-muted transition hover:bg-card-soft hover:text-ink ${
+              collapsed ? "justify-center py-2" : "px-2.5 py-1.5"
+            }`}
+          >
+            <FiSliders className="size-3.5 shrink-0" />
+            {!collapsed && <span className="truncate">{translate("管理導航項")}</span>}
+          </button>
+          {!onAfterSelect && (
+            <button
+              type="button"
+              onClick={toggleSidebarCollapsed}
+              title={collapsed ? translate("展開側邊欄") : translate("收合側邊欄")}
+              aria-label={collapsed ? translate("展開側邊欄") : translate("收合側邊欄")}
+              className={`hidden w-full items-center gap-2 rounded-lg text-xs font-semibold text-ink-muted transition hover:bg-card-soft hover:text-ink lg:flex ${
+                collapsed ? "justify-center py-2" : "px-2.5 py-1.5"
+              }`}
+            >
+              {collapsed ? (
+                <FiChevronRight className="size-3.5 shrink-0" />
+              ) : (
+                <>
+                  <FiChevronLeft className="size-3.5 shrink-0" />
+                  <span className="truncate">{translate("收合側邊欄")}</span>
+                </>
+              )}
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      {/* Compact Single-Row Top Bar */}
+      <header className="sticky top-0 z-30 flex h-12 shrink-0 items-center justify-between gap-2 border-b border-line bg-card/95 px-3 backdrop-blur-xs sm:px-4">
+        <div className="flex min-w-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setMobileNavOpen(true)}
+            className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-line bg-card text-ink-muted transition hover:border-pal/60 hover:bg-card-soft hover:text-ink lg:hidden"
+            aria-label={t("開啟導航選單")}
+          >
+            <FiMenu className="size-4" />
+          </button>
+          <button
+            type="button"
+            className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-line bg-card text-ink-muted transition hover:border-pal/60 hover:bg-card-soft hover:text-ink"
+            onClick={onBack}
+            title={t("返回伺服器列表")}
+            aria-label={t("返回")}
+          >
+            <FiArrowLeft className="size-4" />
+          </button>
+          <div className="flex min-w-0 items-center gap-2">
+            <h2 className="truncate text-sm font-bold tracking-tight text-ink sm:text-[15px]">
+              {detail.name}
+            </h2>
+            <StatusBadge status={detail.status} />
+          </div>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1.5">
           {detail.status !== "running" ? (
             <button
-              className={`${btn} inline-flex items-center gap-1.5`}
+              type="button"
+              className={`${btn} inline-flex h-8 items-center gap-1.5 !px-3 text-xs`}
               onClick={() => act("start")}
               disabled={detail.status === "installing" || countdown !== null}
             >
-              <FiPlay className="size-4" /> {detail.status === "installing" ? t("安裝中…") : t("啟動")}
+              <FiPlay className="size-3.5" />
+              <span className="hidden sm:inline">
+                {detail.status === "installing" ? t("安裝中…") : t("啟動")}
+              </span>
             </button>
           ) : (
             <button
-              className={`${btn} inline-flex items-center gap-1.5`}
+              type="button"
+              className={`${btn} inline-flex h-8 items-center gap-1.5 !px-3 text-xs`}
               onClick={() => (countdown !== null && countdownAction.current === "stop" ? void stopNow() : void act("stop"))}
               disabled={countdown !== null && countdownAction.current !== "stop"}
             >
-              <FiSquare className="size-4" />{" "}
-              {countdown !== null && countdownAction.current === "stop" ? t("立即停止") : t("停止")}
+              <FiSquare className="size-3.5" />
+              <span className="hidden sm:inline">
+                {countdown !== null && countdownAction.current === "stop" ? t("立即停止") : t("停止")}
+              </span>
             </button>
           )}
           <button
-            className={`${btnGhost} inline-flex items-center gap-1.5`}
+            type="button"
+            className={`${btnGhost} inline-flex h-8 items-center gap-1.5 !px-2.5 text-xs`}
             onClick={() => act("restart")}
             disabled={countdown !== null}
+            title={t("重啟")}
           >
-            <FiRefreshCw className="size-4" /> {t("重啟")}
+            <FiRefreshCw className="size-3.5" />
+            <span className="hidden md:inline">{t("重啟")}</span>
           </button>
           {detail.status === "running" && (
             <button
-              className={`${btnGhost} inline-flex items-center gap-1.5`}
+              type="button"
+              className={`${btnGhost} inline-flex h-8 items-center gap-1.5 !px-2.5 text-xs`}
               onClick={saveWorld}
               disabled={savingWorld || countdown !== null}
+              title={t("立即存檔")}
             >
-              <FiSave className="size-4" /> {savingWorld ? t("儲存中…") : t("立即存檔")}
+              <FiSave className="size-3.5" />
+              <span className="hidden md:inline">{savingWorld ? t("儲存中…") : t("立即存檔")}</span>
             </button>
           )}
           <button
-            className={`${btnGhost} inline-flex items-center gap-1.5`}
+            type="button"
+            className={`${btnGhost} inline-flex h-8 items-center gap-1.5 !px-2.5 text-xs`}
             onClick={() => setShowLogs(true)}
             title={t("日誌")}
             aria-label={t("日誌")}
           >
-            <FiFileText className="size-4" />
+            <FiFileText className="size-3.5" />
+            <span className="hidden xl:inline">{t("日誌")}</span>
           </button>
           <button
-            className={`${btnGhost} inline-flex items-center gap-1.5`}
+            type="button"
+            className={`${btnGhost} inline-flex h-8 items-center gap-1.5 !px-2.5 text-xs`}
             onClick={() => setShowConsole(true)}
             title={t("指令台")}
             aria-label={t("指令台")}
           >
-            <FiTerminal className="size-4" />
+            <FiTerminal className="size-3.5" />
+            <span className="hidden xl:inline">{t("指令台")}</span>
           </button>
+
+          <span className="mx-0.5 hidden h-4 w-px bg-line sm:inline-block" aria-hidden="true" />
+
+          <ThemeToggle />
+          {onOpenSettings && (
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              title={t("全域設定")}
+              aria-label={t("設定")}
+              className="inline-flex size-8 items-center justify-center rounded-lg border border-line bg-card text-ink-muted transition hover:border-pal/60 hover:bg-card-soft hover:text-ink"
+            >
+              <FiSettings className="size-4" />
+            </button>
+          )}
         </div>
-      </div>
+      </header>
+
+      {/* Mobile Slide-Over Drawer */}
+      {mobileNavOpen && (
+        <div className="fixed inset-0 z-40 flex lg:hidden">
+          <div
+            className="fixed inset-0 bg-[rgb(9_9_11/0.55)] backdrop-blur-[2px]"
+            onClick={() => setMobileNavOpen(false)}
+          />
+          <aside className="relative z-10 flex h-full w-64 max-w-[82vw] flex-col border-r border-line bg-card shadow-xl">
+            <div className="flex h-12 shrink-0 items-center justify-between border-b border-line px-3.5">
+              <span className="truncate text-sm font-bold text-ink">{detail.name}</span>
+              <button
+                type="button"
+                onClick={() => setMobileNavOpen(false)}
+                className="inline-flex size-7 items-center justify-center rounded-lg text-ink-muted transition hover:bg-card-soft hover:text-ink"
+                aria-label={t("關閉")}
+              >
+                <FiX className="size-4" />
+              </button>
+            </div>
+            <div className="min-h-0 flex-1">
+              {renderSidebarNav(false, () => setMobileNavOpen(false))}
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* Manage Navigation Items Modal */}
+      {manageNavOpen && (
+        <Overlay onClose={() => setManageNavOpen(false)}>
+          <div
+            className={`${card} flex max-h-[85vh] w-132 max-w-full flex-col gap-4 overflow-hidden`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2 border-b border-line pb-3">
+              <div>
+                <h3 className="text-base font-bold text-ink">{translate("管理導航項")}</h3>
+                <p className="mt-0.5 text-xs text-ink-muted">
+                  {translate("勾選要顯示在左側導航欄的功能頁籤，偏好設定按實例獨立儲存。")}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="inline-flex size-8 items-center justify-center rounded-lg text-ink-muted transition hover:bg-card-soft hover:text-ink"
+                onClick={() => setManageNavOpen(false)}
+                aria-label={t("關閉")}
+              >
+                <FiX className="size-4" />
+              </button>
+            </div>
+
+            <div className="monitor-scroll flex flex-1 flex-col gap-4 overflow-y-auto pr-1">
+              {TAB_GROUPS.map((group) => {
+                const items = group.tabs
+                  .filter((id) => id !== "bossrespawn" || SHOW_BOSS_RESPAWN)
+                  .map((id) => tabMetaMap.get(id))
+                  .filter((tb): tb is (typeof TABS)[number] => !!tb);
+                if (items.length === 0) return null;
+                return (
+                  <div key={group.id}>
+                    <div className="mb-1.5 text-[11px] font-semibold tracking-wider text-ink-muted uppercase">
+                      {translate(group.label)}
+                    </div>
+                    <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                      {items.map((tb) => {
+                        const locked = LOCKED_TABS.includes(tb.id);
+                        const shown = locked || !hiddenTabs.includes(tb.id);
+                        return (
+                          <button
+                            key={tb.id}
+                            type="button"
+                            disabled={locked}
+                            onClick={() => {
+                              if (locked) return;
+                              if (shown) {
+                                setHiddenTabs([...hiddenTabs, tb.id]);
+                              } else {
+                                setHiddenTabs(hiddenTabs.filter((id) => id !== tb.id));
+                              }
+                            }}
+                            className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left text-xs font-semibold transition ${
+                              shown
+                                ? "border-pal/40 bg-pal/8 text-ink"
+                                : "border-line bg-card-soft/50 text-ink-muted hover:border-pal/40 hover:text-ink"
+                            } ${locked ? "cursor-not-allowed opacity-75" : ""}`}
+                          >
+                            <span className="inline-flex min-w-0 items-center gap-2">
+                              <span className={shown ? "text-pal" : "text-ink-muted"}>{TAB_ICONS[tb.id]}</span>
+                              <span className="truncate">{translate(tb.label)}</span>
+                            </span>
+                            <span
+                              className={`grid size-4 shrink-0 place-items-center rounded border ${
+                                shown
+                                  ? "border-pal bg-pal text-white"
+                                  : "border-line bg-card text-transparent"
+                              }`}
+                            >
+                              <FiCheck className="size-3" />
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center justify-between gap-2 border-t border-line pt-3">
+              <button
+                type="button"
+                className={`${btnGhost} inline-flex items-center gap-1.5 text-xs`}
+                onClick={() => {
+                  setHiddenTabs(defaultHiddenTabs(enhancedMode, palDefender));
+                  setTabOrder(TABS.map((tb) => tb.id));
+                }}
+              >
+                <FiRefreshCw className="size-3.5" /> {translate("恢復預設分頁與順序")}
+              </button>
+              <button
+                type="button"
+                className={`${btn} text-xs`}
+                onClick={() => setManageNavOpen(false)}
+              >
+                {t("完成")}
+              </button>
+            </div>
+          </div>
+        </Overlay>
+      )}
+
+      {/* Main Body: Left Collapsible Sidebar + Right Scrollable Content */}
+      <div className="flex min-h-0 flex-1">
+        <aside
+          className={`sticky top-12 hidden h-[calc(100vh-3rem)] shrink-0 border-r border-line bg-card transition-[width] duration-200 lg:block ${
+            sidebarCollapsed ? "w-14" : "w-56"
+          }`}
+        >
+          {renderSidebarNav(sidebarCollapsed)}
+        </aside>
+
+        <main className="min-w-0 flex-1 px-3 py-3 sm:px-5 sm:py-4">
+          <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-3.5">
 
       {countdown !== null && (
         <div className="flex items-center justify-between gap-3 rounded-xl bg-sun/15 px-3 py-2 text-[13px] font-bold text-sun">
@@ -505,105 +879,6 @@ export function InstanceDetailPage({
         </p>
       )}
 
-      {(() => {
-        // 依每實例自訂順序排列。
-        // 注意:paldefender 不做「裝了才有」的 gate——安裝入口就在該分頁裡
-        // (版本管理卡),濾掉會讓新伺服器完全沒有安裝 PalDefender 的路徑。
-        // 未安裝時分頁預設隱藏(tabPrefs),從「＋」面板開啟;裝了自動顯示。
-        const orderedTabs = tabOrder
-          .map((id) => TABS.find((tb) => tb.id === id))
-          .filter((tb): tb is (typeof TABS)[number] => !!tb)
-          .filter((tb) => tb.id !== "bossrespawn" || SHOW_BOSS_RESPAWN);
-        const visibleTabs = orderedTabs.filter((tb) => LOCKED_TABS.includes(tb.id) || !hiddenTabs.includes(tb.id));
-        const manageable = orderedTabs.filter((tb) => !LOCKED_TABS.includes(tb.id));
-        const onDragEnd = (e: DragEndEvent) => {
-          const { active, over } = e;
-          if (!over || active.id === over.id) return;
-          const ids = visibleTabs.map((tb) => tb.id);
-          const from = ids.indexOf(active.id as Tab);
-          const to = ids.indexOf(over.id as Tab);
-          if (from < 0 || to < 0) return;
-          // 只重排可見分頁,隱藏分頁保持原本的相對位置
-          const moved = arrayMove(ids, from, to);
-          let vi = 0;
-          setTabOrder(tabOrder.map((id) => (ids.includes(id) ? moved[vi++] : id)));
-        };
-        return (
-          <div className="flex flex-wrap gap-x-2 gap-y-1 border-b-2 border-line">
-            <DndContext sensors={tabSensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-              <SortableContext items={visibleTabs.map((tb) => tb.id)} strategy={rectSortingStrategy}>
-                {visibleTabs.map((tb) => (
-                  <SortableTabButton
-                    key={tb.id}
-                    id={tb.id}
-                    active={tb.id === tab}
-                    label={translate(tb.label)}
-                    onSelect={() => setTab(tb.id)}
-                  />
-                ))}
-              </SortableContext>
-            </DndContext>
-            <div ref={moreRef} className="relative">
-              <button
-                type="button"
-                className="inline-flex items-center self-center px-3 pb-1 pt-2.5 text-sm font-extrabold text-ink-muted transition hover:text-ink"
-                onClick={() => {
-                  const r = moreRef.current?.getBoundingClientRect();
-                  setMoreAlignRight(!!r && r.left + 224 > window.innerWidth - 16);
-                  setMorePanel((v) => !v);
-                }}
-                title={translate("管理分頁")}
-                aria-label={translate("管理分頁")}
-              >
-                <FiPlus className="size-4" />
-              </button>
-              {morePanel && (
-                <div className={`absolute top-full z-30 mt-1 w-56 max-w-[calc(100vw-2rem)] rounded-xl border-2 border-line bg-card p-2 shadow-lg ${moreAlignRight ? "right-0" : "left-0"}`}>
-                  <p className="px-2 py-1 text-xs font-extrabold text-ink-muted">{translate("管理分頁")}</p>
-                  {manageable.map((tb) => {
-                    const shown = !hiddenTabs.includes(tb.id);
-                    return (
-                      <button
-                        key={tb.id}
-                        type="button"
-                        className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm font-bold transition hover:bg-card-soft ${shown ? "" : "text-ink-muted"}`}
-                        onClick={() => {
-                          if (shown) {
-                            setHiddenTabs([...hiddenTabs, tb.id]);
-                          } else {
-                            setHiddenTabs(hiddenTabs.filter((id) => id !== tb.id));
-                            setTab(tb.id);
-                            setMorePanel(false);
-                          }
-                        }}
-                      >
-                        {shown ? (
-                          <FiCheck className="size-3.5 shrink-0 text-pal" />
-                        ) : (
-                          <FiPlus className="size-3.5 shrink-0" />
-                        )}
-                        {translate(tb.label)}
-                      </button>
-                    );
-                  })}
-                  <button
-                    type="button"
-                    className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-bold text-ink-muted transition hover:bg-card-soft hover:text-ink"
-                    onClick={() => {
-                      setHiddenTabs(defaultHiddenTabs(enhancedMode, palDefender));
-                      setTabOrder(TABS.map((tb) => tb.id));
-                      setMorePanel(false);
-                    }}
-                  >
-                    <FiRefreshCw className="size-3.5 shrink-0" /> {translate("恢復預設分頁與順序")}
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        );
-      })()}
-
       {tab === "overview" && <OverviewTab client={client} detail={detail} onRefresh={refresh} />}
       {tab === "performance" && (
         <PerformanceTab client={client} instanceId={detail.id} running={detail.status === "running"} />
@@ -696,6 +971,9 @@ export function InstanceDetailPage({
       {tab === "instance" && (
         <InstanceSettingsTab client={client} detail={detail} onChanged={refresh} onDeleted={onDeleted} />
       )}
+          </div>
+        </main>
+      </div>
     </div>
   );
 }
@@ -789,38 +1067,6 @@ function OverviewTab({
         );
       })()}
     </div>
-  );
-}
-
-/** 可拖曳排序的分頁標籤:PointerSensor 距離閾值讓點擊照常運作。 */
-function SortableTabButton({
-  id,
-  active,
-  label,
-  onSelect,
-}: {
-  id: Tab;
-  active: boolean;
-  label: string;
-  onSelect: () => void;
-}) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
-  return (
-    <button
-      ref={setNodeRef}
-      data-tab={id}
-      style={{ transform: DndCSS.Translate.toString(transform), transition, touchAction: "none" }}
-      className={`${
-        active
-          ? "-mb-0.5 border-b-[3px] border-pal px-4 py-2 text-sm font-extrabold whitespace-nowrap text-pal"
-          : "px-4 py-2 text-sm font-extrabold whitespace-nowrap text-ink-muted transition hover:text-ink"
-      }${isDragging ? " z-10 opacity-60" : ""}`}
-      onClick={onSelect}
-      {...attributes}
-      {...listeners}
-    >
-      {label}
-    </button>
   );
 }
 

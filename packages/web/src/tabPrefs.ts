@@ -47,6 +47,27 @@ export const TABS: { id: Tab; label: string }[] = [
   { id: "instance", label: "設定" },
 ];
 
+/** 側邊欄導航分組（映射所有現有 Tab）。 */
+export type TabGroupId = "runtime" | "world" | "ops";
+
+export const TAB_GROUPS: { id: TabGroupId; label: string; tabs: Tab[] }[] = [
+  {
+    id: "runtime",
+    label: "運行與監控",
+    tabs: ["overview", "monitor", "performance", "saves", "restart"],
+  },
+  {
+    id: "world",
+    label: "玩家與世界",
+    tabs: ["players", "guilds", "map", "leaderboard", "breeding", "summons", "bossrespawn"],
+  },
+  {
+    id: "ops",
+    label: "運維與配置",
+    tabs: ["settings", "engine", "mods", "paldefender", "palstats", "webhooks", "discord-bot", "instance"],
+  },
+];
+
 /** 不可隱藏的分頁:總覽是預設落點,「設定」是調整分頁顯示的入口 —— 兩者都藏起來會沒有回頭路。 */
 export const LOCKED_TABS: Tab[] = ["overview", "instance"];
 

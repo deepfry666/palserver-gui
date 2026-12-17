@@ -134,7 +134,8 @@ export function ThemeToggle() {
   const label = isDark ? t("深色模式") : t("淺色模式");
   return (
     <button
-      className="rounded-full border-2 border-line bg-card-soft p-2 text-ink transition hover:-translate-y-px hover:border-pal active:translate-y-0 active:scale-95"
+      type="button"
+      className="inline-flex size-8 items-center justify-center rounded-lg border border-line bg-card text-ink-muted transition hover:border-pal/60 hover:bg-card-soft hover:text-ink active:scale-95"
       onClick={toggle}
       title={t("外觀:{label}(點擊切換)", { label })}
       aria-label={t("外觀:{label}(點擊切換)", { label })}

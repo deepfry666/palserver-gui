@@ -1,438 +1,313 @@
 @import "tailwindcss";
 
-/* palserver GUI design tokens — Palworld-community-flavored: soft, round, friendly.
-   Light = sunny grassland (cream + sky blue), dark = the plum night of GUI v1. */
+/* palserver GUI design tokens — Modern Industrial Console (Linear / Vercel aesthetic).
+   High information density, crisp 1px borders, low visual noise, Light + Dark dual-theme. */
 @theme {
-  --font-sans: "Nunito", "Varela Round", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", sans-serif;
+  --font-mono: "JetBrains Mono", "SFMono-Regular", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  --color-sky-soft: #eef7fb;
-  --color-card: #ffffff;
-  --color-card-soft: #f4fafd;
-  --color-ink: #2f3a45;
-  --color-ink-muted: #7b8794;
-  --color-pal: #3fa7e0; /* primary sky blue */
-  --color-pal-strong: #2b8ec7;
-  --color-grass: #58ba64; /* success */
-  --color-berry: #ef6a6a; /* danger */
-  --color-sun: #f2b64f; /* warning */
-  --color-sun-text: #b45309; /* accessible amber text on light cards */
-  --color-hibernated: #0f766e; /* calm teal-slate for hibernated background production */
-  --color-line: #dcebf3;
+  /* Light theme — pure white & neutral slate hierarchy */
+  --color-sky-soft: #f8fafc;       /* app canvas */
+  --color-card: #ffffff;           /* primary elevated surface */
+  --color-card-soft: #f1f5f9;      /* recessed / hover / subtle control surface */
+  --color-ink: #0f172a;            /* high-contrast graphite ink */
+  --color-ink-muted: #475569;      /* accessible muted slate (contrast >= 4.5:1 on white) */
+  --color-pal: #2563eb;            /* restrained industrial blue/indigo accent */
+  --color-pal-strong: #1d4ed8;     /* hover accent */
+  --color-grass: #16a34a;          /* success / online */
+  --color-berry: #dc2626;          /* danger / critical */
+  --color-sun: #d97706;            /* warning / amber */
+  --color-sun-text: #b45309;       /* high-contrast amber text on light cards */
+  --color-hibernated: #0d9488;     /* calm teal for hibernated background production */
+  --color-line: #e2e8f0;           /* crisp 1px neutral border */
 
-  --radius-cute: 18px;
-  --shadow-cute: 0 6px 18px rgb(63 167 224 / 0.12);
-  --shadow-cute-hover: 0 10px 24px rgb(63 167 224 / 0.2);
+  --radius-cute: 10px;
+  --shadow-cute: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 1px rgb(15 23 42 / 0.02);
+  --shadow-cute-hover: 0 6px 18px rgb(15 23 42 / 0.08), 0 1px 3px rgb(15 23 42 / 0.04);
 }
 
-/* Keep the rounded Latin UI font, then use glyphs designed for the active CJK locale. */
+/* CJK locale font stacks paired with crisp geometric Latin numerals */
 html:lang(zh-CN) {
-  --font-sans: "Nunito", "Varela Round", "PingFang SC", "Hiragino Sans GB",
-    "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC",
+  --font-sans: "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+    "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC",
     system-ui, -apple-system, "Segoe UI", sans-serif;
   font-family: var(--font-sans);
 }
 
 html:lang(zh-TW) {
-  --font-sans: "Nunito", "Varela Round", "PingFang TC", "Noto Sans CJK TC",
-    "Noto Sans TC", "Microsoft JhengHei", "Yuanti TC", system-ui, -apple-system,
-    "Segoe UI", sans-serif;
+  --font-sans: "Inter", "PingFang TC", "Noto Sans CJK TC", "Noto Sans TC",
+    "Microsoft JhengHei", system-ui, -apple-system, "Segoe UI", sans-serif;
   font-family: var(--font-sans);
 }
 
 html:lang(ja) {
-  --font-sans: "Nunito", "Varela Round", "Hiragino Maru Gothic ProN", "Yu Gothic",
-    "Meiryo", "Noto Sans CJK JP", "Noto Sans JP", system-ui, -apple-system,
+  --font-sans: "Inter", "Hiragino Sans", "Yu Gothic", "Meiryo",
+    "Noto Sans CJK JP", "Noto Sans JP", system-ui, -apple-system,
     "Segoe UI", sans-serif;
   font-family: var(--font-sans);
 }
 
 :root {
-  color-scheme: light; /* 原生控件(select、捲軸)跟著主題走 */
+  color-scheme: light;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-/* Dark plum palette (v1 heritage) — overrides the same tokens at runtime.
-   Utilities reference var(--color-*), so a :root override is enough;
-   @theme can't be nested inside @media.
-
-   主題模式(theme.tsx 控制 html 的 data-theme):
-   - 沒有 data-theme = auto,跟隨系統(只有這時 media query 生效);
-   - data-theme="light"/"dark" = 帕魯原色手動深淺;
-   - data-theme="silver-*"/"emerald-*" = 其他主題,一律走自己的區塊。
-   media 只鎖 :not([data-theme]),避免誤套到 silver-light/emerald-light 等淺色主題。 */
+/* Dark theme — deep charcoal / graphite console hierarchy (Linear / Vercel dark) */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     color-scheme: dark;
-    --color-sky-soft: #232030;
-    --color-card: #2d2a3b;
-    --color-card-soft: #363347;
-    --color-ink: #eceaf2;
-    --color-ink-muted: #a9a5bb;
-    --color-pal: #5bb8ec;
-    --color-pal-strong: #7ec8f0;
+    --color-sky-soft: #09090b;
+    --color-card: #111114;
+    --color-card-soft: #18181b;
+    --color-ink: #f4f4f5;
+    --color-ink-muted: #a1a1aa;
+    --color-pal: #3b82f6;
+    --color-pal-strong: #60a5fa;
+    --color-grass: #22c55e;
+    --color-berry: #ef4444;
+    --color-sun: #f59e0b;
     --color-sun-text: #fbbf24;
     --color-hibernated: #2dd4bf;
-    --color-line: #403c52;
-    --shadow-cute: 0 6px 18px rgb(0 0 0 / 0.35);
-    --shadow-cute-hover: 0 10px 24px rgb(0 0 0 / 0.45);
+    --color-line: #27272a;
+    --shadow-cute: 0 1px 2px rgb(0 0 0 / 0.45);
+    --shadow-cute-hover: 0 8px 24px rgb(0 0 0 / 0.55);
   }
 }
+
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --color-sky-soft: #232030;
-  --color-card: #2d2a3b;
-  --color-card-soft: #363347;
-  --color-ink: #eceaf2;
-  --color-ink-muted: #a9a5bb;
-  --color-pal: #5bb8ec;
-  --color-pal-strong: #7ec8f0;
+  --color-sky-soft: #09090b;
+  --color-card: #111114;
+  --color-card-soft: #18181b;
+  --color-ink: #f4f4f5;
+  --color-ink-muted: #a1a1aa;
+  --color-pal: #3b82f6;
+  --color-pal-strong: #60a5fa;
+  --color-grass: #22c55e;
+  --color-berry: #ef4444;
+  --color-sun: #f59e0b;
   --color-sun-text: #fbbf24;
   --color-hibernated: #2dd4bf;
-  --color-line: #403c52;
-  --shadow-cute: 0 6px 18px rgb(0 0 0 / 0.35);
-  --shadow-cute-hover: 0 10px 24px rgb(0 0 0 / 0.45);
+  --color-line: #27272a;
+  --shadow-cute: 0 1px 2px rgb(0 0 0 / 0.45);
+  --shadow-cute-hover: 0 8px 24px rgb(0 0 0 / 0.55);
 }
 
-/* ══ 主題系列:白銀(Vercel 風)、翡翠棲地。各有深/淺兩版。 ══ */
+/* ══ Optional Theme Families (refined for crisp 1px industrial contrast) ══ */
 
-/* ── 白銀 · 深色:純黑底 + 銀白 + 多層銀光暈 ── */
+/* ── 白銀 · 深色 (Pure Monochrome Vercel Dark) ── */
 :root[data-theme="silver-dark"] {
   color-scheme: dark;
-  --color-sky-soft: #000000; /* 純黑(Vercel) */
-  --color-card: #0f0f0f;
-  --color-card-soft: #1a1a1a;
+  --color-sky-soft: #000000;
+  --color-card: #0a0a0a;
+  --color-card-soft: #141414;
   --color-ink: #fafafa;
-  --color-ink-muted: #a1a1a1;
-  --color-pal: #ededed; /* 主色=銀白(按鈕 / 連結 / 星星) */
+  --color-ink-muted: #a1a1aa;
+  --color-pal: #ededed;
   --color-pal-strong: #ffffff;
-  --color-line: #2a2a2a;
-  --shadow-cute: 0 8px 24px rgb(0 0 0 / 0.7);
-  --shadow-cute-hover: 0 12px 32px rgb(0 0 0 / 0.85);
+  --color-grass: #22c55e;
+  --color-berry: #ef4444;
+  --color-sun: #f59e0b;
+  --color-line: #262626;
+  --shadow-cute: 0 1px 2px rgb(0 0 0 / 0.6);
+  --shadow-cute-hover: 0 8px 24px rgb(0 0 0 / 0.75);
 }
-/* 頁面背景:純黑 + 多層銀白光暈(中央聚光 + 廣域柔halo + 角落微光) */
-:root[data-theme="silver-dark"] body {
-  background-color: #000000;
-  background-image:
-    radial-gradient(1300px 760px at 50% -12%, rgb(255 255 255 / 0.24), transparent 56%),
-    radial-gradient(2100px 1150px at 50% -32%, rgb(255 255 255 / 0.08), transparent 72%),
-    radial-gradient(760px 520px at 88% 10%, rgb(255 255 255 / 0.06), transparent 62%),
-    radial-gradient(760px 520px at 8% 30%, rgb(255 255 255 / 0.04), transparent 62%);
-  background-attachment: fixed;
-}
-/* 主色按鈕(bg-pal):白→銀直向漸層 + 深色字(Vercel 主按鈕質感) */
 :root[data-theme="silver-dark"] .bg-pal {
-  background-image: linear-gradient(180deg, #ffffff 0%, #cfcfd4 100%);
-  color: #0a0a0a;
+  background-color: #fafafa;
+  color: #09090b;
 }
 :root[data-theme="silver-dark"] .bg-pal:hover {
-  background-image: linear-gradient(180deg, #ffffff 0%, #e3e3e7 100%);
-}
-/* 卡片:銀色玻璃 sheen(頂緣亮 → 淡出)+ 微微高光 */
-:root[data-theme="silver-dark"] .bg-card {
-  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.10), rgb(255 255 255 / 0.02) 120px, rgb(255 255 255 / 0) 240px);
+  background-color: #e4e4e7;
 }
 
-/* ── 白銀 · 淺色:白/淺灰底 + 石墨黑 + 銀灰漸層(Vercel 淺色) ── */
+/* ── 白銀 · 淺色 (Pure Monochrome Vercel Light) ── */
 :root[data-theme="silver-light"] {
   color-scheme: light;
-  --color-sky-soft: #f4f5f7;
+  --color-sky-soft: #fafafa;
   --color-card: #ffffff;
-  --color-card-soft: #eceef1;
-  --color-ink: #16171a;
-  --color-ink-muted: #6b7178;
-  --color-pal: #18181b; /* 主色=石墨黑(按鈕 / 連結 / 星星) */
-  --color-pal-strong: #000000;
-  --color-line: #e2e5e9;
-  --shadow-cute: 0 6px 18px rgb(20 24 28 / 0.10);
-  --shadow-cute-hover: 0 10px 24px rgb(20 24 28 / 0.16);
-}
-:root[data-theme="silver-light"] body {
-  background-color: #f4f5f7;
-  background-image:
-    radial-gradient(1200px 640px at 50% -18%, rgb(20 24 28 / 0.05), transparent 60%),
-    radial-gradient(900px 520px at 92% 6%, rgb(20 24 28 / 0.03), transparent 60%);
-  background-attachment: fixed;
+  --color-card-soft: #f4f4f5;
+  --color-ink: #09090b;
+  --color-ink-muted: #52525b;
+  --color-pal: #18181b;
+  --color-pal-strong: #09090b;
+  --color-line: #e4e4e7;
+  --shadow-cute: 0 1px 2px rgb(9 9 11 / 0.04);
+  --shadow-cute-hover: 0 6px 18px rgb(9 9 11 / 0.08);
 }
 :root[data-theme="silver-light"] .bg-pal {
-  background-image: linear-gradient(180deg, #2b2b2f 0%, #0a0a0a 100%);
+  background-color: #18181b;
   color: #fafafa;
 }
 :root[data-theme="silver-light"] .bg-pal:hover {
-  background-image: linear-gradient(180deg, #3a3a3f 0%, #161616 100%);
-}
-:root[data-theme="silver-light"] .bg-card {
-  background-image: linear-gradient(180deg, rgb(20 24 28 / 0.03), rgb(20 24 28 / 0) 120px);
+  background-color: #27272a;
 }
 
-/* ── 極光翡翠 · 淺色:亮薄荷底 + 鮮翡翠,青→翠→檸多色光暈,清新有活力 ── */
+/* ── 極光翡翠 · 淺色 ── */
 :root[data-theme="emerald-light"] {
   color-scheme: light;
-  --color-sky-soft: #ecfdf4;
+  --color-sky-soft: #f4fbf7;
   --color-card: #ffffff;
-  --color-card-soft: #d7fbe7;
-  --color-ink: #0f2b20;
-  --color-ink-muted: #4f7a67;
-  --color-pal: #10b981; /* 鮮翡翠 */
-  --color-pal-strong: #0b9668;
-  --color-line: #bff0d4;
-  --shadow-cute: 0 6px 18px rgb(16 185 129 / 0.18);
-  --shadow-cute-hover: 0 12px 28px rgb(16 185 129 / 0.28);
-}
-:root[data-theme="emerald-light"] body {
-  background-color: #ecfdf4;
-  background-image:
-    radial-gradient(1200px 560px at 8% -10%, rgb(16 185 129 / 0.20), transparent 60%),
-    radial-gradient(1000px 520px at 100% 2%, rgb(20 184 166 / 0.15), transparent 58%),
-    radial-gradient(1100px 620px at 52% 122%, rgb(132 204 22 / 0.13), transparent 60%);
-  background-attachment: fixed;
-}
-/* 主按鈕:檸→翠→青 活力漸層 */
-:root[data-theme="emerald-light"] .bg-pal {
-  background-image: linear-gradient(120deg, #4ade80 0%, #10b981 48%, #0d9488 100%);
-}
-:root[data-theme="emerald-light"] .bg-pal:hover {
-  background-image: linear-gradient(120deg, #5cec8e 0%, #16c98d 48%, #0fa89c 100%);
-}
-:root[data-theme="emerald-light"] .bg-card {
-  background-image: linear-gradient(120deg, rgb(16 185 129 / 0.07), rgb(20 184 166 / 0.04) 45%, transparent 82%);
+  --color-card-soft: #e8f7ef;
+  --color-ink: #0c261c;
+  --color-ink-muted: #3d6b58;
+  --color-pal: #059669;
+  --color-pal-strong: #047857;
+  --color-line: #ccebd9;
+  --shadow-cute: 0 1px 2px rgb(5 150 105 / 0.05);
+  --shadow-cute-hover: 0 6px 18px rgb(5 150 105 / 0.12);
 }
 
-/* ── 極光翡翠 · 深色:潤澤翡翠底 + 寶石翠主色,翠→青→檸三色光暈,鮮豔有質感 ── */
+/* ── 極光翡翠 · 深色 ── */
 :root[data-theme="emerald-dark"] {
   color-scheme: dark;
-  --color-sky-soft: #123a2b;
-  --color-card: #1b4a38;
-  --color-card-soft: #235c46;
-  --color-ink: #ecfdf3;
-  --color-ink-muted: #99cbb2;
-  --color-pal: #24e39a; /* 鮮豔寶石翠 */
-  --color-pal-strong: #4bf0b3;
-  --color-line: #31614a;
-  --shadow-cute: 0 8px 24px rgb(0 0 0 / 0.45);
-  --shadow-cute-hover: 0 12px 32px rgb(0 0 0 / 0.58);
+  --color-sky-soft: #07140f;
+  --color-card: #0d1f17;
+  --color-card-soft: #132c21;
+  --color-ink: #ecfdf5;
+  --color-ink-muted: #86b9a2;
+  --color-pal: #10b981;
+  --color-pal-strong: #34d399;
+  --color-line: #1d3b2d;
+  --shadow-cute: 0 1px 2px rgb(0 0 0 / 0.45);
+  --shadow-cute-hover: 0 8px 24px rgb(0 0 0 / 0.58);
 }
-:root[data-theme="emerald-dark"] body {
-  background-color: #123a2b;
-  background-image:
-    radial-gradient(1200px 620px at 8% -12%, rgb(36 227 154 / 0.24), transparent 58%),
-    radial-gradient(1000px 560px at 100% -4%, rgb(34 211 238 / 0.17), transparent 56%),
-    radial-gradient(1100px 620px at 55% 122%, rgb(163 230 53 / 0.12), transparent 60%);
-  background-attachment: fixed;
-}
-/* 主按鈕:檸→翠→青 金屬活力漸層 + 深色字 */
 :root[data-theme="emerald-dark"] .bg-pal {
-  background-image: linear-gradient(120deg, #b6f24d 0%, #24e39a 46%, #14c6d4 100%);
-  color: #06241a;
-}
-:root[data-theme="emerald-dark"] .bg-pal:hover {
-  background-image: linear-gradient(120deg, #c9f96a 0%, #3ff0ac 46%, #2ad6e2 100%);
-}
-:root[data-theme="emerald-dark"] .bg-card {
-  background-image: linear-gradient(120deg, rgb(36 227 154 / 0.12), rgb(34 211 238 / 0.06) 45%, transparent 82%);
+  color: #041f15;
 }
 
-/* ══ 更多主題系列:午夜紫、櫻花粉、橘色貓貓。 ══ */
-
-/* ── 午夜紫 · 淺色:柔薰衣草底 + 紫羅蘭主色 ── */
+/* ── 午夜紫 · 淺色 ── */
 :root[data-theme="lilac-light"] {
   color-scheme: light;
-  --color-sky-soft: #f6f2fe;
+  --color-sky-soft: #f8f7fc;
   --color-card: #ffffff;
-  --color-card-soft: #efeafc;
-  --color-ink: #2a2140;
-  --color-ink-muted: #7c6f9a;
-  --color-pal: #8b5cf6;
-  --color-pal-strong: #7c3aed;
-  --color-line: #e6ddf9;
-  --shadow-cute: 0 6px 18px rgb(139 92 246 / 0.16);
-  --shadow-cute-hover: 0 12px 28px rgb(139 92 246 / 0.26);
-}
-:root[data-theme="lilac-light"] body {
-  background-color: #f6f2fe;
-  background-image:
-    radial-gradient(1200px 560px at 12% -10%, rgb(167 139 250 / 0.22), transparent 60%),
-    radial-gradient(1000px 520px at 100% 4%, rgb(139 92 246 / 0.14), transparent 58%),
-    radial-gradient(1100px 620px at 52% 122%, rgb(196 181 253 / 0.16), transparent 60%);
-  background-attachment: fixed;
-}
-:root[data-theme="lilac-light"] .bg-pal {
-  background-image: linear-gradient(135deg, #a78bfa 0%, #8b5cf6 55%, #7c3aed 100%);
-}
-:root[data-theme="lilac-light"] .bg-pal:hover {
-  background-image: linear-gradient(135deg, #b7a0fc 0%, #9a6df8 55%, #8b4ef0 100%);
-}
-:root[data-theme="lilac-light"] .bg-card {
-  background-image: linear-gradient(135deg, rgb(139 92 246 / 0.06), rgb(196 181 253 / 0.03) 45%, transparent 82%);
+  --color-card-soft: #f1eefb;
+  --color-ink: #1e1633;
+  --color-ink-muted: #5f5380;
+  --color-pal: #6d28d9;
+  --color-pal-strong: #5b21b6;
+  --color-line: #e2dcf5;
+  --shadow-cute: 0 1px 2px rgb(109 40 217 / 0.05);
+  --shadow-cute-hover: 0 6px 18px rgb(109 40 217 / 0.12);
 }
 
-/* ── 午夜紫 · 深色:深邃午夜紫底 + 亮丁香紫主色 ── */
+/* ── 午夜紫 · 深色 ── */
 :root[data-theme="lilac-dark"] {
   color-scheme: dark;
-  --color-sky-soft: #17122a;
-  --color-card: #221a3c;
-  --color-card-soft: #2c224c;
-  --color-ink: #f0eafb;
-  --color-ink-muted: #b6a8d6;
-  --color-pal: #b79bff;
-  --color-pal-strong: #cdb8ff;
-  --color-line: #382d59;
-  --shadow-cute: 0 8px 24px rgb(0 0 0 / 0.5);
-  --shadow-cute-hover: 0 12px 32px rgb(0 0 0 / 0.62);
-}
-:root[data-theme="lilac-dark"] body {
-  background-color: #17122a;
-  background-image:
-    radial-gradient(1200px 620px at 10% -12%, rgb(167 139 250 / 0.28), transparent 58%),
-    radial-gradient(1000px 560px at 100% -4%, rgb(124 58 237 / 0.22), transparent 56%),
-    radial-gradient(1100px 620px at 55% 122%, rgb(183 155 255 / 0.14), transparent 60%);
-  background-attachment: fixed;
-}
-:root[data-theme="lilac-dark"] .bg-pal {
-  background-image: linear-gradient(135deg, #c4b0ff 0%, #a78bfa 55%, #8b5cf6 100%);
-  color: #1a1030;
-}
-:root[data-theme="lilac-dark"] .bg-pal:hover {
-  background-image: linear-gradient(135deg, #d3c3ff 0%, #b79bff 55%, #9a6df8 100%);
-}
-:root[data-theme="lilac-dark"] .bg-card {
-  background-image: linear-gradient(135deg, rgb(167 139 250 / 0.12), rgb(124 58 237 / 0.05) 45%, transparent 82%);
+  --color-sky-soft: #0c0a14;
+  --color-card: #131020;
+  --color-card-soft: #1c182e;
+  --color-ink: #f3f0fc;
+  --color-ink-muted: #a69ac7;
+  --color-pal: #8b5cf6;
+  --color-pal-strong: #a78bfa;
+  --color-line: #2a2442;
+  --shadow-cute: 0 1px 2px rgb(0 0 0 / 0.5);
+  --shadow-cute-hover: 0 8px 24px rgb(0 0 0 / 0.62);
 }
 
-/* ── 櫻花粉 · 淺色:淡櫻底 + 櫻花粉主色 ── */
+/* ── 櫻花粉 · 淺色 ── */
 :root[data-theme="cherry-light"] {
   color-scheme: light;
-  --color-sky-soft: #fdf1f7;
+  --color-sky-soft: #fdf7fa;
   --color-card: #ffffff;
-  --color-card-soft: #fce3ef;
-  --color-ink: #40222f;
-  --color-ink-muted: #a06f82;
-  --color-pal: #ee5fa0;
-  --color-pal-strong: #e0478f;
-  --color-line: #f8d6e6;
-  --shadow-cute: 0 6px 18px rgb(238 95 160 / 0.18);
-  --shadow-cute-hover: 0 12px 28px rgb(238 95 160 / 0.28);
-}
-:root[data-theme="cherry-light"] body {
-  background-color: #fdf1f7;
-  background-image:
-    radial-gradient(1200px 560px at 12% -10%, rgb(249 168 212 / 0.30), transparent 60%),
-    radial-gradient(1000px 520px at 100% 4%, rgb(244 114 182 / 0.16), transparent 58%),
-    radial-gradient(1100px 620px at 52% 122%, rgb(251 207 232 / 0.20), transparent 60%);
-  background-attachment: fixed;
-}
-:root[data-theme="cherry-light"] .bg-pal {
-  background-image: linear-gradient(135deg, #f9a8d4 0%, #f472b6 50%, #ec4899 100%);
-}
-:root[data-theme="cherry-light"] .bg-pal:hover {
-  background-image: linear-gradient(135deg, #fbbcdf 0%, #f889c4 50%, #f05aa8 100%);
-}
-:root[data-theme="cherry-light"] .bg-card {
-  background-image: linear-gradient(135deg, rgb(244 114 182 / 0.06), rgb(251 207 232 / 0.04) 45%, transparent 82%);
+  --color-card-soft: #faeef4;
+  --color-ink: #331924;
+  --color-ink-muted: #7d5265;
+  --color-pal: #db2777;
+  --color-pal-strong: #be185d;
+  --color-line: #f2d5e3;
+  --shadow-cute: 0 1px 2px rgb(219 39 119 / 0.05);
+  --shadow-cute-hover: 0 6px 18px rgb(219 39 119 / 0.12);
 }
 
-/* ── 櫻花粉 · 深色:深梅玫底 + 亮櫻花粉主色 ── */
+/* ── 櫻花粉 · 深色 ── */
 :root[data-theme="cherry-dark"] {
   color-scheme: dark;
-  --color-sky-soft: #2a1620;
-  --color-card: #3a2130;
-  --color-card-soft: #472a3b;
-  --color-ink: #fdeef5;
-  --color-ink-muted: #d6a4ba;
-  --color-pal: #ff8ab8;
-  --color-pal-strong: #ffa6cb;
-  --color-line: #573446;
-  --shadow-cute: 0 8px 24px rgb(0 0 0 / 0.48);
-  --shadow-cute-hover: 0 12px 32px rgb(0 0 0 / 0.6);
-}
-:root[data-theme="cherry-dark"] body {
-  background-color: #2a1620;
-  background-image:
-    radial-gradient(1200px 620px at 10% -12%, rgb(255 138 184 / 0.26), transparent 58%),
-    radial-gradient(1000px 560px at 100% -4%, rgb(236 72 153 / 0.2), transparent 56%),
-    radial-gradient(1100px 620px at 55% 122%, rgb(249 168 212 / 0.12), transparent 60%);
-  background-attachment: fixed;
-}
-:root[data-theme="cherry-dark"] .bg-pal {
-  background-image: linear-gradient(135deg, #ffb0d2 0%, #ff8ab8 50%, #f45c9e 100%);
-  color: #2a0f1c;
-}
-:root[data-theme="cherry-dark"] .bg-pal:hover {
-  background-image: linear-gradient(135deg, #ffc4de 0%, #ffa0c8 50%, #ff72ae 100%);
-}
-:root[data-theme="cherry-dark"] .bg-card {
-  background-image: linear-gradient(135deg, rgb(255 138 184 / 0.12), rgb(236 72 153 / 0.05) 45%, transparent 82%);
+  --color-sky-soft: #140b10;
+  --color-card: #1e1219;
+  --color-card-soft: #291922;
+  --color-ink: #fdf2f8;
+  --color-ink-muted: #c994ae;
+  --color-pal: #ec4899;
+  --color-pal-strong: #f472b6;
+  --color-line: #3b2431;
+  --shadow-cute: 0 1px 2px rgb(0 0 0 / 0.48);
+  --shadow-cute-hover: 0 8px 24px rgb(0 0 0 / 0.6);
 }
 
-/* ── 橘色貓貓 · 淺色:暖奶油底 + 薑橘主色(致敬橘貓吉祥物) ── */
+/* ── 橘色貓貓 · 淺色 ── */
 :root[data-theme="cat-light"] {
   color-scheme: light;
-  --color-sky-soft: #fff6ec;
+  --color-sky-soft: #fcf9f5;
   --color-card: #ffffff;
-  --color-card-soft: #ffedd8;
-  --color-ink: #3d2a1a;
-  --color-ink-muted: #977c62;
-  --color-pal: #f5943a;
-  --color-pal-strong: #ea7c1f;
-  --color-line: #f6ddc2;
-  --shadow-cute: 0 6px 18px rgb(245 148 58 / 0.18);
-  --shadow-cute-hover: 0 12px 28px rgb(245 148 58 / 0.28);
-}
-:root[data-theme="cat-light"] body {
-  background-color: #fff6ec;
-  background-image:
-    radial-gradient(1200px 560px at 12% -10%, rgb(251 146 60 / 0.24), transparent 60%),
-    radial-gradient(1000px 520px at 100% 4%, rgb(245 148 58 / 0.16), transparent 58%),
-    radial-gradient(1100px 620px at 52% 122%, rgb(255 213 168 / 0.22), transparent 60%);
-  background-attachment: fixed;
-}
-:root[data-theme="cat-light"] .bg-pal {
-  background-image: linear-gradient(135deg, #ffb057 0%, #f5943a 52%, #ec7c1c 100%);
-}
-:root[data-theme="cat-light"] .bg-pal:hover {
-  background-image: linear-gradient(135deg, #ffbf72 0%, #fca34e 52%, #f68a2e 100%);
-}
-:root[data-theme="cat-light"] .bg-card {
-  background-image: linear-gradient(135deg, rgb(245 148 58 / 0.06), rgb(255 213 168 / 0.04) 45%, transparent 82%);
+  --color-card-soft: #f7efe5;
+  --color-ink: #2c1e12;
+  --color-ink-muted: #755b43;
+  --color-pal: #ea580c;
+  --color-pal-strong: #c2410c;
+  --color-line: #eedcc8;
+  --shadow-cute: 0 1px 2px rgb(234 88 12 / 0.05);
+  --shadow-cute-hover: 0 6px 18px rgb(234 88 12 / 0.12);
 }
 
-/* ── 橘色貓貓 · 深色:暖焦糖深棕底 + 亮薑橘主色 ── */
+/* ── 橘色貓貓 · 深色 ── */
 :root[data-theme="cat-dark"] {
   color-scheme: dark;
-  --color-sky-soft: #241a11;
-  --color-card: #322416;
-  --color-card-soft: #3f2e1c;
-  --color-ink: #fbeedd;
-  --color-ink-muted: #c9ab8b;
-  --color-pal: #ff9d4d;
-  --color-pal-strong: #ffb570;
-  --color-line: #4a3824;
-  --shadow-cute: 0 8px 24px rgb(0 0 0 / 0.48);
-  --shadow-cute-hover: 0 12px 32px rgb(0 0 0 / 0.6);
+  --color-sky-soft: #120d09;
+  --color-card: #1b140e;
+  --color-card-soft: #261c14;
+  --color-ink: #fbf2e8;
+  --color-ink-muted: #bfa386;
+  --color-pal: #f97316;
+  --color-pal-strong: #fb923c;
+  --color-line: #382a1e;
+  --shadow-cute: 0 1px 2px rgb(0 0 0 / 0.48);
+  --shadow-cute-hover: 0 8px 24px rgb(0 0 0 / 0.6);
 }
-:root[data-theme="cat-dark"] body {
-  background-color: #241a11;
-  background-image:
-    radial-gradient(1200px 620px at 10% -12%, rgb(255 157 77 / 0.26), transparent 58%),
-    radial-gradient(1000px 560px at 100% -4%, rgb(234 124 31 / 0.2), transparent 56%),
-    radial-gradient(1100px 620px at 55% 122%, rgb(255 183 112 / 0.12), transparent 60%);
-  background-attachment: fixed;
-}
-:root[data-theme="cat-dark"] .bg-pal {
-  background-image: linear-gradient(135deg, #ffb877 0%, #ff9d4d 52%, #f5822a 100%);
-  color: #2a1808;
-}
-:root[data-theme="cat-dark"] .bg-pal:hover {
-  background-image: linear-gradient(135deg, #ffc78e 0%, #ffad65 52%, #ff9440 100%);
-}
-:root[data-theme="cat-dark"] .bg-card {
-  background-image: linear-gradient(135deg, rgb(255 157 77 / 0.12), rgb(234 124 31 / 0.05) 45%, transparent 82%);
+
+/* Dark theme shared semantic accents */
+:root[data-theme$="-dark"] {
+  --color-sun-text: #fbbf24;
+  --color-hibernated: #2dd4bf;
 }
 
 body {
   background-color: var(--color-sky-soft);
-  background-image: radial-gradient(1200px 500px at 50% -10%, rgb(63 167 224 / 0.14) 0%, transparent 60%),
-    radial-gradient(900px 400px at 100% 110%, rgb(88 186 100 / 0.12) 0%, transparent 55%);
-  background-attachment: fixed;
   color: var(--color-ink);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+/* Browser surfaces: selection, caret, focus rings, scrollbars */
+::selection {
+  background-color: color-mix(in srgb, var(--color-pal) 22%, transparent);
+  color: var(--color-ink);
+}
+
+* {
+  caret-color: var(--color-pal);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-pal);
+  outline-offset: 1px;
+}
+
+/* Subtle flash highlight when clicking a KPI or Alert chip to jump to a section */
+@keyframes console-flash-ring {
+  0% {
+    box-shadow: 0 0 0 2px var(--color-pal), 0 0 0 6px color-mix(in srgb, var(--color-pal) 20%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 2px var(--color-pal), 0 0 0 4px color-mix(in srgb, var(--color-pal) 12%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+.console-flash {
+  animation: console-flash-ring 1.6s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* Online-map player markers: a round Pal-avatar pin (Leaflet div-icon). Kill
@@ -511,8 +386,7 @@ body {
   filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.4));
 }
 
-/* Field-boss (Alpha Pal) markers: a red-framed Pal portrait with a gold crown
-   badge and level pill — deliberately unlike the round player avatars. */
+/* Field-boss (Alpha Pal) markers */
 .leaflet-div-icon.pmap-boss-wrap {
   background: transparent;
   border: none;
@@ -571,9 +445,7 @@ body {
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
 }
 
-/* Sealed Realm boss markers: same layout as field-boss markers, but a violet
-   frame + diamond/portal badge instead of the red frame + crown, so the two
-   kinds read apart on the map at a glance. */
+/* Sealed Realm boss markers */
 .pmap-boss.pmap-boss-sealed {
   border-color: #9b5de5;
   box-shadow: 0 0 0 2px rgb(155 93 229 / 0.35), 0 1px 5px rgb(0 0 0 / 0.5);
@@ -586,23 +458,16 @@ body {
   background: #9b5de5;
 }
 
-/* Dead / awaiting-respawn overlay (boss-respawn feature): grey out the marker,
-   mirroring the offline-avatar treatment .pmap-avatar.pmap-offline above. */
+/* Dead / awaiting-respawn overlay */
 .pmap-boss.pmap-boss-dead {
   opacity: 0.5;
   filter: grayscale(0.6);
 }
 
-/* Dark theme variants for hibernated calm teal token (silver-dark, emerald-dark, lilac-dark, cherry-dark, cat-dark). */
-:root[data-theme$="-dark"] {
-  --color-sun-text: #fbbf24;
-  --color-hibernated: #2dd4bf;
-}
-
-/* Monitoring Stand high-density table scrollbars & crisp keyboard focus rings. */
+/* Crisp thin scrollbars for tables, sidebars, and panels */
 .monitor-scroll {
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--color-ink-muted) 35%, transparent) transparent;
+  scrollbar-color: color-mix(in srgb, var(--color-ink-muted) 30%, transparent) transparent;
 }
 .monitor-scroll::-webkit-scrollbar {
   height: 6px;
@@ -613,8 +478,8 @@ body {
 }
 .monitor-scroll::-webkit-scrollbar-thumb {
   border-radius: 9999px;
-  background: color-mix(in srgb, var(--color-ink-muted) 35%, transparent);
+  background: color-mix(in srgb, var(--color-ink-muted) 30%, transparent);
 }
 .monitor-scroll::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in srgb, var(--color-ink-muted) 55%, transparent);
+  background: color-mix(in srgb, var(--color-ink-muted) 50%, transparent);
 }

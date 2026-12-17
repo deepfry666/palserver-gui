@@ -30,10 +30,10 @@ const THEMES: ThemeDef[] = [
   {
     family: "pal",
     name: "帕魯原色",
-    blurb: "陽光草原 / 梅紫夜",
+    blurb: "工業白 / 深炭灰",
     preview: {
-      light: { bg: "#f7fbfd", card: "#ffffff", accent: "#3fa7e0", ink: "#2f3a45", accentText: "#ffffff" },
-      dark: { bg: "#232030", card: "#2d2a3b", accent: "#5bb8ec", ink: "#eceaf2", accentText: "#0d1420" },
+      light: { bg: "#f8fafc", card: "#ffffff", accent: "#2563eb", ink: "#0f172a", accentText: "#ffffff" },
+      dark: { bg: "#09090b", card: "#111114", accent: "#3b82f6", ink: "#f4f4f5", accentText: "#ffffff" },
     },
   },
   {
@@ -137,7 +137,7 @@ export function ThemePicker({ onClose }: { onClose: () => void }) {
         </div>
 
         {/* 深 / 淺 分段切換 */}
-        <div className="flex gap-1 rounded-full border-2 border-line bg-card-soft p-1">
+        <div className="flex gap-1 rounded-lg border border-line bg-card-soft p-1">
           {([
             ["light", t("淺色"), FiSun],
             ["dark", t("深色"), FiMoon],
@@ -147,8 +147,8 @@ export function ThemePicker({ onClose }: { onClose: () => void }) {
               <button
                 key={key}
                 onClick={() => setDark(key === "dark")}
-                className={`flex flex-1 items-center justify-center gap-1.5 rounded-full py-1.5 text-[13px] font-extrabold transition ${
-                  on ? "bg-pal text-white" : "text-ink-muted hover:text-ink"
+                className={`flex flex-1 items-center justify-center gap-1.5 rounded-md py-1.5 text-[13px] font-semibold transition ${
+                  on ? "bg-pal text-white shadow-xs" : "text-ink-muted hover:text-ink"
                 }`}
               >
                 <Icon className="size-3.5" /> {label}
@@ -165,8 +165,8 @@ export function ThemePicker({ onClose }: { onClose: () => void }) {
               <button
                 key={th.family}
                 onClick={() => apply(th.family)}
-                className={`relative flex flex-col gap-2 rounded-cute border-2 p-2.5 text-left transition ${
-                  selected ? "border-pal shadow-(--shadow-cute)" : "border-line hover:border-pal/50"
+                className={`relative flex flex-col gap-2 rounded-(--radius-cute) border p-2.5 text-left transition ${
+                  selected ? "border-pal ring-1 ring-pal/40" : "border-line hover:border-pal/50"
                 }`}
               >
                 <MiniPreview s={th.preview[dark ? "dark" : "light"]} />

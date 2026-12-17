@@ -22,12 +22,12 @@ export function EmptyState({
 }) {
   return (
     <div
-      className={`rounded-cute border-2 border-dashed border-line text-center text-ink-muted ${
-        compact ? "px-4 py-6" : "px-6 py-10"
+      className={`rounded-(--radius-cute) border border-dashed border-line bg-card-soft/40 text-center text-ink-muted ${
+        compact ? "px-4 py-5" : "px-6 py-10"
       } ${className}`}
     >
-      {icon && <div className={`mx-auto mb-2 w-fit ${compact ? "[&_svg]:size-8" : "[&_svg]:size-11"}`}>{icon}</div>}
-      {title && <p className="font-bold">{title}</p>}
+      {icon && <div className={`mx-auto mb-2 w-fit opacity-75 ${compact ? "[&_svg]:size-7" : "[&_svg]:size-10"}`}>{icon}</div>}
+      {title && <p className="font-semibold text-ink">{title}</p>}
       {children != null && children !== "" && (
         <div className={`text-[13px]${title || icon ? " mt-1" : ""}`}>{children}</div>
       )}
@@ -36,20 +36,23 @@ export function EmptyState({
 }
 
 export const btn =
-  "rounded-full bg-pal px-5 py-2 text-sm font-extrabold text-white transition " +
-  "hover:-translate-y-px hover:bg-pal-strong active:translate-y-0 active:scale-95 " +
+  "rounded-lg bg-pal px-3.5 py-1.5 text-[13px] font-semibold text-white shadow-xs transition " +
+  "hover:bg-pal-strong active:scale-[0.98] " +
   "disabled:pointer-events-none disabled:opacity-50";
 export const btnGhost =
-  "rounded-full border-2 border-line bg-card-soft px-5 py-2 text-sm font-extrabold text-ink " +
-  "transition hover:-translate-y-px hover:border-pal active:translate-y-0 active:scale-95 " +
+  "rounded-lg border border-line bg-card px-3 py-1.5 text-[13px] font-semibold text-ink " +
+  "transition hover:border-pal/50 hover:bg-card-soft active:scale-[0.98] " +
   "disabled:pointer-events-none disabled:opacity-50";
-export const btnDanger = btnGhost + " text-berry hover:border-berry";
-export const card = "rounded-(--radius-cute) border-2 border-line bg-card p-5 shadow-(--shadow-cute)";
+export const btnDanger =
+  "rounded-lg border border-berry/35 bg-berry/8 px-3 py-1.5 text-[13px] font-semibold text-berry " +
+  "transition hover:border-berry hover:bg-berry/15 active:scale-[0.98] " +
+  "disabled:pointer-events-none disabled:opacity-50";
+export const card = "rounded-(--radius-cute) border border-line bg-card p-5 shadow-(--shadow-cute)";
 export const inputCls =
-  "rounded-xl border-2 border-line bg-card-soft px-3 py-2 text-sm text-ink outline-none " +
-  "transition focus:border-pal";
-export const labelCls = "flex flex-col gap-1.5 text-left text-[13px] font-bold text-ink-muted";
-export const errorCls = "rounded-xl bg-berry/10 px-3 py-2 text-[13px] font-bold text-berry";
+  "rounded-lg border border-line bg-card px-3 py-1.5 text-sm text-ink outline-none " +
+  "transition placeholder:text-ink-muted/70 focus:border-pal focus:ring-2 focus:ring-pal/15";
+export const labelCls = "flex flex-col gap-1.5 text-left text-xs font-semibold text-ink-muted";
+export const errorCls = "rounded-lg border border-berry/30 bg-berry/10 px-3 py-2 text-[13px] font-semibold text-berry";
 
 /** 上線時間統一顯示。優先序:agent lastSeen(精確日期+時間,即真實最後上線) >
  *  SAV daysAgo(整日精度,只顯示日期,避免時分秒淪為「現在」隨秒跳動) > 空。荒廢篩選另用天數。 */
@@ -103,9 +106,9 @@ export function StatusBadge({ status }: { status: InstanceStatus }) {
   useI18n();
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border-[1.5px] px-3 py-1 text-xs font-bold ${STATUS_CLS[status]}`}
+      className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-semibold ${STATUS_CLS[status]}`}
     >
-      <span className="size-2 rounded-full bg-current" />
+      <span className={`size-1.5 rounded-full bg-current ${status === "running" ? "animate-pulse" : ""}`} />
       {t(STATUS_LABELS[status])}
     </span>
   );
@@ -137,7 +140,7 @@ export function InstallProgress({ percent }: { percent: number | null }) {
 export function Overlay({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[rgb(35_32_48/0.55)] p-3 backdrop-blur-[3px] sm:p-6"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[rgb(9_9_11/0.6)] p-3 backdrop-blur-[2px] sm:p-6"
       onClick={onClose}
     >
       {children}
@@ -163,7 +166,7 @@ export function DismissibleWarning({
   if (hidden.includes(id)) return null;
   return (
     <div
-      className={`relative rounded-xl border-2 border-sun/40 bg-sun/10 py-2 pl-3 pr-9 text-[13px] text-sun ${className ?? ""}`}
+      className={`relative rounded-lg border border-sun/40 bg-sun/10 py-2 pl-3 pr-9 text-[13px] text-sun-text ${className ?? ""}`}
     >
       {children}
       <button
