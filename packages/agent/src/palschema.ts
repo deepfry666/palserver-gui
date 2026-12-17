@@ -278,7 +278,7 @@ export async function installPalSchema(rec: InstanceRecord, ctx: DriverContext):
     // 1) UE4SS fork(experimental-palworld;非 zDev 開發版)。內容相對 Win64 佈局。
     const ue4ss = await resolveRelease(
       "Okaetsu/RE-UE4SS",
-      "experimental-palworld",
+      "palworld-4.0.0",
       (n) => /^UE4SS-Palworld\.zip$/i.test(n),
       "PALSERVER_UE4SS_PALWORLD_URL",
     );
@@ -342,7 +342,7 @@ async function installPalSchemaK8s(rec: InstanceRecord, ctx: DriverContext): Pro
   try {
     const ue4ss = await resolveRelease(
       "Okaetsu/RE-UE4SS",
-      "experimental-palworld",
+      "palworld-4.0.0",
       (n) => /^UE4SS-Palworld\.zip$/i.test(n),
       "PALSERVER_UE4SS_PALWORLD_URL",
     );

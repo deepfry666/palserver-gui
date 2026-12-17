@@ -1,22 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   FiAlertTriangle,
+  FiAward,
   FiCopy,
   FiFileText,
   FiInfo,
-  FiLock,
   FiMapPin,
   FiPlay,
   FiPlus,
   FiRefreshCw,
   FiSave,
-  FiStar,
   FiTrash2,
   FiZap,
 } from "react-icons/fi";
 import {
   emptyPdSummonEncounter,
-  hasFeature,
   PD_MIN_VERSION,
   PD_POOL_MODES,
   PD_POOL_MODE_FIELDS,
@@ -41,7 +39,7 @@ import { t, useI18n } from "./i18n";
 import { EmptyState, btn, btnDanger, btnGhost, card, errorCls, inputCls, Select } from "./ui";
 
 /**
- * 頭目活動編輯器(贊助者先行版 pd-summon-event)。
+ * 頭目活動編輯器。
  *
  * 編輯的是 PalDefender 的 PalSummon.json:`Pal/Binaries/Win64/PalDefender/Pals/Summons/*.json`,
  * 用 RCON `summon <檔名>` 啟動。讀寫走既有的檔案 API,所以不需要專屬的 agent 端點;
@@ -474,7 +472,6 @@ export function PalSummonEventsTab({
   running: boolean;
 }) {
   useI18n();
-  const [entitled, setEntitled] = useState<boolean | null>(null);
   const [names, setNames] = useState<string[] | null>(null);
   const [dirMissing, setDirMissing] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
@@ -487,13 +484,6 @@ export function PalSummonEventsTab({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-
-  useEffect(() => {
-    client
-      .license()
-      .then((l) => setEntitled(hasFeature("pd-summon-event", l)))
-      .catch(() => setEntitled(false));
-  }, [client]);
 
   const listFiles = useCallback(async () => {
     try {
@@ -675,20 +665,6 @@ export function PalSummonEventsTab({
     setRank(String(n));
   };
 
-  if (entitled === false) {
-    return (
-      <div className="flex flex-col gap-4">
-        <div className="inline-flex items-center gap-2 rounded-cute border-2 border-sun/40 bg-sun/10 px-3 py-2 text-xs font-bold text-sun">
-          <FiLock className="size-4 shrink-0" />
-          {t("這是贊助者先行版功能。到「設定 → 贊助者識別碼」輸入識別碼即可使用。")}
-        </div>
-        <EmptyState icon={<FiStar />}>
-          {t("頭目活動編輯器:自訂頭目、傷害排行與名次獎勵(加權抽獎),用 PalDefender 的 PalSummon 檔案。")}
-        </EmptyState>
-      </div>
-    );
-  }
-
   return (
     <div className="flex flex-col gap-4">
       {error && <p className={errorCls}>{error}</p>}
@@ -696,10 +672,7 @@ export function PalSummonEventsTab({
 
       <div className={`${card} flex flex-col gap-2`}>
         <p className="inline-flex items-center gap-2 text-sm font-extrabold">
-          <FiStar className="size-4 text-pal" /> {t("頭目活動(PalSummon)")}
-          <span className="inline-flex items-center gap-1 rounded-full bg-pal/10 px-2 py-0.5 text-xs font-bold text-pal">
-            <FiStar className="size-3" /> {t("贊助者")}
-          </span>
+          <FiAward className="size-4 text-pal" /> {t("頭目活動(PalSummon)")}
         </p>
         <p className="text-xs text-ink-muted">
           {t(
@@ -753,7 +726,7 @@ export function PalSummonEventsTab({
       </div>
 
       {!selected && (
-        <EmptyState icon={<FiStar />}>
+        <EmptyState icon={<FiAward />}>
           {t("選一個活動來編輯,或按「新活動」建立一個。")}
         </EmptyState>
       )}
@@ -892,7 +865,7 @@ export function PalSummonEventsTab({
             </p>
 
             {ranks.length === 0 ? (
-              <EmptyState icon={<FiStar />}>{t("還沒有任何獎勵。按「加一個名次」開始。")}</EmptyState>
+              <EmptyState icon={<FiAward />}>{t("還沒有任何獎勵。按「加一個名次」開始。")}</EmptyState>
             ) : (
               <>
                 <div className="flex flex-wrap gap-1.5">

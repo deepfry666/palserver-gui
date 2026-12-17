@@ -20,6 +20,7 @@ export * from "./map-helpers.js";
 export * from "./pal-avatars.generated.js";
 export * from "./log-events.js";
 export * from "./webhooks.js";
+export * from "./monitor.js";
 
 /** Value type an option can hold at runtime. */
 export type WorldOptionValue = string | number | boolean;

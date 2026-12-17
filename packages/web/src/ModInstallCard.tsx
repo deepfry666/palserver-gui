@@ -29,7 +29,7 @@ export function ModInstallCard({
   children,
 }: {
   title: string;
-  /** 標題右側的額外徽章(例:贊助者星星)。 */
+  /** 標題右側的額外徽章。 */
   titleExtra?: React.ReactNode;
   /** 整寬說明文字(顯示在按鈕列下方)。 */
   desc?: string;

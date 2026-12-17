@@ -1,32 +1,9 @@
 import { useState, type ReactNode } from "react";
-import { FiChevronDown, FiHeart, FiLock, FiStar, FiX } from "react-icons/fi";
+import { FiChevronDown, FiInfo, FiX } from "react-icons/fi";
 import type { InstanceStatus } from "@palserver/shared";
 import { STATUS_LABELS } from "./labels";
 import { t, useI18n } from "./i18n";
 import { useHiddenCards } from "./tabPrefs";
-import { usePromoConfig } from "./promoConfig";
-
-/** 贊助者專屬功能的鎖定提示:識別碼指引+Buy Me a Coffee 引導按鈕。 */
-export function SponsorLockNotice({ children }: { children?: ReactNode }) {
-  const { company } = usePromoConfig();
-  const { lang } = useI18n();
-  return (
-    <div className="flex flex-wrap items-center gap-2.5 rounded-cute border-2 border-sun/40 bg-sun/10 px-3 py-2 text-xs font-bold text-sun">
-      <span className="inline-flex items-center gap-2">
-        <FiLock className="size-4 shrink-0" />
-        {children ?? t("這是贊助者專屬功能。到「設定 → 贊助者識別碼」輸入識別碼即可使用。")}
-      </span>
-      <a
-        className={`${btnSponsor} inline-flex items-center gap-1.5 px-3 py-1 text-xs`}
-        href={lang === "zh-CN" && company.afdian ? company.afdian : company.sponsor}
-        target="_blank"
-        rel="noreferrer"
-      >
-        <FiHeart className="size-3.5" /> {t("成為贊助者")}
-      </a>
-    </div>
-  );
-}
 
 /** 統一的空狀態/前置條件提示:虛線框、訊息置中,圖示與粗體標題可選。
  *  compact 給卡片/清單內嵌用(小 padding、小圖示)。 */
@@ -67,11 +44,6 @@ export const btnGhost =
   "transition hover:-translate-y-px hover:border-pal active:translate-y-0 active:scale-95 " +
   "disabled:pointer-events-none disabled:opacity-50";
 export const btnDanger = btnGhost + " text-berry hover:border-berry";
-/** 粉色主按鈕:贊助 / 捐款用(Buy Me a Coffee、贊助我們)。 */
-export const btnSponsor =
-  "rounded-full bg-sponsor px-5 py-2 text-sm font-extrabold text-white transition " +
-  "hover:-translate-y-px hover:brightness-95 active:translate-y-0 active:scale-95 " +
-  "disabled:pointer-events-none disabled:opacity-50";
 export const card = "rounded-(--radius-cute) border-2 border-line bg-card p-5 shadow-(--shadow-cute)";
 export const inputCls =
   "rounded-xl border-2 border-line bg-card-soft px-3 py-2 text-sm text-ink outline-none " +
@@ -206,7 +178,7 @@ export function DismissibleWarning({
   );
 }
 
-/** 「詳細資訊」開關按鈕 —— 玩家/公會詳情彈窗右上角共用,星星標示贊助內容,
+/** 「詳細資訊」開關按鈕 —— 玩家/公會詳情彈窗右上角共用,
  *  開啟時高亮(樣式比照地圖圖層開關)。 */
 export function DetailsToggle({
   show,
@@ -225,19 +197,9 @@ export function DetailsToggle({
       onClick={onToggle}
       title={hint}
     >
+      <FiInfo className="size-3.5" />
       {t("詳細資訊")}
-      <FiStar className="size-3.5 text-pal" />
     </button>
-  );
-}
-
-/** 贊助鎖提示(詳細資訊開關內,未解鎖時顯示)。 */
-export function SponsorHint() {
-  useI18n();
-  return (
-    <div className="rounded-cute border-2 border-sun/40 bg-sun/10 px-3 py-2 text-xs font-bold text-sun">
-      {t("詳細資訊是贊助者功能。到「設定 → 贊助者識別碼」輸入識別碼即可使用。")}
-    </div>
   );
 }
 

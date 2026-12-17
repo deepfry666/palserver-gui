@@ -1,12 +1,12 @@
-import { useEffect, useState } from "react";
-import { FiStar, FiLock, FiX, FiSearch, FiTrash2, FiNavigation, FiSkipForward } from "react-icons/fi";
-import { hasFeature, PD_MIN_VERSION } from "@palserver/shared";
+import { useState } from "react";
+import { FiX, FiSearch, FiTrash2, FiNavigation, FiSkipForward } from "react-icons/fi";
+import { PD_MIN_VERSION } from "@palserver/shared";
 import type { AgentClient } from "./api";
 import { t, useI18n } from "./i18n";
 import { Overlay, btn, btnDanger, btnGhost, card, errorCls, inputCls, Select } from "./ui";
 
 /**
- * 閒置據點清理(贊助者先行版 pd-findbases)。轉送 PalDefender 的 `/findbases`
+ * 閒置據點清理。轉送 PalDefender 的 `/findbases`
  * (需 1.9.0 以上)—— 它是有狀態的佇列:先用過濾條件建立,再 visit / next / kill。
  *
  * PalDefender 的輸出格式沒有官方文件也沒有真機樣本,所以這裡「不解析」,
@@ -37,22 +37,12 @@ export function FindBasesModal({
   onClose: () => void;
 }) {
   useI18n();
-  const [entitled, setEntitled] = useState<boolean | null>(null);
   const [filter, setFilter] = useState<Filter>("inactive");
   const [days, setDays] = useState("");
   const [builds, setBuilds] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [log, setLog] = useState<Entry[]>([]);
-
-  useEffect(() => {
-    client
-      .license()
-      .then((l) => setEntitled(hasFeature("pd-findbases", l)))
-      .catch(() => setEntitled(false));
-  }, [client]);
-
-  const locked = entitled === false;
 
   const run = async (argv: string) => {
     setBusy(true);
@@ -97,21 +87,11 @@ export function FindBasesModal({
         <div className="flex shrink-0 items-center justify-between">
           <h2 className="inline-flex items-center gap-2 text-lg font-extrabold">
             <FiSearch className="size-5 text-pal" /> {t("閒置據點清理")}
-            <span className="inline-flex items-center gap-1 rounded-full bg-pal/10 px-2 py-0.5 text-xs font-bold text-pal">
-              <FiStar className="size-3" /> {t("贊助者")}
-            </span>
           </h2>
           <button className="text-ink-muted transition hover:text-ink" onClick={onClose} aria-label={t("關閉")}>
             <FiX className="size-5" />
           </button>
         </div>
-
-        {locked && (
-          <div className="inline-flex items-center gap-2 rounded-cute border-2 border-sun/40 bg-sun/10 px-3 py-2 text-xs font-bold text-sun">
-            <FiLock className="size-4 shrink-0" />
-            {t("這是贊助者先行版功能。到「設定 → 贊助者識別碼」輸入識別碼即可使用。")}
-          </div>
-        )}
 
         <p className="text-xs text-ink-muted">
           {t(
@@ -120,7 +100,7 @@ export function FindBasesModal({
           )}
         </p>
 
-        <div className={locked ? "pointer-events-none flex flex-col gap-3 opacity-55" : "flex flex-col gap-3"}>
+        <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-2 rounded-cute border-2 border-line p-3">
             <span className="text-xs font-bold text-ink-muted">{t("一、建立佇列")}</span>
             <div className="flex flex-wrap items-end gap-2">

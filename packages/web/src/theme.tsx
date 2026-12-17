@@ -4,10 +4,10 @@ import { useI18n } from "./i18n";
 
 /**
  * 主題 = 「系列(family) × 深/淺」雙軸。
- *  - family: pal(帕魯原色,免費)、silver(白銀 Vercel,贊助)、emerald(翡翠棲地,贊助)
- *  - 深/淺: pal 支援 auto(跟隨系統);silver/emerald 為明確 light/dark
+ *  - family: pal(帕魯原色)、silver(白銀 Vercel)、emerald(翡翠棲地)、lilac(午夜紫)、cherry(櫻花粉)、cat(橘色貓貓)
+ *  - 深/淺: pal 支援 auto(跟隨系統);其他家族為明確 light/dark
  * 手動選擇在 <html> 掛 data-theme,styles.css 據此覆蓋色票;存 localStorage,
- * main.tsx 在 React 掛載前先套用避免閃色。舊值 "sponsor" 遷移為 "silver-dark"。
+ * main.tsx 在 React 掛載前先套用避免閃色。
  */
 
 export const THEME_FAMILIES = ["pal", "silver", "emerald", "lilac", "cherry", "cat"] as const;
@@ -55,7 +55,6 @@ export function isThemeDark(m: ThemeMode, systemDark: boolean): boolean {
 export function loadThemeMode(): ThemeMode {
   try {
     const v = localStorage.getItem(KEY);
-    if (v === "sponsor") return "silver-dark"; // 舊值遷移
     if (
       v === "light" || v === "dark" ||
       v === "silver-light" || v === "silver-dark" ||

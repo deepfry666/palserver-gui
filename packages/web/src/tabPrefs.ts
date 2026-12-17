@@ -6,6 +6,7 @@ export type Tab =
   | "performance"
   | "players"
   | "guilds"
+  | "monitor"
   | "leaderboard"
   | "map"
   | "settings"
@@ -28,6 +29,7 @@ export const TABS: { id: Tab; label: string }[] = [
   { id: "performance", label: "效能分析" },
   { id: "players", label: "玩家" },
   { id: "guilds", label: "公會" },
+  { id: "monitor", label: "監控台" },
   { id: "leaderboard", label: "排行榜" },
   { id: "map", label: "線上地圖" },
   { id: "settings", label: "世界設定" },
@@ -49,8 +51,8 @@ export const TABS: { id: Tab; label: string }[] = [
 export const LOCKED_TABS: Tab[] = ["overview", "instance"];
 
 /** 依實例模式的預設可見分頁(新手體驗:先少後多,更多分頁到「設定」裡開):
- *  原味 = 開服最必要的五頁;強化(裝了模組)另外亮出吃 PalDefender/進階資料的五頁。 */
-const VANILLA_VISIBLE: Tab[] = ["overview", "settings", "saves", "restart", "instance"];
+ *  原味 = 開服最必要的分頁(含監控台);強化(裝了模組)另外亮出吃 PalDefender/進階資料的分頁。 */
+const VANILLA_VISIBLE: Tab[] = ["overview", "monitor", "settings", "saves", "restart", "instance"];
 const ENHANCED_VISIBLE: Tab[] = [...VANILLA_VISIBLE, "players", "guilds", "map", "paldefender", "palstats"];
 
 /** 模式預設的「隱藏清單」(= 全部分頁 − 可見集合)。 */
@@ -68,8 +70,8 @@ const EVENT = "palserver:tabprefs";
 // 都吃到同一份舊清單,原味 5 頁/強化 10 頁的模式預設永遠不會生效。
 // 沒自訂過的實例一律用模式預設;要調整就到該實例的「設定 → 顯示的分頁」。
 
-/** breeding 之前就存在的分頁 —— 舊資料沒有 knownTabs 紀錄時,視為只認識這些。 */
-const LEGACY_KNOWN: Tab[] = TABS.map((t) => t.id).filter((id) => id !== "breeding");
+/** breeding / monitor 之前就存在的分頁 —— 舊資料沒有 knownTabs 紀錄時,視為只認識這些。 */
+const LEGACY_KNOWN: Tab[] = TABS.map((t) => t.id).filter((id) => id !== "breeding" && id !== "monitor");
 
 /** 自訂過清單的使用者:新版新增的分頁若屬「模式預設隱藏」,補進其隱藏清單——
  *  否則儲存清單裡沒有新 id,更新後新分頁會突然自己冒出來。明確開啟過的(清單外
@@ -137,13 +139,23 @@ export function useHiddenTabs(
 const ORDER_PREFIX = "palserver.tabOrder."; // 每實例一份的分頁順序
 const ORDER_EVENT = "palserver:taborder";
 
-/** 讀取分頁順序:儲存值剔除未知 id,新版新增的分頁依預設順序補在尾端。 */
+/** 讀取分頁順序:儲存值剔除未知 id,新版新增的分頁依預設鄰居位置插入。 */
 export function getTabOrder(instanceId: string): Tab[] {
   const all = TABS.map((t) => t.id);
   try {
     const raw = JSON.parse(localStorage.getItem(ORDER_PREFIX + instanceId) ?? "null");
-    const stored = Array.isArray(raw) ? (raw.filter((x: Tab) => all.includes(x)) as Tab[]) : [];
-    return [...stored, ...all.filter((id) => !stored.includes(id))];
+    if (!Array.isArray(raw)) return all;
+    const stored = raw.filter((x: Tab) => all.includes(x)) as Tab[];
+    const result = [...stored];
+    for (let i = 0; i < all.length; i++) {
+      const id = all[i];
+      if (result.includes(id)) continue;
+      const prev = i > 0 ? all[i - 1] : null;
+      const prevIdx = prev ? result.indexOf(prev) : -1;
+      if (prevIdx >= 0) result.splice(prevIdx + 1, 0, id);
+      else result.push(id);
+    }
+    return result;
   } catch {
     return all;
   }

@@ -8,8 +8,7 @@ import { FiChevronDown } from "react-icons/fi";
  * public/i18n/{zh-CN,en,ja}.json 的「繁中 → 譯文」對照表,查不到就顯示繁中原文,
  * 所以漏翻不會壞版面。插值用 {名稱} 佔位,例:t("第 {n} 天", { n })。
  *
- * 簡中使用同源 bundled 檔(/i18n/zh-CN.json),確保人工校對版本不被遠端覆蓋。
- * 英/日則比照 promoConfig:localStorage 快取 → bundled → GitHub raw 背景更新。
+ * 所有語言均使用同源 bundled 檔(/i18n/{zh-CN,en,ja}.json),確保本地新增與校對的譯文不被遠端覆蓋。
  */
 
 export type Lang = "zh" | "zh-CN" | "en" | "ja";
@@ -24,8 +23,6 @@ export const LANG_LABELS: Record<Lang, string> = {
 const KEY = "palserver.lang";
 const DICT_CACHE_PREFIX = "palserver.i18n.";
 const LOCAL_BASE = "/i18n/";
-const REMOTE_BASE =
-  "https://raw.githubusercontent.com/io-software-ai/palserver-gui/main/packages/web/public/i18n/";
 
 type Dict = Record<string, string>;
 
@@ -70,70 +67,28 @@ async function loadDict(l: Lang): Promise<void> {
   if (l === "zh" || loaded.has(l)) return;
   loaded.add(l);
 
-  if (l === "zh-CN") {
-    try {
-      const res = await fetch(`${LOCAL_BASE}${l}.json`, {
-        cache: "no-cache",
-        signal: AbortSignal.timeout(4000),
-      });
-      if (res.ok) {
-        dicts[l] = (await res.json()) as Dict;
-        try {
-          localStorage.removeItem(DICT_CACHE_PREFIX + l);
-        } catch {
-          /* ignore */
-        }
-        notify();
-        return;
+  try {
+    const res = await fetch(`${LOCAL_BASE}${l}.json`, {
+      cache: "no-cache",
+      signal: AbortSignal.timeout(4000),
+    });
+    if (res.ok) {
+      dicts[l] = (await res.json()) as Dict;
+      try {
+        localStorage.removeItem(DICT_CACHE_PREFIX + l);
+      } catch {
+        /* ignore */
       }
-    } catch {
-      /* 同源檔不可用時再嘗試舊快取 */
-    }
-    const cached = readDictCache(l);
-    if (cached) {
-      dicts[l] = cached;
       notify();
+      return;
     }
-    return;
+  } catch {
+    /* 同源檔不可用時再嘗試舊快取 */
   }
-
   const cached = readDictCache(l);
   if (cached) {
     dicts[l] = cached;
     notify();
-  }
-  // bundled 墊底(沒有快取才需要,有快取時快取一定不比 bundled 舊)
-  if (!cached) {
-    try {
-      const res = await fetch(`${LOCAL_BASE}${l}.json`, { signal: AbortSignal.timeout(4000) });
-      if (res.ok) {
-        dicts[l] = (await res.json()) as Dict;
-        notify();
-      }
-    } catch {
-      /* 沒有 bundled 檔就先用原文 */
-    }
-  }
-  // 遠端(GitHub)為準,抓到有變才更新
-  try {
-    const res = await fetch(`${REMOTE_BASE}${l}.json`, {
-      cache: "no-cache",
-      signal: AbortSignal.timeout(8000),
-    });
-    if (res.ok) {
-      const remote = (await res.json()) as Dict;
-      if (JSON.stringify(remote) !== JSON.stringify(dicts[l] ?? null)) {
-        dicts[l] = remote;
-        try {
-          localStorage.setItem(DICT_CACHE_PREFIX + l, JSON.stringify(remote));
-        } catch {
-          /* 存不進去就下次再抓 */
-        }
-        notify();
-      }
-    }
-  } catch {
-    /* 離線就用現有的 */
   }
 }
 

@@ -3,9 +3,7 @@
     "name": "io software",
     "website": "https://iosoftware.ai/",
     "instagram": "https://www.instagram.com/iosoftware.ai/",
-    "discord": "https://discord.gg/sgMMdUZd3V",
-    "sponsor": "https://buymeacoffee.com/dalufish",
-    "afdian": "https://ifdian.net/a/dalufish"
+    "discord": "https://discord.gg/sgMMdUZd3V"
   },
   "ipService": {
     "name": "IP 直連設定服務",
@@ -67,8 +65,6 @@
         "role": "推廣大使",
         "url": "https://www.youtube.com/@PXJ"
       }
-    ],
-    "donate": "https://buymeacoffee.com/dalufish",
-    "donateAfdian": "https://ifdian.net/a/dalufish"
+    ]
   }
 }

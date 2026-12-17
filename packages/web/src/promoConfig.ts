@@ -15,7 +15,7 @@ import { useEffect, useState } from "react";
  */
 
 export interface PromoConfig {
-  company: { name: string; website: string; instagram: string; discord: string; sponsor: string; afdian?: string };
+  company: { name: string; website: string; instagram: string; discord: string };
   ipService: { name: string; website: string; discord: string };
   /** 常見問題站,header 與頁尾都會連過去。 */
   faq: string;
@@ -29,14 +29,11 @@ export interface PromoConfig {
   };
   /** playit.gg 官網與教學連結(邀請卡 playit 分頁)。 */
   playit: { site: string; tutorial: string };
-  /** 感謝名單(header 右上角彈窗):開發人員 + 推廣大使 + 捐贈名單連結。 */
+  /** 感謝名單(header 右上角彈窗):開發人員 + 推廣大使。 */
   credits: {
     developers: { name: string; role: string; url?: string }[];
     /** 推廣大使(YouTuber / 社群推廣者);舊版遠端設定可能沒有這欄。 */
     ambassadors?: { name: string; role: string; url?: string }[];
-    donate: string;
-    /** 愛發電贊助頁連結;未設定(空字串)時 UI 不顯示這個選項。 */
-    donateAfdian?: string;
   };
 }
 
@@ -52,8 +49,6 @@ const DEFAULT: PromoConfig = {
     website: "https://iosoftware.ai/",
     instagram: "https://www.instagram.com/iosoftware.ai/",
     discord: "https://discord.gg/w3YupCut",
-    sponsor: "https://buymeacoffee.com/dalufish",
-    afdian: "https://ifdian.net/a/dalufish",
   },
   ipService: {
     name: "IP 直連設定服務",
@@ -99,8 +94,6 @@ const DEFAULT: PromoConfig = {
       { name: "咖啡", role: "核心團隊維護者" },
     ],
     ambassadors: [{ name: "捷克", role: "推廣大使", url: "https://www.youtube.com/@PXJ" }],
-    donate: "https://buymeacoffee.com/dalufish",
-    donateAfdian: "https://ifdian.net/a/dalufish",
   },
 };
 

@@ -3,15 +3,14 @@ import { FiX, FiExternalLink, FiHeart, FiInstagram, FiMessageCircle } from "reac
 import { usePromoConfig } from "./promoConfig";
 import { useHiddenCards } from "./tabPrefs";
 import { t, useI18n } from "./i18n";
-import { card, btnSponsor, btnGhost } from "./ui";
+import { card, btnGhost } from "./ui";
 
 /**
  * A big curled-up sleeping orange cat tucked into the dashboard's bottom
  * corner — an illustration of the author's cat (background removed, so it
  * sits on both themes). It blends into the background (low opacity) but
  * gently breathes/wiggles to invite a click — until it's been clicked once,
- * after which the attention state is retired (localStorage). Clicking opens
- * a light-hearted sponsor/company promo.
+ * after which the attention state is retired (localStorage).
  */
 const SEEN_KEY = "palserver.mascotSeen";
 
@@ -52,13 +51,13 @@ export function Mascot() {
       {/* keyframes for the idle breathing (component-scoped) */}
       <style>{`@keyframes breathe{0%,100%{transform:scale(1) rotate(-1deg)}50%{transform:scale(1.03) rotate(1deg)}}`}</style>
 
-      {open && <SponsorModal onClose={() => setOpen(false)} />}
+      {open && <MascotModal onClose={() => setOpen(false)} />}
     </>
   );
 }
 
-function SponsorModal({ onClose }: { onClose: () => void }) {
-  const { lang } = useI18n();
+function MascotModal({ onClose }: { onClose: () => void }) {
+  useI18n();
   const { company } = usePromoConfig();
   return (
     <div
@@ -78,12 +77,9 @@ function SponsorModal({ onClose }: { onClose: () => void }) {
           </button>
         </div>
         <p className="mt-2 text-[13px] text-ink-muted">
-          {t("嗨嗨~ 我是")} <b>Dalufish</b>{t(", palserver GUI 就是我做的!這隻工具是免費的, 如果它幫上你的忙, 睡搞搞的貓貓想討一點罐罐 —— 追蹤我們、或小額贊助都是超大的鼓勵, 讓我們能繼續把它做得更好。")}
+          {t("這是一隻陪你守候帕魯伺服器的橘貓，希望你的冒險順利愉快！")}
         </p>
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          <a className={`${btnSponsor} inline-flex items-center justify-center gap-1.5`} href={lang === "zh-CN" && company.afdian ? company.afdian : company.sponsor} target="_blank" rel="noreferrer">
-            <FiHeart className="size-4" /> {t("贊助我們")}
-          </a>
+        <div className="mt-4 grid grid-cols-3 gap-2">
           <a className={`${btnGhost} inline-flex items-center justify-center gap-1.5`} href={company.instagram} target="_blank" rel="noreferrer">
             <FiInstagram className="size-4" /> Instagram
           </a>

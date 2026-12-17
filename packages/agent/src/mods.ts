@@ -34,10 +34,10 @@ const GH_REPOS: Record<
   }
 > = {
   ue4ss: {
-    // Palworld 專用的 Okaetsu fork(experimental-palworld);與 PalSchema 用的同一份,
-    // 相容性比上游標準 UE4SS 好。此 release 是固定 tag(非版本號),用 tag 直接鎖定。
+    // Palworld v1.1 專用的 Okaetsu fork（palworld-4.0.0，含 MemberVariableLayout.ini）；
+    // 與 PalMonitorBridge / PalSchema 共用，相容性比上游標準 UE4SS 好。
     repo: "Okaetsu/RE-UE4SS",
-    tag: "experimental-palworld",
+    tag: "palworld-4.0.0",
     asset: /^UE4SS-Palworld\.zip$/i, // 標準版
     assetName: "UE4SS-Palworld.zip",
     betaAsset: /^UE4SS-Palworld_zDev\.zip$/i, // 開發版(含除錯主控台/工具,體積較大)

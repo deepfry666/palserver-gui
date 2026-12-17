@@ -22,13 +22,21 @@ import type {
   InstanceSummary,
   KnownPlayer,
   LaunchOptions,
-  LicenseStatus,
   LiveStatus,
   LogSource,
   LogSourceId,
   ModComponent,
   ModerationLists,
   ModsStatus,
+  MonitorActionResult,
+  MonitorAssignRequest,
+  MonitorBridgeInstallResult,
+  MonitorBridgeStatus,
+  MonitorBridgeUninstallResult,
+  MonitorRecallRequest,
+  MonitorSnapshot,
+  MonitorSuitabilityRequest,
+  MonitorWorkHardRequest,
   PalDefenderConfigPatch,
   PalDefenderConfigStatus,
   PalSchemaStatus,
@@ -299,7 +307,7 @@ export class AgentClient {
   saveAgentSettings(patch: AgentSettingsPatch): Promise<{ ok: boolean }> {
     return this.request("/api/settings", { method: "PUT", body: JSON.stringify(patch) });
   }
-  /** 配置評估健檢(進階顯示/贊助者):主機硬體+網路實測與評分。會實跑磁碟/網路測試,約 2-5 秒。 */
+  /** 配置評估健檢(進階顯示):主機硬體+網路實測與評分。會實跑磁碟/網路測試,約 2-5 秒。 */
   systemReview(): Promise<SystemReview> {
     return this.request("/api/system-review");
   }
@@ -308,20 +316,7 @@ export class AgentClient {
     return this.request("/api/restart", { method: "POST", body: JSON.stringify({}) });
   }
 
-  /** 贊助者識別碼(先行版授權)狀態。 */
-  license(): Promise<LicenseStatus> {
-    return this.request("/api/license");
-  }
-
-  setLicense(code: string): Promise<LicenseStatus> {
-    return this.request("/api/license", { method: "PUT", body: JSON.stringify({ code }) });
-  }
-
-  clearLicense(): Promise<LicenseStatus> {
-    return this.request("/api/license", { method: "DELETE" });
-  }
-
-  /** 日誌翻譯(log-tools):一批英文行走 agent 代理 Google Translate(換行批次),tl=目標語碼。
+  /** 日誌翻譯:一批英文行走 agent 代理 Google Translate(換行批次),tl=目標語碼。
    *  回傳與輸入等長的譯文陣列(對不上/失敗的該格為空字串)。 */
   translateBatch(texts: string[], tl: string): Promise<{ texts: string[] }> {
     return this.request(`/api/translate`, { method: "POST", body: JSON.stringify({ q: texts, tl }) });
@@ -401,7 +396,7 @@ export class AgentClient {
     return this.request(`/api/instances/${id}/stats`);
   }
 
-  /** 存檔解鎖:全體玩家快速傳送全開(贊助者;需伺服器停止)。 */
+  /** 存檔解鎖:全體玩家快速傳送全開(需伺服器停止)。 */
   unlockFastTravel(id: string): Promise<{ worldGuid: string; players: { file: string; ok: boolean; detail: string }[]; total: number }> {
     return this.request(`/api/instances/${id}/save-unlocks/fast-travel`, { method: "POST", body: "{}" });
   }
@@ -453,7 +448,7 @@ export class AgentClient {
     });
   }
 
-  /** 自訂帕魯(贊助者先行版):PalDefender 範本 + givepal_j。 */
+  /** 自訂帕魯:PalDefender 範本 + givepal_j。 */
   giveCustomPal(id: string, input: CustomPalInput): Promise<{ output: string }> {
     return this.request(`/api/instances/${id}/pals/give`, {
       method: "POST",
@@ -461,7 +456,7 @@ export class AgentClient {
     });
   }
 
-  /** 批量給予道具(贊助者先行版)。非贊助者回 403。 */
+  /** 批量給予道具。 */
   giveItems(
     id: string,
     userId: string,
@@ -473,7 +468,7 @@ export class AgentClient {
     });
   }
 
-  /** 傳送玩家(贊助者先行版):target = 目標玩家 UserId 或座標「x y」。非贊助者回 403。 */
+  /** 傳送玩家:target = 目標玩家 UserId 或座標「x y [z]」。 */
   teleport(id: string, source: string, target: string): Promise<{ output: string }> {
     return this.request(`/api/instances/${id}/teleport`, {
       method: "POST",
@@ -547,7 +542,7 @@ export class AgentClient {
     return this.request(`/api/instances/${id}/save`, { method: "POST", body: "{}" });
   }
 
-  /** 在指定座標召喚帕魯(PalDefender 1.9.0+)。贊助者先行。 */
+  /** 在指定座標召喚帕魯(PalDefender 1.9.0+)。 */
   summonPal(id: string, req: PdSummonPalRequest): Promise<PdSummonResult> {
     return this.request(`/api/instances/${id}/paldefender/summon/pal`, {
       method: "POST",
@@ -555,7 +550,7 @@ export class AgentClient {
     });
   }
 
-  /** 在指定座標召喚 NPC(PalDefender 1.9.0+)。贊助者先行。 */
+  /** 在指定座標召喚 NPC(PalDefender 1.9.0+)。 */
   summonNpc(id: string, req: PdSummonNpcRequest): Promise<PdSummonResult> {
     return this.request(`/api/instances/${id}/paldefender/summon/npc`, {
       method: "POST",
@@ -563,7 +558,7 @@ export class AgentClient {
     });
   }
 
-  /** /findbases 子指令轉送;回傳 PalDefender 的原始輸出(格式未解析)。贊助者先行。 */
+  /** /findbases 子指令轉送;回傳 PalDefender 的原始輸出(格式未解析)。 */
   findBases(id: string, argv: string): Promise<{ output: string }> {
     return this.request(`/api/instances/${id}/paldefender/findbases`, {
       method: "POST",
@@ -584,7 +579,7 @@ export class AgentClient {
     return this.request(`/api/instances/${id}/guilds/${encodeURIComponent(guildId)}`);
   }
 
-  /** 刪除據點(不可逆;經 PalDefender 即時執行,不需停服)。贊助者先行。 */
+  /** 刪除據點(不可逆;經 PalDefender 即時執行,不需停服)。 */
   deleteGuildBase(id: string, baseId: string): Promise<{ deleted: boolean; result: unknown }> {
     return this.request(`/api/instances/${id}/guilds/base/${encodeURIComponent(baseId)}/delete`, {
       method: "POST",
@@ -609,7 +604,7 @@ export class AgentClient {
     return this.request(`/api/instances/${id}/public-map/rotate`, { method: "POST" });
   }
 
-  /** Webhook 設定清單(贊助者先行版 webhooks)。 */
+  /** Webhook 設定清單。 */
   webhooks(id: string): Promise<WebhookConfigPublic[]> {
     return this.request(`/api/instances/${id}/webhooks`);
   }
@@ -718,12 +713,12 @@ export class AgentClient {
     });
   }
 
-  /** PalSchema(帕魯物種數值編輯器,贊助者先行版 pal-stats)安裝狀態。 */
+  /** PalSchema(帕魯物種數值編輯器)安裝狀態。 */
   palSchema(id: string): Promise<PalSchemaStatus> {
     return this.request(`/api/instances/${id}/palschema`);
   }
 
-  /** 安裝需先停伺服器(執行中回 409);非贊助者回 403。 */
+  /** 安裝需先停伺服器(執行中回 409)。 */
   installPalSchema(id: string): Promise<{ installed: string; version: string; applied: string }> {
     return this.request(`/api/instances/${id}/palschema/install`, { method: "POST" });
   }
@@ -753,7 +748,7 @@ export class AgentClient {
     });
   }
 
-  /** 清空所有物種數值調整(改回原本設定)。非贊助者也可用。 */
+  /** 清空所有物種數值調整(改回原本設定)。 */
   clearPalStats(id: string): Promise<PalStatsStatus> {
     return this.request(`/api/instances/${id}/pal-stats`, { method: "DELETE" });
   }
@@ -763,7 +758,7 @@ export class AgentClient {
     return this.request(`/api/instances/${id}/boss-respawns`);
   }
 
-  /** 安裝/更新頭目回報模組(必要時一併裝 UE4SS)。需先停伺服器(409);非贊助者回 403。 */
+  /** 安裝/更新頭目回報模組(必要時一併裝 UE4SS)。需先停伺服器(409)。 */
   installBossReporter(id: string): Promise<{ installed: string; version: string; applied: string }> {
     return this.request(`/api/instances/${id}/boss-respawns/install`, { method: "POST" });
   }
@@ -1151,5 +1146,73 @@ export class AgentClient {
     return new WebSocket(
       `${wsUrl}/api/instances/${id}/players/feed?token=${encodeURIComponent(this.conn.token)}`,
     );
+  }
+
+  /* ── 監控台（Monitoring Stand）── */
+
+  /** 取得據點監控台整合快照（PalMonitorBridge 即時 + PalDefender + Level.sav）。 */
+  monitor(id: string, refresh = false): Promise<MonitorSnapshot> {
+    return this.request(`/api/instances/${id}/monitor${refresh ? "?refresh=1" : ""}`);
+  }
+
+  /** 查詢 PalMonitorBridge UE4SS 模組安裝與連線狀態。 */
+  monitorBridge(id: string): Promise<MonitorBridgeStatus> {
+    return this.request(`/api/instances/${id}/monitor/bridge`);
+  }
+
+  /** 安裝或更新 PalMonitorBridge（必要時自動安裝 UE4SS）。 */
+  installMonitorBridge(id: string): Promise<MonitorBridgeInstallResult> {
+    return this.request(`/api/instances/${id}/monitor/bridge/install`, {
+      method: "POST",
+      body: "{}",
+    });
+  }
+
+  /** 移除 PalMonitorBridge Lua 模組。 */
+  uninstallMonitorBridge(id: string): Promise<MonitorBridgeUninstallResult> {
+    return this.request(`/api/instances/${id}/monitor/bridge/uninstall`, {
+      method: "POST",
+      body: "{}",
+    });
+  }
+
+  /** 啟用或停用 PalMonitorBridge Lua 模組（切換 enabled.txt）。 */
+  setMonitorBridgeEnabled(id: string, enabled: boolean): Promise<MonitorBridgeStatus> {
+    return this.request(`/api/instances/${id}/monitor/bridge/enabled`, {
+      method: "PUT",
+      body: JSON.stringify({ enabled }),
+    });
+  }
+
+  /** 原版監控台：切換據點工作強度（Normal / Hard / SuperHard）。 */
+  monitorSetWorkHard(id: string, req: MonitorWorkHardRequest): Promise<MonitorActionResult> {
+    return this.request(`/api/instances/${id}/monitor/work-hard`, {
+      method: "POST",
+      body: JSON.stringify(req),
+    });
+  }
+
+  /** 原版監控台：切換單隻工作帕魯的單項工作適性開關。 */
+  monitorSetSuitability(id: string, req: MonitorSuitabilityRequest): Promise<MonitorActionResult> {
+    return this.request(`/api/instances/${id}/monitor/suitability`, {
+      method: "POST",
+      body: JSON.stringify(req),
+    });
+  }
+
+  /** 原版監控台：固定指派帕魯到指定設施（facilityId=null 取消指派恢復自由工作）。 */
+  monitorAssignWorker(id: string, req: MonitorAssignRequest): Promise<MonitorActionResult> {
+    return this.request(`/api/instances/${id}/monitor/assign`, {
+      method: "POST",
+      body: JSON.stringify(req),
+    });
+  }
+
+  /** 原版監控台：召回卡點工作帕魯至終端（純原版重置位置，不作弊補血或回 SAN）。 */
+  monitorRecallWorker(id: string, req: MonitorRecallRequest): Promise<MonitorActionResult> {
+    return this.request(`/api/instances/${id}/monitor/recall`, {
+      method: "POST",
+      body: JSON.stringify(req),
+    });
   }
 }

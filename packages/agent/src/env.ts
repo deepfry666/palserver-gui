@@ -86,7 +86,10 @@ export const IMAGES_ARM64: Record<"vanilla" | "modded", string> = {
 };
 
 /** GUI 自己的 GitHub repo — 自我更新從這裡的 Releases 取得新版。 */
-export const GITHUB_REPO = process.env.PALSERVER_GITHUB_REPO ?? "io-software-ai/palserver-gui";
+export const GITHUB_REPO = process.env.PALSERVER_GITHUB_REPO ?? "deepfry666/palserver-gui";
+
+/** 上游工具 release 備援 repo（如 palsav-tools-v1 尚未發佈在 fork 時使用）。 */
+export const UPSTREAM_TOOLS_REPO = process.env.PALSERVER_TOOLS_REPO ?? "palserver-gui/palserver-gui";
 
 /** 設 PALSERVER_AUTO_UPDATE=0 完全停用自我更新(連檢查都不做)。 */
 export const AUTO_UPDATE_DISABLED_BY_ENV = process.env.PALSERVER_AUTO_UPDATE === "0";

@@ -1,7 +1,6 @@
-import { useEffect, useState } from "react";
-import { FiStar, FiLock, FiX, FiMapPin, FiZap } from "react-icons/fi";
+import { useState } from "react";
+import { FiX, FiMapPin, FiZap } from "react-icons/fi";
 import {
-  hasFeature,
   PD_MIN_VERSION,
   PD_SUMMON_LIMITS,
   type PdSummonResult,
@@ -14,7 +13,7 @@ import { t, useI18n } from "./i18n";
 import { Overlay, btn, btnGhost, card, errorCls, inputCls } from "./ui";
 
 /**
- * 召喚帕魯 / NPC(贊助者先行版 pd-summon)。走 PalDefender REST
+ * 召喚帕魯 / NPC。走 PalDefender REST
  * `POST /v1/pdapi/summon/pal` 與 `/summon/npc`(需 PalDefender 1.9.0 以上)。
  *
  * 座標與 tp / 地圖描點用的是同一套「地圖座標」,但 REST 的 Z 是必填(不像 tp 可留空
@@ -44,7 +43,6 @@ export function SummonModal({
 }) {
   useI18n();
   const game = useGameData();
-  const [entitled, setEntitled] = useState<boolean | null>(null);
   const [mode, setMode] = useState<Mode>("pal");
   const [palSource, setPalSource] = useState<PalSource>("id");
   const [palId, setPalId] = useState("");
@@ -63,14 +61,6 @@ export function SummonModal({
   const [error, setError] = useState<string | null>(null);
   const [results, setResults] = useState<PdSummonResult[]>([]);
 
-  useEffect(() => {
-    client
-      .license()
-      .then((l) => setEntitled(hasFeature("pd-summon", l)))
-      .catch(() => setEntitled(false));
-  }, [client]);
-
-  const locked = entitled === false;
   const cx = num(x);
   const cy = num(y);
   const cz = num(z);
@@ -81,7 +71,7 @@ export function SummonModal({
     mode === "npc" ? npcId.trim() : usingTemplate ? template.trim() : palId.trim();
   const coordsOk = cx !== null && cy !== null && cz !== null;
   const hpOk = mode === "npc" || usingTemplate || (hp !== null && hp > 0 && hp <= PD_SUMMON_LIMITS.maxMultiplier);
-  const canSubmit = !locked && !busy && who !== "" && coordsOk && hpOk;
+  const canSubmit = !busy && who !== "" && coordsOk && hpOk;
 
   const submit = async () => {
     if (cx === null || cy === null || cz === null) return;
@@ -140,21 +130,11 @@ export function SummonModal({
         <div className="flex shrink-0 items-center justify-between">
           <h2 className="inline-flex items-center gap-2 text-lg font-extrabold">
             <FiZap className="size-5 text-pal" /> {t("召喚帕魯 / NPC")}
-            <span className="inline-flex items-center gap-1 rounded-full bg-pal/10 px-2 py-0.5 text-xs font-bold text-pal">
-              <FiStar className="size-3" /> {t("贊助者")}
-            </span>
           </h2>
           <button className="text-ink-muted transition hover:text-ink" onClick={onClose} aria-label={t("關閉")}>
             <FiX className="size-5" />
           </button>
         </div>
-
-        {locked && (
-          <div className="inline-flex items-center gap-2 rounded-cute border-2 border-sun/40 bg-sun/10 px-3 py-2 text-xs font-bold text-sun">
-            <FiLock className="size-4 shrink-0" />
-            {t("這是贊助者先行版功能。到「設定 → 贊助者識別碼」輸入識別碼即可使用。")}
-          </div>
-        )}
 
         <p className="text-xs text-ink-muted">
           {t("在指定座標放一隻帕魯或 NPC —— 辦活動用。需要 PalDefender {min} 以上並啟用 REST API。", {
@@ -162,7 +142,7 @@ export function SummonModal({
           })}
         </p>
 
-        <div className={locked ? "pointer-events-none flex flex-col gap-3 opacity-55" : "flex flex-col gap-3"}>
+        <div className="flex flex-col gap-3">
           <div className="flex gap-1.5">
             {(["pal", "npc"] as const).map((m) => (
               <button

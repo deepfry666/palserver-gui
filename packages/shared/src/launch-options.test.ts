@@ -1,24 +1,28 @@
-import { describe, expect, it } from "vitest";
-import { buildLaunchArgs, splitExtraArgs } from "./launch-options";
+import assert from "node:assert/strict";
+import test from "node:test";
+import { buildLaunchArgs, splitExtraArgs } from "./launch-options.js";
 
-describe("buildLaunchArgs", () => {
-  it("defaults: only -publiclobby", () => {
-    expect(buildLaunchArgs(undefined)).toEqual(["-publiclobby"]);
-  });
-  it("enableGamedataApi → -enable-gamedata-api", () => {
-    expect(buildLaunchArgs({ enableGamedataApi: true })).toEqual(["-publiclobby", "-enable-gamedata-api"]);
-  });
-  it("extraArgs appended verbatim as separate tokens", () => {
-    expect(buildLaunchArgs({ publiclobby: false, extraArgs: "  -foo   -bar=1\n-baz " })).toEqual(["-foo", "-bar=1", "-baz"]);
-  });
-  it("empty extraArgs adds nothing", () => {
-    expect(buildLaunchArgs({ extraArgs: "" })).toEqual(["-publiclobby"]);
-  });
+test("buildLaunchArgs: defaults to only -publiclobby", () => {
+  assert.deepEqual(buildLaunchArgs(undefined), ["-publiclobby"]);
 });
 
-describe("splitExtraArgs", () => {
-  it("splits on any whitespace and drops empties", () => {
-    expect(splitExtraArgs(" a\tb  c ")).toEqual(["a", "b", "c"]);
-    expect(splitExtraArgs("")).toEqual([]);
-  });
+test("buildLaunchArgs: enableGamedataApi -> -enable-gamedata-api", () => {
+  assert.deepEqual(buildLaunchArgs({ enableGamedataApi: true }), ["-publiclobby", "-enable-gamedata-api"]);
+});
+
+test("buildLaunchArgs: extraArgs appended verbatim as separate tokens", () => {
+  assert.deepEqual(buildLaunchArgs({ publiclobby: false, extraArgs: "  -foo   -bar=1\n-baz " }), [
+    "-foo",
+    "-bar=1",
+    "-baz",
+  ]);
+});
+
+test("buildLaunchArgs: empty extraArgs adds nothing", () => {
+  assert.deepEqual(buildLaunchArgs({ extraArgs: "" }), ["-publiclobby"]);
+});
+
+test("splitExtraArgs: splits on any whitespace and drops empties", () => {
+  assert.deepEqual(splitExtraArgs(" a\tb  c "), ["a", "b", "c"]);
+  assert.deepEqual(splitExtraArgs(""), []);
 });

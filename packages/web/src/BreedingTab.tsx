@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FiBookmark, FiChevronDown, FiCrosshair, FiGitBranch, FiMapPin, FiMaximize2, FiRefreshCw, FiSearch, FiTrash2, FiZoomIn, FiZoomOut } from "react-icons/fi";
 import { GiEggClutch } from "react-icons/gi";
-import { hasFeature, savToMap, type SaveBreedingPal } from "@palserver/shared";
+import { savToMap, type SaveBreedingPal } from "@palserver/shared";
 import type { AgentClient } from "./api";
 import { EntityPicker } from "./EntityPicker";
 import { MultiPicker } from "./MultiPicker";
 import { displayName, palIconUrl, useGameData, type GameData } from "./gameData";
 import type { BreedingData, BreedingNode, BreedingRoute, BreedingSolution } from "./breedingSolver";
 import { t, useI18n } from "./i18n";
-import { EmptyState, SponsorLockNotice, btn, btnGhost, card, errorCls, labelCls, Select } from "./ui";
+import { EmptyState, btn, btnGhost, card, errorCls, labelCls, Select } from "./ui";
 
 let recipesCache: BreedingData | null = null;
 const PASSIVE_PRESETS_KEY = "palserver.breeding.passivePresets";
@@ -401,7 +401,6 @@ export function BreedingTab({ client, instanceId, onShowOnMap }: { client: Agent
   const [calculating, setCalculating] = useState(false);
   const [history, setHistory] = useState<BreedingHistoryEntry[]>([]);
   const [activeHistoryId, setActiveHistoryId] = useState<number | null>(null);
-  const [entitled, setEntitled] = useState<boolean | null>(null);
   const scanTimer = useRef<ReturnType<typeof setInterval> | null>(null);
   const calculationRun = useRef(0);
   const cancelCalculation = useRef<(() => void) | null>(null);
@@ -417,12 +416,6 @@ export function BreedingTab({ client, instanceId, onShowOnMap }: { client: Agent
     setError(null);
   }, []);
 
-  useEffect(() => {
-    client
-      .license()
-      .then((l) => setEntitled(hasFeature("breeding-calc", l)))
-      .catch(() => setEntitled(false));
-  }, [client]);
   useEffect(
     () => () => {
       if (scanTimer.current) clearInterval(scanTimer.current);
@@ -659,8 +652,6 @@ export function BreedingTab({ client, instanceId, onShowOnMap }: { client: Agent
   };
   const activeEntry = history.find((entry) => entry.id === activeHistoryId) ?? null;
 
-  if (entitled === false)
-    return <SponsorLockNotice>{t("這是贊助者先行版功能。到「設定 → 贊助者識別碼」輸入識別碼即可使用。")}</SponsorLockNotice>;
   if (loading && !breedingData) return <p className="text-ink-muted">{t("載入中…")}</p>;
 
   return (

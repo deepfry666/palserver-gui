@@ -1,14 +1,14 @@
-import { FiCoffee, FiExternalLink, FiFileText, FiHeart, FiX, FiYoutube } from "react-icons/fi";
+import { FiExternalLink, FiFileText, FiHeart, FiX, FiYoutube } from "react-icons/fi";
 import { usePromoConfig } from "./promoConfig";
 import { useI18n } from "./i18n";
-import { Overlay, btnSponsor, card } from "./ui";
+import { Overlay, card } from "./ui";
 
 /**
- * 感謝名單彈窗:開發人員/核心團隊 + 捐贈名單。名單內容走 promo-config.json
+ * 感謝名單彈窗:開發人員/核心團隊。名單內容走 promo-config.json
  * (遠端可改,見 promoConfig.ts),不用改版就能增減人員或換連結。
  */
 export function CreditsModal({ onClose }: { onClose: () => void }) {
-  const { t, lang } = useI18n();
+  const { t } = useI18n();
   const promo = usePromoConfig();
   return (
     <Overlay onClose={onClose}>
@@ -78,34 +78,6 @@ export function CreditsModal({ onClose }: { onClose: () => void }) {
             )}
           </div>
         )}
-
-        <div className="border-t border-line pt-3">
-          <h3 className="mb-2 text-sm font-extrabold">{t("捐贈名單")}</h3>
-          <p className="mb-2 text-[13px] text-ink-muted">
-            {t("感謝每一位支持 palserver GUI 的贊助者,完整名單請見:")}
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
-            {lang === "zh-CN" && promo.credits.donateAfdian ? (
-              <a
-                className={`${btnSponsor} inline-flex items-center gap-1.5`}
-                href={promo.credits.donateAfdian}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <FiHeart className="size-4" /> {t("愛發電")}
-              </a>
-            ) : (
-              <a
-                className={`${btnSponsor} inline-flex items-center gap-1.5`}
-                href={promo.credits.donate}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <FiCoffee className="size-4" /> Buy Me a Coffee
-              </a>
-            )}
-          </div>
-        </div>
 
         {/* 授權:原始碼公開,但禁止商業用途 —— 使用者看得到才算「標明」。 */}
         <div className="border-t border-line pt-3">

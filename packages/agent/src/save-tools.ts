@@ -20,7 +20,7 @@ import type {
   SaveScanTopPal,
 } from "@palserver/shared";
 import { DEFAULT_AUTO_SCAN, topPalScore } from "@palserver/shared";
-import { AGENT_VERSION, DATA_DIR, GITHUB_REPO } from "./env.js";
+import { AGENT_VERSION, DATA_DIR, GITHUB_REPO, UPSTREAM_TOOLS_REPO } from "./env.js";
 import type { InstanceRecord } from "./store.js";
 import type { DriverContext } from "./driver.js";
 import { dirSize, flushWorld, worldDirOf } from "./saves.js";
@@ -134,10 +134,23 @@ export async function ensurePalsav(rec: InstanceRecord, onProgress?: (pct: numbe
   }
 
   fs.mkdirSync(dir, { recursive: true });
-  const base = `https://github.com/${GITHUB_REPO}/releases/download/${PALSAV_TAG}`;
-
+  const repos = [...new Set([GITHUB_REPO, UPSTREAM_TOOLS_REPO])];
+  let base = `https://github.com/${repos[0]}/releases/download/${PALSAV_TAG}`;
   const sumsTmp = `${sumsFile}.part`;
-  await download(`${base}/${SUMS_ASSET}`, sumsTmp);
+  let sumsDownloaded = false;
+  let lastErr: unknown;
+  for (const repo of repos) {
+    base = `https://github.com/${repo}/releases/download/${PALSAV_TAG}`;
+    try {
+      await download(`${base}/${SUMS_ASSET}`, sumsTmp);
+      sumsDownloaded = true;
+      break;
+    } catch (err) {
+      lastErr = err;
+      fs.rmSync(sumsTmp, { force: true });
+    }
+  }
+  if (!sumsDownloaded) throw lastErr instanceof Error ? lastErr : new Error(String(lastErr));
   const sums = fs.readFileSync(sumsTmp, "utf8");
   const expect = expectedHash(sums, asset);
   if (!expect) {

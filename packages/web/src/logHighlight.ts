@@ -3,7 +3,7 @@ import { parseLogEvent } from "@palserver/shared";
 import { t, getLang, type Lang } from "./i18n";
 
 /**
- * 日誌重點標記 + 格式化(贊助者功能 log-tools)。
+ * 日誌重點標記 + 格式化。
  *
  * 規則的 regex 全部對照「真實的 PalDefender log」(格式 `[時:分:秒][等級] 訊息`)整理:
  *   加入   'Name' (UserId=…, IP=…) has logged in.  /  steam_xxx ('IP') connected to the server.
@@ -106,7 +106,7 @@ const writeBool = (k: string, on: boolean) => {
   window.dispatchEvent(new Event(EVENT));
 };
 
-/** 訂閱「重點標記 / 格式化 / 翻譯」開關(標記與格式化預設開;翻譯是贊助功能+有成本,預設關)。 */
+/** 訂閱「重點標記 / 格式化 / 翻譯」開關(標記與格式化預設開;翻譯需請求翻譯 API,預設關)。 */
 export function useLogPrefs(): {
   highlight: boolean;
   format: boolean;

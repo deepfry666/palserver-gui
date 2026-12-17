@@ -2,9 +2,7 @@ import { useEffect, useState } from "react";
 import { getLang } from "./i18n";
 
 /**
- * 公告來源:GitHub repo 裡的 announcement.md,讓公告能推送給所有使用者而不必重新
- * 打包。採跟 promoConfig 相同的三層 fallback:localStorage 快取 -> 遠端 GitHub raw
- * -> 內建的 /announcement.md。
+ * 公告來源:同源內建的 /announcement.md(避免從上游拉取不適用本分支的公告)。
  *
  * 檔案可放「多則」公告,彼此用一行 `===` 分隔;每則有自己的 frontmatter(id/title)。
  * 彈窗會把「尚未看過」的公告依檔案順序一則一則顯示,依 id 記錄已看(localStorage),
@@ -31,8 +29,6 @@ export function isActive(a: Announcement): boolean {
   return true;
 }
 
-const REMOTE_URL =
-  "https://raw.githubusercontent.com/io-software-ai/palserver-gui/main/announcement.md";
 const LOCAL_URL = "/announcement.md";
 const CACHE_KEY = "palserver.announcements";
 const SEEN_KEY = "palserver.announcementsSeen";
@@ -65,16 +61,6 @@ function parseAll(raw: string): Announcement[] {
     .filter((a): a is Announcement => a !== null);
 }
 
-function readCache(): Announcement[] | null {
-  try {
-    const raw = localStorage.getItem(CACHE_KEY);
-    const list = raw ? (JSON.parse(raw) as Announcement[]) : null;
-    return Array.isArray(list) ? list : null;
-  } catch {
-    return null;
-  }
-}
-
 export function seenIds(): Set<string> {
   try {
     return new Set(JSON.parse(localStorage.getItem(SEEN_KEY) ?? "[]") as string[]);
@@ -89,7 +75,7 @@ export function markSeen(id: string): void {
   localStorage.setItem(SEEN_KEY, JSON.stringify([...ids]));
 }
 
-let shared: Announcement[] = readCache() ?? [];
+let shared: Announcement[] = [];
 let fetched = false;
 const listeners = new Set<(a: Announcement[]) => void>();
 
@@ -110,18 +96,16 @@ async function fetchText(url: string, ms: number): Promise<string | null> {
 async function refresh(): Promise<void> {
   if (fetched) return;
   fetched = true;
-  // 1) 遠端(GitHub)— 內容的權威來源。
-  const remote = await fetchText(REMOTE_URL, 6000);
-  if (remote !== null) {
-    const list = parseAll(remote);
-    localStorage.setItem(CACHE_KEY, JSON.stringify(list));
+  // 直接讀本分支隨包提供的 /announcement.md,不拉上游遠端公告。
+  const local = await fetchText(LOCAL_URL, 4000);
+  if (local !== null) {
+    const list = parseAll(local);
+    try {
+      localStorage.removeItem(CACHE_KEY);
+    } catch {
+      /* ignore */
+    }
     publish(list);
-    return;
-  }
-  // 2) 一開始沒有快取 -> 改用內建的本地副本。
-  if (!readCache()) {
-    const local = await fetchText(LOCAL_URL, 4000);
-    if (local !== null) publish(parseAll(local));
   }
 }
 

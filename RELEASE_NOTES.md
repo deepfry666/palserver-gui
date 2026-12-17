@@ -1,42 +1,40 @@
-# palserver GUI — v2.10.0
+# palserver GUI — v2.10.1
 
-修好「封鎖了玩家卻還是能進來」:Palworld 其實有兩套彼此獨立的封鎖名單(遊戲本體的 banlist.txt 與 PalDefender 的 Banlist.json),現在封鎖會兩邊一起寫、名單卡合併顯示並標來源,PalDefender 拒絕指令時也會照實報錯而不是顯示「已封鎖」。新增 Steam Workshop 模組管理(官方 1.0 模組系統的初版支援)與啟動參數自訂欄;大世界的存檔/備份不再因 5 秒逾時失敗。
-Fixes "banned the player, but they can still join": Palworld actually keeps two independent ban lists (the game's own banlist.txt and PalDefender's Banlist.json). Bans now write to both, the ban list card merges them with a source tag, and a rejected PalDefender command is reported instead of showing "banned". Also adds Steam Workshop mod management (first cut for the official 1.0 mod system) and custom launch arguments; saving/backing up a large world no longer fails on a 5-second timeout.
-「BAN したのにまだ参加できる」を修正:Palworld には独立した 2 つの BAN リスト(ゲーム本体の banlist.txt と PalDefender の Banlist.json)があり、BAN は両方に書き込み、リストカードは統合して出所を表示、PalDefender がコマンドを拒否した場合は「BAN 済み」ではなくエラーを表示するようにしました。Steam Workshop MOD 管理(公式 1.0 MOD システムの初期対応)と起動引数の自由入力欄を追加。大きなワールドのセーブ/バックアップが 5 秒タイムアウトで失敗しなくなりました。
+新增原生「監控台」分頁（整合內建 UE4SS v4.0.0 `PalMonitorBridge` 即時橋接器 + `PalDefender` REST + `Level.sav` 唯讀聚合），提供工作帕魯即時狀態、2D 據點地圖、12 項工作適性開關、固定設施指派、卡住帕魯召回、後勤/產線 9999 滿倉警示與據點倉庫箱搜尋；修正地圖座標傳送不再吞錯並支援遠距未載入區塊自動高空預載落地；全面移除贊助者鎖與相關介面元素，並將自我更新來源指向 `deepfry666/palserver-gui`。
 
-> 有開自動更新會自己抓,或依下方手動下載。
-> The in-app updater fetches it automatically, or download below.
-> 自動更新で取得、または下記から手動でダウンロード。
+Adds a native Monitoring Stand tab (combining the built-in UE4SS v4.0.0 `PalMonitorBridge` + `PalDefender` REST + read-only `Level.sav` aggregation) with live worker Pal actions/positions/SAN/stomach/sickness, a 2D base camp live map, pure-vanilla Monitoring Stand controls (work intensity, 12 work suitability toggles, fixed facility assignment, stuck Pal recall), logistics & 9999-full production alerts, and aggregated base chest search. Fixes map-coordinate teleport to surface real PalDefender RCON errors and auto-preload unloaded distant chunks at sky-safe altitude before landing. Removes all sponsor/early-access UI clutter and gates, and points in-app self-update at `deepfry666/palserver-gui`.
+
+ネイティブの「監視台」タブを追加（組み込み UE4SS v4.0.0 `PalMonitorBridge` + `PalDefender` REST + 読み取り専用 `Level.sav` 集約）。拠点パルのリアルタイム行動・2D マップ・12 種の作業適性切替・固定アサイン・スタック時の呼び戻し・9999 満杯警告・拠点チェスト検索に対応。マップ座標テレポートのエラー握りつぶしと遠距離未ロードチャンクでの床検出失敗を修正。スポンサー表示・ゲートをすべて撤去し、自動更新先を `deepfry666/palserver-gui` に設定しました。
 
 <details open>
-<summary><b>🇹🇼 繁體中文</b></summary>
+<summary><b>🇨🇳 简体中文</b></summary>
 
 ### 新功能
-- **Steam Workshop 模組管理(第一階段,issue #76)**:官方 1.0 模組系統把模組放在 `Mods/Workshop/<資料夾>/Info.json`、用 `Mods/PalModSettings.ini` 開關。模組分頁新增 Workshop 卡片:列出已放進去的模組(名稱、PackageName、版本、作者)、總開關 `bGlobalEnableMod`、每個模組的啟用開關、ini 裡有列但資料夾已不在的孤兒項目可一鍵移除、非伺服器模組會警示、一鍵開啟 Workshop 資料夾。只動 ini 的兩種鍵,其餘行與換行格式原樣保留。**僅支援 Windows 專用伺服器(含 Wine)**,這是初版、尚未在大量實機上驗過,遇到目錄位置判斷錯誤請回報。貼 Workshop ID 直接下載是下一階段。
-- **啟動參數**:新增 `-enable-gamedata-api` 開關(官方 v1.0.3 起的 `GET /game-data`),以及「額外啟動參數」自由文字欄 —— 之後遊戲出了新旗標不必等 GUI 改版,直接填進去就會原樣附加到啟動指令(native / Docker / k8s 三種後端都會帶)。
+- **原生「监控台」标签页（纯原版监控台操作）**：
+  - 原生注册于「公会」标签页之后，支持「管理标签页」开关、排序与恢复默认，完整适配浅色/深色主题及繁中/简中/英/日四语。
+  - **内置 `PalMonitorBridge`（UE4SS v4.0.0 / Palworld v1.1 兼容）**：支持一键安装、启用/停用、卸载，自动配置无头服务器 `UE4SS-settings.ini`，并更新 UE4SS 下载源至 `Okaetsu/RE-UE4SS@palworld-4.0.0`；未启用桥接器时自动优雅降级为 `PalDefender + Level.sav` 只读模式。
+  - **纯原版监控台控制**：切换据点工作强度（普通 / 努力 / 超残酷）、单项切换帕鲁 12 项工作适性、固定指派/取消指派工作设施（休眠据点返回清晰提示）、一键召回卡住的帕鲁至终端重置（不含任何作弊回血或恢复 SAN 功能）。
+  - **2D 据点实时地图与后勤/产线/仓库总览**：实时展示帕鲁位置与越界/卡点状态；只读解析 `Level.sav` 汇总饲料箱、医药箱（缺药红警）、床位/温泉配比、采矿/伐木/农园 9999 满仓警示、制作配方、发电储能、孵化器、配种牧场、远征、研究所 100% 提示，以及聚合据点所有 `ItemChest*` 储物箱物品搜索。
 
-### 修正
-- **封鎖玩家後對方還是能加入**:Palworld 的封鎖名單有兩套、彼此獨立、連線時各自檢查 —— 遊戲本體的 `Pal/Saved/SaveGames/banlist.txt`(官方 REST `/ban` 寫這裡)與 PalDefender 的 `Banlist.json`(只有它的 RCON `ban` 會寫)。之前線上玩家的「封鎖」只寫前者、頁面下方的「封鎖名單」只讀後者,封了之後名單是空的、看起來像沒生效;而 PalDefender 回「Player not found」這類失敗文字時,GUI 也照樣顯示「已封鎖」。現在:
-  - 封鎖與解除都**兩套一起寫**(裝了 PalDefender 才寫它那套),任一套成功即算成功,之後會回頭讀 `banlist.txt` 確認 ID 真的落地;某一邊沒寫進去或檔案裡沒看到 ID,會用黃色警示講清楚是哪一邊。
-  - 封鎖名單卡**合併兩套名單**並標來源(官方名單 / PalDefender / 兩套名單);沒裝 PalDefender 也看得到官方名單、也能在離線玩家名冊直接封鎖與解除。
-  - PalDefender 的 RCON 指令回應會被檢查,拒絕就報錯,不再靜默成功。
-- **大世界的存檔/備份因 5 秒逾時而失敗**:REST `/save`、`/shutdown` 改用 60 秒逾時(一般輪詢維持 5 秒),逾時與連不上分開報錯;存檔改為 RCON `Save` 優先(不佔用 REST 輪詢)、失敗再走 REST;同一台伺服器同時發起的存檔請求(排程備份、手動備份、健康掃描、重啟)共用同一次,不再互搶。備份打包排除遊戲自己的 `backup/`、`world_save_bak`、`*.bak`,避免打包途中檔案被伺服器改寫而失敗。排程備份「未先存檔」的訊息改顯示實際原因(RCON/REST 逾時或未啟用),不再一律寫「REST API 未啟用」。
+### 修复与优化
+- **修复地图描点坐标传送**：不再吞掉 RCON 失败输出或硬编码返回 `OK`，真实透传 PalDefender 报错并在弹窗中清晰显示；针对远距未加载区块触发 `Failed to find floor` 时，自动先传至安全高空（`Z=55000`）触发区块流式加载，再重试落地。
+- **全面清理赞助者界面与权限锁**：移除前端所有赞助者标签、星标、锁定横幅、识别码设置与上游赞助公告弹窗，并清理后端无用 403 赞助拦截检查。
+- **自我更新指向当前 Fork**：默认更新仓库改为 `deepfry666/palserver-gui`（保留 `palsav-tools-v1` 上游兜底下载）。
 
 </details>
 
 <details>
-<summary><b>🇨🇳 简体中文</b></summary>
+<summary><b>🇹🇼 繁體中文</b></summary>
 
 ### 新功能
-- **Steam 创意工坊模组管理(第一阶段,issue #76)**:官方 1.0 模组系统把模组放在 `Mods/Workshop/<文件夹>/Info.json`、用 `Mods/PalModSettings.ini` 开关。模组页新增创意工坊卡片:列出已放进去的模组(名称、PackageName、版本、作者)、总开关 `bGlobalEnableMod`、每个模组的启用开关、ini 里有列但文件夹已不在的孤儿项目可一键移除、非服务器模组会警示、一键打开 Workshop 文件夹。只改 ini 的两种键,其余行与换行格式原样保留。**仅支持 Windows 专用服务器(含 Wine)**,这是首版、尚未在大量实机上验证,遇到目录位置判断错误请反馈。粘贴创意工坊 ID 直接下载是下一阶段。
-- **启动参数**:新增 `-enable-gamedata-api` 开关(官方 v1.0.3 起的 `GET /game-data`),以及「额外启动参数」自由文本栏 —— 之后游戏出了新旗标不必等 GUI 更新,直接填进去就会原样附加到启动命令(native / Docker / k8s 三种后端都会带)。
+- **原生「監控台」分頁（純原版監控台操作）**：
+  - 內建 `PalMonitorBridge`（相容 Palworld v1.1 與 UE4SS v4.0.0 `Okaetsu/RE-UE4SS@palworld-4.0.0`），支援一鍵安裝、啟用/停用、移除；未啟用時自動降級為 `PalDefender + Level.sav` 唯讀模式。
+  - 支援工作強度切換（普通 / 努力 / 超殘酷）、12 項工作適性開關、固定設施指派/解除、召回卡住帕魯，並提供 2D 據點即時地圖、飼料/醫藥/床位/溫泉/產線 9999 滿倉警示與據點倉庫箱彙整搜尋。
 
-### 修正
-- **封禁玩家后对方还是能加入**:Palworld 的封禁名单有两套、彼此独立、连接时各自检查 —— 游戏本体的 `Pal/Saved/SaveGames/banlist.txt`(官方 REST `/ban` 写这里)与 PalDefender 的 `Banlist.json`(只有它的 RCON `ban` 会写)。之前在线玩家的「封禁」只写前者、页面下方的「封禁名单」只读后者,封了之后名单是空的、看起来像没生效;而 PalDefender 返回「Player not found」这类失败文字时,GUI 也照样显示「已封禁」。现在:
-  - 封禁与解除都**两套一起写**(装了 PalDefender 才写它那套),任一套成功即算成功,之后会回头读 `banlist.txt` 确认 ID 真的落地;某一边没写进去或文件里没看到 ID,会用黄色警示说明是哪一边。
-  - 封禁名单卡**合并两套名单**并标注来源(官方名单 / PalDefender / 两套名单);没装 PalDefender 也看得到官方名单、也能在离线玩家名册直接封禁与解除。
-  - PalDefender 的 RCON 指令响应会被检查,拒绝就报错,不再静默成功。
-- **大世界的存档/备份因 5 秒超时而失败**:REST `/save`、`/shutdown` 改用 60 秒超时(一般轮询维持 5 秒),超时与连不上分开报错;存档改为 RCON `Save` 优先(不占用 REST 轮询)、失败再走 REST;同一台服务器同时发起的存档请求(计划备份、手动备份、健康扫描、重启)共用同一次,不再互抢。备份打包排除游戏自己的 `backup/`、`world_save_bak`、`*.bak`,避免打包途中文件被服务器改写而失败。计划备份「未先存档」的信息改显示实际原因(RCON/REST 超时或未启用),不再一律写「REST API 未启用」。
+### 修正與最佳化
+- **修正地圖座標傳送**：嚴格檢查 PalDefender RCON 回應並回報真實錯誤；2 參數座標遇遠距未載入區塊 `Failed to find floor` 時自動高空安全點（`Z=55000`）預載並重試落地。
+- **全面移除贊助者介面與 403 閘門**：清除所有贊助者標記、鎖定遮罩、識別碼設定與上游贊助公告。
+- **自我更新指向本 Fork**：預設更新來源改為 `deepfry666/palserver-gui`（`palsav-tools-v1` 保留上游備援）。
 
 </details>
 
@@ -44,15 +42,16 @@ Fixes "banned the player, but they can still join": Palworld actually keeps two 
 <summary><b>🇺🇸 English</b></summary>
 
 ### New
-- **Steam Workshop mod management (first stage, issue #76)**: the official 1.0 mod system keeps mods under `Mods/Workshop/<folder>/Info.json` and toggles them via `Mods/PalModSettings.ini`. The Mods tab gains a Workshop card: lists the mods present (name, PackageName, version, author), the global `bGlobalEnableMod` switch, a per-mod toggle, one-click removal of orphaned ini entries whose folder is gone, a warning for non-server mods, and a button to open the Workshop folder. Only the two relevant ini keys are touched; every other line and the line-ending style are preserved. **Windows dedicated servers only (Wine included)** — this is a first cut that has not been exercised on many real machines yet, so please report if the folder location is detected wrong. Downloading by Workshop ID is the next stage.
-- **Launch arguments**: a `-enable-gamedata-api` switch (the `GET /game-data` endpoint available since official v1.0.3) plus a free-text "extra launch arguments" field — when the game adds a new flag you can pass it straight through without waiting for a GUI release. Applies to all three backends (native / Docker / k8s).
+- **Native Monitoring Stand Tab (Pure Vanilla Operations)**:
+  - Integrated natively after the Guilds tab with full light/dark theme and zh-TW/zh-CN/en/ja localization.
+  - Built-in `PalMonitorBridge` (Palworld v1.1 + UE4SS v4.0.0 via `Okaetsu/RE-UE4SS@palworld-4.0.0`) with one-click install/enable/disable/uninstall, headless `UE4SS-settings.ini` setup, and graceful read-only fallback (`PalDefender + Level.sav`).
+  - Pure vanilla Monitoring Stand controls: base work intensity (`Normal` / `Hard` / `SuperHard`), per-Pal 12 work suitability toggles, fixed facility assign/unassign (with clear hibernated-camp feedback), and stuck Pal recall (no cheat heal/SAN endpoints).
+  - 2D SVG live base camp map, logistics & production overview (feed boxes, medicine box alerts, beds/hot springs ratio, 9999-full gathering site badges, crafting recipes, power, incubators, breeding, expeditions, lab research), and aggregated warehouse search across all base `ItemChest*` containers.
 
-### Fixes
-- **Banned players could still join**: Palworld keeps two independent ban lists, each checked on connect — the game's own `Pal/Saved/SaveGames/banlist.txt` (written by the official REST `/ban`) and PalDefender's `Banlist.json` (written only by its RCON `ban`). The online-player "Ban" button wrote only the former while the "Ban list" card read only the latter, so the list looked empty after banning; and when PalDefender replied with failure text such as "Player not found", the GUI still showed "banned". Now:
-  - Ban and unban **write to both lists** (PalDefender's only when it is installed); either succeeding counts as success, and the GUI reads `banlist.txt` back to confirm the ID actually landed. If one side failed or the ID is missing from the file, a yellow warning says which.
-  - The ban list card **merges both lists** with a source tag (game list / PalDefender / both). Servers without PalDefender now see the game list too and can ban/unban straight from the offline roster.
-  - PalDefender RCON replies are inspected; a rejection is reported instead of silently succeeding.
-- **Saving/backing up a large world failed on a 5-second timeout**: REST `/save` and `/shutdown` now use a 60-second timeout (regular polling stays at 5 s), with timeouts reported separately from connection failures. Saving prefers RCON `Save` (keeps REST polling free) and falls back to REST; concurrent save requests on the same server (scheduled backup, manual backup, health scan, restart) share one save instead of racing. Backup archives exclude the game's own `backup/`, `world_save_bak` and `*.bak` so files rewritten mid-archive no longer abort the job. The scheduled-backup "could not save first" message now shows the real cause (RCON/REST timeout or disabled) instead of always blaming "REST API disabled".
+### Fixes & Improvements
+- **Map-coordinate teleport fix**: Stops swallowing PalDefender RCON failures or hardcoding `OK`; surfaces real error responses in `TeleportModal`. For 2-arg map coordinates hitting `Failed to find floor` in unloaded distant chunks, automatically preloads at sky-safe `Z=55000` and retries ground landing.
+- **Sponsor UI & gate cleanup**: Removed all sponsor badges, lock overlays, license-key settings, upstream sponsor announcement popups, and unused backend 403 sponsor checks.
+- **Fork self-update pointer**: Default GitHub update repo changed to `deepfry666/palserver-gui` (with `palserver-gui/palserver-gui` fallback for `palsav-tools-v1`).
 
 </details>
 
@@ -60,14 +59,13 @@ Fixes "banned the player, but they can still join": Palworld actually keeps two 
 <summary><b>🇯🇵 日本語</b></summary>
 
 ### 新機能
-- **Steam Workshop MOD 管理(第 1 段階、issue #76)**:公式 1.0 MOD システムは MOD を `Mods/Workshop/<フォルダ>/Info.json` に置き、`Mods/PalModSettings.ini` で有効/無効を切り替えます。MOD タブに Workshop カードを追加:配置済み MOD の一覧(名前、PackageName、バージョン、作者)、全体スイッチ `bGlobalEnableMod`、MOD ごとの有効化スイッチ、ini に載っているがフォルダが無くなった孤立エントリのワンクリック削除、サーバー用でない MOD の警告、Workshop フォルダを開くボタン。ini は該当する 2 種類のキーだけを書き換え、他の行や改行形式はそのまま保持します。**Windows 専用サーバー(Wine 含む)のみ対応**。初版で実機での検証はまだ少ないため、フォルダ位置の判定が違う場合は報告してください。Workshop ID を貼って直接ダウンロードは次の段階です。
-- **起動引数**:`-enable-gamedata-api` スイッチ(公式 v1.0.3 以降の `GET /game-data`)と「追加の起動引数」自由入力欄を追加 —— ゲームに新しいフラグが増えても GUI の更新を待たず、そのまま起動コマンドに付加できます(native / Docker / k8s の 3 バックエンドすべて対応)。
+- **ネイティブ「監視台」タブ（純バニラ操作のみ）**：
+  - 組み込み `PalMonitorBridge`（Palworld v1.1 + UE4SS v4.0.0 `Okaetsu/RE-UE4SS@palworld-4.0.0` 対応）のワンクリック導入・有効/無効切替・削除に対応。未導入時は `PalDefender + Level.sav` の読み取り専用モードへ自動フォールバック。
+  - 作業強度切替、12 種の作業適性 ON/OFF、施設の固定アサイン/解除、スタックしたパルの呼び戻し、2D 拠点マップ、9999 満杯警告、拠点チェスト一括検索を搭載。
 
-### 修正
-- **BAN したプレイヤーがまだ参加できる**:Palworld には接続時にそれぞれ独立してチェックされる 2 つの BAN リストがあります —— ゲーム本体の `Pal/Saved/SaveGames/banlist.txt`(公式 REST `/ban` が書き込む)と PalDefender の `Banlist.json`(PalDefender の RCON `ban` だけが書き込む)。これまでオンラインプレイヤーの「BAN」は前者にしか書かず、ページ下部の「BAN リスト」は後者しか読まなかったため、BAN 後もリストが空で効いていないように見えました。さらに PalDefender が「Player not found」などの失敗文を返しても GUI は「BAN 済み」と表示していました。今回:
-  - BAN と解除は**両方のリストに書き込み**(PalDefender 側はインストール時のみ)、どちらか成功すれば成功扱い。その後 `banlist.txt` を読み戻して ID が実際に記録されたか確認します。片側が失敗した、またはファイルに ID が無い場合は、どちら側かを黄色い警告で表示します。
-  - BAN リストカードは**両方のリストを統合**し出所を表示(ゲーム本体 / PalDefender / 両方)。PalDefender 未導入でもゲーム本体のリストが見え、オフラインプレイヤー一覧から直接 BAN/解除できます。
-  - PalDefender の RCON 応答を検査し、拒否された場合はエラーとして報告します。
-- **大きなワールドのセーブ/バックアップが 5 秒タイムアウトで失敗**:REST `/save`、`/shutdown` は 60 秒タイムアウトに変更(通常のポーリングは 5 秒のまま)、タイムアウトと接続失敗を区別して報告。セーブは RCON `Save` を優先(REST ポーリングを占有しない)し、失敗時に REST へフォールバック。同じサーバーで同時に発生したセーブ要求(スケジュールバックアップ、手動バックアップ、ヘルススキャン、再起動)は 1 回にまとめて競合しません。バックアップのアーカイブからゲーム自身の `backup/`、`world_save_bak`、`*.bak` を除外し、アーカイブ中にサーバーが書き換えたファイルで失敗しなくなりました。スケジュールバックアップの「先にセーブできなかった」メッセージは実際の原因(RCON/REST のタイムアウトまたは無効)を表示します。
+### 修正・改善
+- **マップ座標テレポートの修正**：RCON エラーを握りつぶさず正確に通知し、未ロード遠距離チャンクでの `Failed to find floor` 時は上空 `Z=55000` への事前ロード後に地上へ再テレポートします。
+- **スポンサー表示・ゲートの撤去**：UI のスポンサー表記・ロック表示・認証コード欄・上流スポンサー告知およびバックエンドの不要な 403 チェックを削除。
+- **自動更新先の変更**：デフォルトの更新リポジトリを `deepfry666/palserver-gui` に変更しました（`palsav-tools-v1` の上流フォールバック付き）。
 
 </details>
