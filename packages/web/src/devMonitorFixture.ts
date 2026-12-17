@@ -7,10 +7,10 @@ import {
   type WorkSuitabilityType,
 } from "@palserver/shared";
 
-function makeSuitabilities(levels: Partial<Record<WorkSuitabilityType, number>>) {
+function makeSuitabilities(levels: Partial<Record<WorkSuitabilityType, number>>, disabled: WorkSuitabilityType[]) {
   return MONITOR_WORK_SUITABILITIES.map((type) => {
     const level = levels[type] ?? 0;
-    return { type, level, enabled: level > 0 };
+    return { type, level, enabled: level > 0 && !disabled.includes(type) };
   });
 }
 
@@ -25,6 +25,7 @@ function makeWorker(
   normY: number,
   levels: Partial<Record<WorkSuitabilityType, number>>,
   san = 92,
+  disabledSuitabilities: WorkSuitabilityType[] = [],
 ): MonitorWorkerPal {
   return {
     instanceId: id,
@@ -68,8 +69,8 @@ function makeWorker(
       outOfBounds: false,
       stuckSuspected: false,
     },
-    suitabilities: makeSuitabilities(levels),
-    disabledSuitabilities: [],
+    suitabilities: makeSuitabilities(levels, disabledSuitabilities),
+    disabledSuitabilities,
     fixedAssignment: targetFacilityId
       ? {
           workId: `work-${id}`,
@@ -175,7 +176,7 @@ const WORKERS: MonitorWorkerPal[] = [
   makeWorker("pal-9", "ElecPanda", null, 50, null, null, -0.14, 0.72, { GenerateElectricity: 3 }),
   makeWorker("pal-10", "Umihebi", null, 52, null, null, 0.30, -0.62, { Watering: 4 }),
   makeWorker("pal-11", "LilyQueen", null, 51, null, null, 0.42, -0.54, { Seeding: 4, Collection: 3 }),
-  makeWorker("pal-12", "Horus", null, 50, "craft-cook-3", "CookingStove", 0.35, 0.04, { EmitFlame: 3, Transport: 3 }),
+  makeWorker("pal-12", "Horus", null, 50, "craft-cook-3", "CookingStove", 0.35, 0.04, { EmitFlame: 3, Transport: 3 }, 92, ["Transport"]),
   makeWorker("pal-13", "Horus", null, 49, "craft-cook-4", "CookingStove", 0.45, 0.04, { EmitFlame: 3, Transport: 3 }),
   makeWorker("pal-14", "FengyunDeeper", null, 46, null, null, 0.10, -0.04, { Transport: 3 }, 46),
   makeWorker("pal-15", "Kitsunebi", null, 44, null, null, -0.22, 0.36, { EmitFlame: 2 }),
@@ -342,13 +343,13 @@ export const DEV_MONITOR_SNAPSHOT: MonitorSnapshot = {
         chestCount: 10,
         totalSlots: 240,
         usedSlots: 142,
-        totalItems: 38420,
-        uniqueItemKinds: 86,
+        totalItems: 163318,
+        uniqueItemKinds: 16,
         items: [
-          { itemId: "Stone", totalCount: 12400, chestCount: 3 },
-          { itemId: "Wood", totalCount: 9800, chestCount: 2 },
-          { itemId: "CopperOre", totalCount: 6420, chestCount: 2 },
-          { itemId: "Coal", totalCount: 4558, chestCount: 2 },
+          { itemId: "Stone", totalCount: 117445, chestCount: 3 },
+          { itemId: "Wood", totalCount: 17445, chestCount: 2 },
+          { itemId: "CopperOre", totalCount: 11909, chestCount: 2 },
+          { itemId: "Coal", totalCount: 10053, chestCount: 2 },
           { itemId: "IronIngot", totalCount: 1820, chestCount: 1 },
           { itemId: "Fiber", totalCount: 1450, chestCount: 2 },
           { itemId: "Pal_crystal_S", totalCount: 980, chestCount: 1 },

@@ -14,6 +14,7 @@ import {
   type InstanceStats,
   type InstanceSummary,
   type LiveStatus,
+  type MonitorSuitabilityRequest,
   type WorldSettings,
 } from "@palserver/shared";
 import { AgentClient } from "./api";
@@ -162,12 +163,26 @@ function liveOf(id: string): LiveStatus {
 function makeDevClient(): AgentClient {
   const real = new AgentClient({ url: "http://127.0.0.1:1", token: "" }, () => {});
   const ok = <T,>(v: T) => () => Promise.resolve(v);
+  let snapshot = DEV_MONITOR_SNAPSHOT;
   const mocks: Record<string, (...args: never[]) => Promise<unknown>> = {
     listInstances: ok(SUMMARIES),
     getInstance: ((id: string) => Promise.resolve(detailOf(id))) as never,
     stats: ((id: string) => Promise.resolve(statsOf(id))) as never,
     live: ((id: string) => Promise.resolve(liveOf(id))) as never,
-    monitor: ok(DEV_MONITOR_SNAPSHOT),
+    monitor: async () => snapshot,
+    monitorSetSuitability: async (_id: string, req: MonitorSuitabilityRequest) => {
+      // Simulate a pending write and a fresh snapshot without mutating the rendered one.
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      const next = structuredClone(snapshot);
+      const camp = next.camps.find((c) => c.id === req.baseCampId);
+      const pal = camp?.workers.find((w) => w.instanceId === req.palInstanceId);
+      const entry = pal?.suitabilities.find((s) => s.type === req.suitability);
+      if (!pal || !entry?.level) throw new Error("Invalid dev fixture suitability");
+      entry.enabled = req.enabled;
+      pal.disabledSuitabilities = pal.suitabilities.filter((s) => s.level > 0 && !s.enabled).map((s) => s.type);
+      snapshot = next;
+      return { ok: true, action: "suitability", message: "", updatedAt: new Date().toISOString() };
+    },
     mods: ok({
       supported: true,
       serverInstalled: true,

@@ -100,10 +100,11 @@ Arbitrary sizes below 12px (`text-[10px]`, `text-[11px]` …) are banned; use `t
 
 ## 7. Monitor-specific patterns (`MonitorTab.tsx`)
 
-- **Header:** camp name (16px) + 「据点 Lv · 坐标」 meta, `SegmentedTabs`, then data-source controls with explicit text: 「桥接 v1.1.0 · 实时」 (popover for details), 「每 5 秒刷新 / 自动刷新已暂停」, refresh icon, 「重读存档」.
+- **Header:** camp name (16px) + 「据点 Lv · 坐标」 meta and hibernation badge on the left, then right-aligned data-source controls with explicit text: 「桥接 v1.1.0 · 实时」 (popover for details), 「每 5 秒刷新 / 自动刷新已暂停」, refresh icon, 「重读存档」.
 - **Work intensity (`WorkIntensityCard`):** full-width card directly under the header — three large radio segments (普通 green / 努力 amber / 超残酷 red), each with a one-line description; current option gets a coloured border, tinted fill, ring and a 「当前」 tag. Uses the existing `onSetWorkHard` write path.
+- **View navigation:** `SegmentedTabs` on its own row below work intensity, followed by the KPI strip, alerts and the selected view.
 - **Pal row:** col 1 = avatar 36 + name `15px/600` + `Lv` (13px muted) / second line ≤ 2 passive chips + `+N` (full list + gender/boss/lucky in tooltips); col 2 = work speed (15px) with friendship ♥ and condensation ★ as a 12px secondary line; then status, SAN/饱食, suitability toggles (22px chips, max two lines), assignment.
-- **Warehouse card:** 40px icon + name `14px/600` + 「分布于 N 个箱子」 (12px) / big `×count` (20px/700) + 「拿进背包」 secondary pill; `auto-rows-fr` grid so every card has the same height.
+- **Warehouse card:** 40px icon + name `14px/600` + 「分布于 N 个箱子」 (12px) / big `×count` (18–20px/700) + 「拿进背包」 secondary pill. The action wraps below the count when space runs out and spans narrow cards. The `auto-rows-fr` grid keeps all cards the same height.
 
 ---
 

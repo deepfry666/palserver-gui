@@ -78,6 +78,7 @@ import {
   type MonitorSnapshot,
   type MonitorWarehouseItem,
   type MonitorWorkerPal,
+  type MonitorWorkSuitabilityEntry,
   type MonitorWorkHardType,
   type WorkSuitabilityType,
 } from "@palserver/shared";
@@ -112,7 +113,6 @@ import {
   btnDanger,
   btnGhost,
   chipCls,
-  errorCls,
   inputCls,
   statGrid,
 } from "./ui";
@@ -501,12 +501,12 @@ function WorkIntensityCard({
 }) {
   return (
     <section className="flex flex-col gap-4 rounded-(--radius-cute) border border-line bg-card p-5 shadow-(--shadow-cute) lg:flex-row lg:items-center lg:gap-6">
-      <div className="shrink-0 lg:w-56">
+      <div className="shrink-0 lg:w-60">
         <h3 className="inline-flex items-center gap-2 text-section-title text-ink">
           <FiSliders className="size-[18px] text-pal" />
           {t("工作強度")}
         </h3>
-        <p className="mt-1 text-secondary text-ink-muted">
+        <p className="mt-1 text-secondary text-balance text-ink-muted">
           {canWrite
             ? t("目前為「{mode}」，切換後全據點立即生效", { mode: t(WORK_HARD_META[current].label) })
             : t("需啟用並連線 PalMonitorBridge 才能切換工作強度")}
@@ -536,7 +536,7 @@ function WorkIntensityCard({
                   <span className="rounded-full bg-card px-2 py-px text-xs font-semibold text-ink">{t("目前")}</span>
                 )}
               </span>
-              <span className={`text-secondary ${active ? "text-ink" : "text-ink-muted"}`}>{t(meta.desc)}</span>
+              <span className={`text-secondary text-balance ${active ? "text-ink" : "text-ink-muted"}`}>{t(meta.desc)}</span>
             </button>
           );
         })}
@@ -1044,12 +1044,11 @@ export function MonitorTab({
     };
   }, [bridgeOpen]);
 
-  const flashNotice = useCallback((msg: string) => {
-    setNotice(msg);
-    setTimeout(() => {
-      setNotice((cur) => (cur === msg ? null : cur));
-    }, 4500);
-  }, []);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 4500);
+    return () => clearTimeout(timer);
+  }, [notice]);
 
   const fetchSnapshot = useCallback(
     async (forceSaveRefresh = false, silent = false) => {
@@ -1148,7 +1147,7 @@ export function MonitorTab({
     setError(null);
     try {
       const res = await client.installMonitorBridge(instanceId);
-      flashNotice(
+      setNotice(
         res.applied === "active"
           ? t("PalMonitorBridge {v} 已安裝並啟用即時控制。", { v: res.version })
           : t("PalMonitorBridge {v} 已安裝，重啟伺服器後即啟用即時監控與控制。", { v: res.version }),
@@ -1167,7 +1166,7 @@ export function MonitorTab({
     setError(null);
     try {
       const next = await client.setMonitorBridgeEnabled(instanceId, !bridge.enabled);
-      flashNotice(
+      setNotice(
         next.enabled
           ? t("已啟用 PalMonitorBridge（若伺服器運行中，重啟後生效）。")
           : t("已停用 PalMonitorBridge（監控台將切換為唯讀模式）。"),
@@ -1186,7 +1185,7 @@ export function MonitorTab({
     setError(null);
     try {
       await client.uninstallMonitorBridge(instanceId);
-      flashNotice(t("已移除 PalMonitorBridge。"));
+      setNotice(t("已移除 PalMonitorBridge。"));
       setBridgeOpen(false);
       await fetchSnapshot(false, true);
     } catch (err) {
@@ -1211,7 +1210,7 @@ export function MonitorTab({
     setCardError(null);
     try {
       await fn();
-      flashNotice(localizedOk);
+      setNotice(localizedOk);
       await fetchSnapshot(false, true);
     } catch (err) {
       const msg = localizeWriteError(err);
@@ -1248,7 +1247,6 @@ export function MonitorTab({
       nextEnabled
         ? t("已啟用「{pal}」的{suit}工作適性。", { pal: palName, suit: suitName })
         : t("已關閉「{pal}」的{suit}工作適性。", { pal: palName, suit: suitName }),
-      pal.instanceId,
     );
   };
 
@@ -1354,7 +1352,7 @@ export function MonitorTab({
     saveSchedulePresets(instanceId, camp.id, nextList);
     setPresetNameInput("");
     setSavingPreset(false);
-    flashNotice(t("已儲存排班預設「{name}」。", { name }));
+    setNotice(t("已儲存排班預設「{name}」。", { name }));
   };
 
   const onApplySelectedPreset = () => {
@@ -1376,7 +1374,7 @@ export function MonitorTab({
       }
     }
     if (updates.length === 0) {
-      flashNotice(t("目前基地工種排班已與預設「{name}」一致，無需變更。", { name: preset.name }));
+      setNotice(t("目前基地工種排班已與預設「{name}」一致，無需變更。", { name: preset.name }));
       return;
     }
     onBatchSuitability(
@@ -1392,7 +1390,7 @@ export function MonitorTab({
     setPresets(nextList);
     setSelectedPresetId(nextList[0]?.id ?? "");
     saveSchedulePresets(instanceId, camp.id, nextList);
-    if (target) flashNotice(t("已刪除排班預設「{name}」。", { name: target.name }));
+    if (target) setNotice(t("已刪除排班預設「{name}」。", { name: target.name }));
   };
 
   const onRecallAllStuck = async () => {
@@ -1418,7 +1416,7 @@ export function MonitorTab({
       }
       await fetchSnapshot(false, true);
       if (okCount === stuckPals.length) {
-        flashNotice(t("已一鍵召回全部 {n} 隻卡點帕魯。", { n: okCount }));
+        setNotice(t("已一鍵召回全部 {n} 隻卡點帕魯。", { n: okCount }));
       } else {
         setError(
           t("已召回 {ok}/{total} 隻卡點帕魯；部分失敗：{err}", {
@@ -1648,9 +1646,9 @@ export function MonitorTab({
         const st = sortKey.slice(5) as WorkSuitabilityType;
         const sa = a.suitabilities.find((x) => x.type === st);
         const sb = b.suitabilities.find((x) => x.type === st);
-        const scoreA = (sa?.level ?? 0) * 10 + (sa?.enabled ? 1 : 0);
-        const scoreB = (sb?.level ?? 0) * 10 + (sb?.enabled ? 1 : 0);
-        if (scoreA !== scoreB) return (scoreA - scoreB) * dir;
+        // Sorting by level must keep same-level workers in place when a switch changes.
+        const diff = (sa?.level ?? 0) - (sb?.level ?? 0);
+        if (diff !== 0) return diff * dir;
         return (a.slotIndex ?? 999) - (b.slotIndex ?? 999);
       }
       return 0;
@@ -1765,42 +1763,63 @@ export function MonitorTab({
 
   return (
     <div className="flex flex-col gap-4">
-      {error && (
-        <div role="alert" className={`${errorCls} flex items-start gap-2 border border-berry/30`}>
-          <FiAlertTriangle className="mt-0.5 size-4 shrink-0" />
-          <span className="min-w-0 flex-1 whitespace-pre-wrap break-words">{error}</span>
-          <button
-            type="button"
-            onClick={() => setError(null)}
-            className="rounded-md p-0.5 text-berry/70 transition hover:bg-berry/15 hover:text-berry"
-            aria-label={t("關閉")}
+      {/* Feedback must not insert or remove space above a scrolled worker list. */}
+      <div className="pointer-events-none fixed inset-x-4 top-16 z-40 flex flex-col items-center gap-2">
+        {error && (
+          <div
+            role="alert"
+            className="pointer-events-auto flex max-h-[40vh] max-w-xl items-start gap-2 overflow-y-auto rounded-xl border border-berry/30 bg-card px-3 py-2 text-[13px] font-semibold text-berry shadow-(--shadow-cute-hover)"
           >
-            <FiX className="size-3.5" />
-          </button>
-        </div>
-      )}
-      {notice && (
-        <div
-          role="status"
-          className="flex items-center gap-2 rounded-xl border border-grass/30 bg-grass/10 px-3 py-1.5 text-xs font-bold text-grass"
-        >
-          <FiCheckCircle className="size-3.5 shrink-0" />
-          <span>{notice}</span>
-        </div>
-      )}
+            <FiAlertTriangle className="mt-0.5 size-4 shrink-0" />
+            <span className="min-w-0 flex-1 whitespace-pre-wrap break-words">{error}</span>
+            <button
+              type="button"
+              onClick={() => setError(null)}
+              className="rounded-md p-0.5 text-berry/70 transition hover:bg-berry/15 hover:text-berry"
+              aria-label={t("關閉")}
+            >
+              <FiX className="size-3.5" />
+            </button>
+          </div>
+        )}
+        {notice && (
+          <div
+            role="status"
+            className="flex max-w-xl items-center gap-2 rounded-xl border border-grass/30 bg-card px-4 py-2 text-[13px] font-semibold text-ink shadow-(--shadow-cute-hover)"
+          >
+            <FiCheckCircle className="size-4 shrink-0 text-grass" />
+            <span className="min-w-0 wrap-anywhere">{notice}</span>
+          </div>
+        )}
+      </div>
 
       {/* ════════════════════════════════════════════════════════════════
-          Section A: Monitor header (camp + view tabs + data source) → Work intensity → KPI
+          Section A: Camp & controls → Work intensity → View tabs → KPI
          ════════════════════════════════════════════════════════════════ */}
       <div className="flex flex-col gap-5">
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-          <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+          <div className="flex min-w-0 flex-[1_1_16rem] flex-wrap items-center gap-x-4 gap-y-2 xl:flex-nowrap">
             <div className="flex min-w-0 items-center gap-3">
               <span className="grid size-10 shrink-0 place-items-center rounded-(--radius-inner) bg-pal/12 text-pal">
                 <FiMonitor className="size-5" />
               </span>
               <div className="min-w-0">
-                <h2 className="truncate text-section-title text-ink">{camp?.guildName || t("監控台")}</h2>
+                <div className="flex items-center gap-2">
+                  <h2 className="truncate text-section-title text-ink" title={camp?.guildName || undefined}>
+                    {camp?.guildName || t("監控台")}
+                  </h2>
+                  {campHibernated && (
+                    <span
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-hibernated/14 px-2 py-0.5 text-xs font-semibold text-hibernated"
+                      title={t(
+                        "據點目前處於休眠狀態（尚無玩家在附近載入區塊）：工作強度、工作適性開關、取消指派與召回皆可正常操作；「固定指派至設施」需等有玩家靠近據點後才能生效。",
+                      )}
+                    >
+                      <FiMoon className="size-3.5" />
+                      {t("據點休眠中")}
+                    </span>
+                  )}
+                </div>
                 {camp && (
                   <p className="text-secondary text-ink-muted tabular-nums">
                     {camp.level !== null ? `${t("據點")} Lv.${camp.level} · ` : ""}
@@ -1811,7 +1830,7 @@ export function MonitorTab({
             </div>
 
             {camps.length > 1 && (
-              <div className="w-56 max-w-full">
+              <div className="w-56 max-w-full shrink-0">
                 <Select
                   className="!h-9 !rounded-full !py-0 !text-sm"
                   value={camp?.id ?? ""}
@@ -1827,31 +1846,6 @@ export function MonitorTab({
                   ))}
                 </Select>
               </div>
-            )}
-
-            {campHibernated && (
-              <span
-                className="inline-flex items-center gap-1.5 rounded-full bg-hibernated/14 px-3 py-1 text-[13px] font-semibold text-hibernated"
-                title={t(
-                  "據點目前處於休眠狀態（尚無玩家在附近載入區塊）：工作強度、工作適性開關、取消指派與召回皆可正常操作；「固定指派至設施」需等有玩家靠近據點後才能生效。",
-                )}
-              >
-                <FiMoon className="size-3.5" />
-                {t("據點休眠中")}
-              </span>
-            )}
-
-            {camp && (
-              <SegmentedTabs
-                ariaLabel={t("檢視區塊")}
-                value={sectionView}
-                onChange={setSectionView}
-                items={[
-                  { id: "pals", label: t("帕魯監控"), count: camp.workerCount },
-                  { id: "ops", label: t("產線與後勤") },
-                  { id: "warehouse", label: t("倉庫檢索"), count: camp.warehouse.uniqueItemKinds },
-                ]}
-              />
             )}
           </div>
 
@@ -2042,59 +2036,72 @@ export function MonitorTab({
           />
         )}
 
-        {/* KPI — shared StatCard (same component as the home overview) */}
         {camp && (
-          <div className={statGrid(6)}>
-            <StatCard
-              label={t("工作帕魯")}
-              icon={<FiUsers />}
-              value={camp.workerCount}
-              suffix={camp.maxWorkers !== null ? `/ ${camp.maxWorkers}` : undefined}
-              onClick={jumpToWorkers}
-              title={t("點擊切換至帕魯監控視圖")}
-            />
-            <StatCard
-              label={t("生產中")}
-              icon={<FiTool />}
-              value={producingCount}
-              tone="good"
-              onClick={() => jumpToOpsTarget("crafting")}
-            />
-            <StatCard
-              label={t("滿倉")}
-              icon={<FiBox />}
-              value={fullGatheringCount}
-              tone={fullGatheringCount > 0 ? "warn" : "default"}
-              onClick={() => jumpToOpsTarget("gathering")}
-            />
-            <StatCard
-              label={t("飼料")}
-              icon={<ItemThumb ent={topFoodEnt} label={t("飼料")} size="size-5" />}
-              value={camp.logistics.totalFoodCount.toLocaleString()}
-              tone={feedEmpty ? "bad" : feedLow ? "warn" : "default"}
-              onClick={() => jumpToOpsTarget("feed")}
-              title={`${t("飼料箱")} (${camp.logistics.feedBoxes.length})`}
-            />
-            <StatCard
-              label={t("藥品")}
-              icon={<ItemThumb ent={topMedEnt} label={t("藥品")} size="size-5" />}
-              value={camp.logistics.medicineTotalCount.toLocaleString()}
-              tone={medEmpty ? "bad" : "default"}
-              onClick={() => jumpToOpsTarget("med")}
-              title={
-                camp.logistics.hasMedicineBox
-                  ? `${t("醫藥箱")}：${camp.logistics.medicineTotalCount}`
-                  : t("據點尚未建造醫藥箱")
-              }
-            />
-            <StatCard
-              label={t("電力")}
-              icon={<FiZap />}
-              value={powerPct !== null ? `${Math.round(powerPct)}%` : "—"}
-              tone={powerPct === null ? "muted" : powerPct < 20 ? "bad" : powerPct < 50 ? "warn" : "good"}
-              onClick={() => jumpToOpsTarget("power")}
-              title={t("電力系統")}
-            />
+          <div className="flex flex-col gap-3">
+            <div className="flex">
+              <SegmentedTabs
+                ariaLabel={t("檢視區塊")}
+                value={sectionView}
+                onChange={setSectionView}
+                items={[
+                  { id: "pals", label: t("帕魯監控"), count: camp.workerCount },
+                  { id: "ops", label: t("產線與後勤") },
+                  { id: "warehouse", label: t("倉庫檢索"), count: camp.warehouse.uniqueItemKinds },
+                ]}
+              />
+            </div>
+            <div className={statGrid(6)}>
+              <StatCard
+                label={t("工作帕魯")}
+                icon={<FiUsers />}
+                value={camp.workerCount}
+                suffix={camp.maxWorkers !== null ? `/ ${camp.maxWorkers}` : undefined}
+                onClick={jumpToWorkers}
+                title={t("點擊切換至帕魯監控視圖")}
+              />
+              <StatCard
+                label={t("生產中")}
+                icon={<FiTool />}
+                value={producingCount}
+                tone="good"
+                onClick={() => jumpToOpsTarget("crafting")}
+              />
+              <StatCard
+                label={t("滿倉")}
+                icon={<FiBox />}
+                value={fullGatheringCount}
+                tone={fullGatheringCount > 0 ? "warn" : "default"}
+                onClick={() => jumpToOpsTarget("gathering")}
+              />
+              <StatCard
+                label={t("飼料")}
+                icon={<ItemThumb ent={topFoodEnt} label={t("飼料")} size="size-5" />}
+                value={camp.logistics.totalFoodCount.toLocaleString()}
+                tone={feedEmpty ? "bad" : feedLow ? "warn" : "default"}
+                onClick={() => jumpToOpsTarget("feed")}
+                title={`${t("飼料箱")} (${camp.logistics.feedBoxes.length})`}
+              />
+              <StatCard
+                label={t("藥品")}
+                icon={<ItemThumb ent={topMedEnt} label={t("藥品")} size="size-5" />}
+                value={camp.logistics.medicineTotalCount.toLocaleString()}
+                tone={medEmpty ? "bad" : "default"}
+                onClick={() => jumpToOpsTarget("med")}
+                title={
+                  camp.logistics.hasMedicineBox
+                    ? `${t("醫藥箱")}：${camp.logistics.medicineTotalCount}`
+                    : t("據點尚未建造醫藥箱")
+                }
+              />
+              <StatCard
+                label={t("電力")}
+                icon={<FiZap />}
+                value={powerPct !== null ? `${Math.round(powerPct)}%` : "—"}
+                tone={powerPct === null ? "muted" : powerPct < 20 ? "bad" : powerPct < 50 ? "warn" : "good"}
+                onClick={() => jumpToOpsTarget("power")}
+                title={t("電力系統")}
+              />
+            </div>
           </div>
         )}
 
@@ -2397,7 +2404,7 @@ export function MonitorTab({
                         </span>
                         <span className="truncate">{suitPillLabel(item.type)}</span>
                       </span>
-                      <span className="mt-0.5 text-xs leading-none font-bold tabular-nums">
+                      <span className="mt-0.5 text-xs font-bold whitespace-nowrap tabular-nums">
                         {item.enabledCount > 0 ? (
                           <>
                             <span>{item.enabledCount}</span>
@@ -2647,21 +2654,21 @@ export function MonitorTab({
                     return (
                       <div
                         key={it.itemId}
-                        className="flex flex-col gap-3 rounded-(--radius-inner) border border-line bg-card p-4 transition hover:border-pal/50"
+                        className="@container flex min-w-0 flex-col gap-3 rounded-(--radius-inner) border border-line bg-card p-4 transition hover:border-pal/50"
                       >
-                        <div className="flex items-start gap-3">
+                        <div className="flex items-start gap-3 @max-[150px]:gap-1 @max-[90px]:flex-col">
                           <ItemThumb ent={ent} label={label} size="size-10" />
-                          <div className="min-w-0 flex-1">
+                          <div className="min-w-0 max-w-full flex-1">
                             <p className="truncate text-sm font-semibold text-ink" title={`${label} (${it.itemId})`}>
                               {label}
                             </p>
-                            <p className="mt-0.5 text-xs text-ink-muted tabular-nums">
+                            <p className="mt-0.5 text-xs text-balance text-ink-muted tabular-nums wrap-anywhere">
                               {warehouseScope === "chests" ? t("分布於 {n} 個箱子", { n: it.chestCount }) : t("公會箱")}
                             </p>
                           </div>
                         </div>
-                        <div className="mt-auto flex items-end justify-between gap-2">
-                          <span className="text-xl leading-none font-bold text-ink tabular-nums">
+                        <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
+                          <span className="min-w-0 max-w-full text-[18px] font-bold text-ink tabular-nums wrap-anywhere @[190px]:text-xl">
                             ×{it.totalCount.toLocaleString()}
                           </span>
                           <button
@@ -2673,10 +2680,10 @@ export function MonitorTab({
                                 ? t("拿進在線玩家背包（原子搬運）")
                                 : t("需啟用 PalMonitorBridge 才能取物")
                             }
-                            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-line bg-card-soft px-3 text-xs font-semibold text-ink transition hover:border-pal hover:bg-pal hover:text-white disabled:opacity-40"
+                            className="inline-flex min-h-8 max-w-full items-center justify-center gap-1.5 rounded-full border border-line bg-card-soft px-3 py-1 text-xs font-semibold text-ink transition hover:border-pal hover:bg-pal hover:text-white disabled:opacity-40 @max-[150px]:w-full @max-[100px]:px-1"
                           >
-                            <FiArrowDown className="size-3.5 shrink-0" />
-                            {t("拿進背包")}
+                            <FiArrowDown className="size-3.5 shrink-0 @max-[76px]:hidden" />
+                            <span className="min-w-0 wrap-anywhere">{t("拿進背包")}</span>
                           </button>
                         </div>
                       </div>
@@ -2699,7 +2706,7 @@ export function MonitorTab({
               gameData={gameData}
               onClose={() => setTakeItem(null)}
               onSuccess={(msg) => {
-                flashNotice(msg);
+                setNotice(msg);
                 void fetchSnapshot(false, true);
               }}
             />
@@ -2713,7 +2720,7 @@ export function MonitorTab({
               gameData={gameData}
               onClose={() => setInventoryDrawerOpen(false)}
               onSuccess={(msg) => {
-                flashNotice(msg);
+                setNotice(msg);
                 void fetchSnapshot(false, true);
               }}
             />
@@ -2727,7 +2734,7 @@ export function MonitorTab({
               gameData={gameData}
               onClose={() => setRestockTarget(null)}
               onSuccess={(msg) => {
-                flashNotice(msg);
+                setNotice(msg);
                 void fetchSnapshot(false, true);
               }}
             />
@@ -2742,7 +2749,7 @@ export function MonitorTab({
               onlinePlayers={onlinePlayers}
               onClose={() => setCollectPlayerSite(null)}
               onSuccess={(msg) => {
-                flashNotice(msg);
+                setNotice(msg);
                 void fetchSnapshot(false, true);
               }}
             />
@@ -2783,6 +2790,70 @@ function SortHeadButton({
     >
       {children}
       {active && (dir === "asc" ? <FiArrowUp className="size-2.5" /> : <FiArrowDown className="size-2.5" />)}
+    </button>
+  );
+}
+
+function SuitabilityButton({
+  pal,
+  entry,
+  view,
+  canWrite,
+  actionBusy,
+  onToggle,
+}: {
+  pal: MonitorWorkerPal;
+  entry: MonitorWorkSuitabilityEntry;
+  view: WorkerViewMode;
+  canWrite: boolean;
+  actionBusy: string | null;
+  onToggle: (pal: MonitorWorkerPal, type: WorkSuitabilityType, next: boolean) => void;
+}) {
+  const { type, level, enabled } = entry;
+  const meta = SUITABILITY_META[type];
+  const busy = actionBusy === `suit:${pal.instanceId}:${type}`;
+  const matrix = view === "matrix";
+  const label = { name: t(meta.label), lv: level };
+  const title = !canWrite
+    ? t("{name} Lv.{lv}（啟用即時橋接後可切換）", label)
+    : enabled
+      ? t("{name} Lv.{lv}（運作中，點擊關閉）", label)
+      : t("{name} Lv.{lv}（已關閉，點擊啟用）", label);
+  const size = matrix
+    ? "mx-auto size-[26px] font-bold"
+    : view === "table"
+      ? "h-[22px] px-2 font-semibold"
+      : "min-h-6 px-2 py-0.5 font-semibold";
+  const tone = enabled
+    ? `${matrix ? meta.cellCls : meta.activeCls} hover:brightness-95`
+    : "border-dashed border-ink-muted/35 bg-card-soft/70 text-ink-muted line-through opacity-65 hover:border-pal/60 hover:opacity-95";
+
+  return (
+    <button
+      type="button"
+      title={title}
+      aria-label={title}
+      aria-pressed={enabled}
+      aria-busy={busy}
+      disabled={!canWrite}
+      aria-disabled={!canWrite || !!actionBusy}
+      onClick={() => {
+        if (!actionBusy) onToggle(pal, type, !enabled);
+      }}
+      className={`inline-flex items-center justify-center gap-1 rounded-md border text-xs leading-none tabular-nums transition focus-visible:outline-2 focus-visible:outline-pal disabled:cursor-default aria-busy:ring-2 aria-busy:ring-pal/40 ${busy ? "cursor-wait" : "cursor-pointer"} ${size} ${tone}`}
+    >
+      {!matrix && (
+        <>
+          {meta.icon("size-3")}
+          <span>{suitPillLabel(type)}</span>
+        </>
+      )}
+      <span className="relative text-xs">
+        <span className={busy ? "opacity-0" : undefined}>{level}</span>
+        {busy && (
+          <FiRefreshCw className="absolute top-1/2 left-1/2 size-3 -translate-x-1/2 -translate-y-1/2 motion-safe:animate-spin" />
+        )}
+      </span>
     </button>
   );
 }
@@ -3158,45 +3229,17 @@ function WorkerTableRow({
         {/* Column 4: Inline Clickable Work Suitability Pills (Zero Wasted Label Rows) */}
         <td className="h-16 px-2 py-2 align-middle">
           <div className="flex flex-wrap gap-1">
-            {activeSuits.map((entry) => {
-              const meta = SUITABILITY_META[entry.type];
-              const busy = actionBusy === `suit:${pal.instanceId}:${entry.type}`;
-              return (
-                <button
-                  key={entry.type}
-                  type="button"
-                  disabled={!canWrite || !!actionBusy}
-                  onClick={() => onToggleSuitability(pal, entry.type, !entry.enabled)}
-                  title={
-                    canWrite
-                      ? entry.enabled
-                        ? t("{name} Lv.{lv}（運作中，點擊關閉）", {
-                            name: t(meta.label),
-                            lv: entry.level,
-                          })
-                        : t("{name} Lv.{lv}（已關閉，點擊啟用）", {
-                            name: t(meta.label),
-                            lv: entry.level,
-                          })
-                      : t("{name} Lv.{lv}（啟用即時橋接後可切換）", {
-                          name: t(meta.label),
-                          lv: entry.level,
-                        })
-                  }
-                  className={`inline-flex h-[22px] items-center gap-1 rounded-md border px-2 text-xs font-semibold leading-none transition focus-visible:outline-2 focus-visible:outline-pal ${
-                    entry.enabled
-                      ? `${meta.activeCls} hover:brightness-95`
-                      : "border-dashed border-ink-muted/35 bg-card-soft/70 text-ink-muted line-through opacity-65 hover:border-pal/60 hover:opacity-95"
-                  } ${!canWrite ? "cursor-default" : "cursor-pointer active:scale-95"}`}
-                >
-                  {meta.icon("size-3")}
-                  <span>{suitPillLabel(entry.type)}</span>
-                  <span className="text-xs tabular-nums">
-                    {busy ? "…" : entry.level}
-                  </span>
-                </button>
-              );
-            })}
+            {activeSuits.map((entry) => (
+              <SuitabilityButton
+                key={entry.type}
+                pal={pal}
+                entry={entry}
+                view="table"
+                canWrite={canWrite}
+                actionBusy={actionBusy}
+                onToggle={onToggleSuitability}
+              />
+            ))}
           </div>
         </td>
 
@@ -3594,8 +3637,6 @@ function MatrixRowFragment({
 
         {/* 12 Aligned Fixed Work Suitability Matrix Columns */}
         {normalizedSuits.map((entry) => {
-          const meta = SUITABILITY_META[entry.type];
-          const busy = actionBusy === `suit:${pal.instanceId}:${entry.type}`;
           if (entry.level <= 0) {
             return (
               <td key={entry.type} className="px-0.5 py-1 text-center align-middle">
@@ -3605,34 +3646,14 @@ function MatrixRowFragment({
           }
           return (
             <td key={entry.type} className="px-0.5 py-1 text-center align-middle">
-              <button
-                type="button"
-                disabled={!canWrite || !!actionBusy}
-                onClick={() => onToggleSuitability(pal, entry.type, !entry.enabled)}
-                title={
-                  canWrite
-                    ? entry.enabled
-                      ? t("{name} Lv.{lv}（運作中，點擊關閉）", {
-                          name: t(meta.label),
-                          lv: entry.level,
-                        })
-                      : t("{name} Lv.{lv}（已關閉，點擊啟用）", {
-                          name: t(meta.label),
-                          lv: entry.level,
-                        })
-                    : t("{name} Lv.{lv}（啟用即時橋接後可切換）", {
-                        name: t(meta.label),
-                        lv: entry.level,
-                      })
-                }
-                className={`mx-auto inline-grid h-[26px] min-w-[26px] place-items-center rounded-md border px-0.5 text-xs font-bold tabular-nums transition focus-visible:outline-2 focus-visible:outline-pal ${
-                  entry.enabled
-                    ? `${meta.cellCls} hover:brightness-95`
-                    : "border-dashed border-ink-muted/35 bg-card-soft/70 text-ink-muted line-through opacity-65 hover:border-pal/60 hover:opacity-95"
-                } ${!canWrite ? "cursor-default" : "cursor-pointer active:scale-90"}`}
-              >
-                {busy ? "…" : entry.level}
-              </button>
+              <SuitabilityButton
+                pal={pal}
+                entry={entry}
+                view="matrix"
+                canWrite={canWrite}
+                actionBusy={actionBusy}
+                onToggle={onToggleSuitability}
+              />
             </td>
           );
         })}
@@ -3837,27 +3858,17 @@ function CompactWorkerCard({
 
       {/* Inline Suitabilities */}
       <div className="flex flex-wrap gap-1">
-        {activeSuits.map((entry) => {
-          const meta = SUITABILITY_META[entry.type];
-          const busy = actionBusy === `suit:${pal.instanceId}:${entry.type}`;
-          return (
-            <button
-              key={entry.type}
-              type="button"
-              disabled={!canWrite || !!actionBusy}
-              onClick={() => onToggleSuitability(pal, entry.type, !entry.enabled)}
-              className={`inline-flex min-h-[24px] items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-semibold leading-none transition ${
-                entry.enabled
-                  ? `${meta.activeCls} hover:brightness-95`
-                  : "border-dashed border-ink-muted/35 bg-card-soft/70 text-ink-muted line-through opacity-65 hover:border-pal/60 hover:opacity-95"
-              } ${!canWrite ? "cursor-default" : "cursor-pointer active:scale-95"}`}
-            >
-              {meta.icon("size-3")}
-              <span>{suitPillLabel(entry.type)}</span>
-              <span className="text-xs">{busy ? "…" : entry.level}</span>
-            </button>
-          );
-        })}
+        {activeSuits.map((entry) => (
+          <SuitabilityButton
+            key={entry.type}
+            pal={pal}
+            entry={entry}
+            view="cards"
+            canWrite={canWrite}
+            actionBusy={actionBusy}
+            onToggle={onToggleSuitability}
+          />
+        ))}
       </div>
 
       {inlineError && (
